@@ -58,9 +58,12 @@ test('pause: Esc opens the menu and freezes the game; keyboard walks it; a setti
   await expect(page.locator('.hk-pause')).toBeHidden();
   expect(await page.evaluate(() => window.__hk.engine.paused)).toBe(false);
 
-  // Touch/mouse: the map panel and Resume by clicking.
+  // Touch/mouse: the map panel and Resume by clicking. (A beat before reopening, as a person would: Esc within
+  // the menu's 300 ms open grace counts as the same press.)
+  await page.waitForTimeout(400);
   await page.keyboard.press('Escape');
-  await page.locator('.hk-pause__action[data-id="map"]').click();
+  await expect(page.locator('.hk-pause')).toBeVisible();
+  await page.locator('.hk-pause__action[data-id="map"]').click({ timeout: 10_000 });
   await expect(page.locator('.hk-map__item.is-here')).toContainText('Kampung Berembang');
   await page.screenshot({ path: testInfo.outputPath('42-map.png') });
   for (const [w, h] of [
@@ -126,9 +129,11 @@ test('trial: from the pause menu, a countdown, a gold run, the results; Retry ru
   });
   await page.keyboard.press('Escape');
   await page.locator('.hk-pause__action[data-id="trials"]').click();
-  await expect(page.locator('.hk-trial__start')).toBeEnabled();
+  // Two trials exist now (Lumba ke Jeti, Gelung Sawah): take the 1.1 race's row.
+  const start = page.locator('.hk-trial-item', { hasText: 'Lumba ke Jeti' }).locator('.hk-trial__start');
+  await expect(start).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath('50-trials-panel.png') });
-  await page.locator('.hk-trial__start').click();
+  await start.click();
   await expect(page.locator('.hk-pause')).toBeHidden();
   await expect(page.locator('.hk-trial__count')).toHaveClass(/is-visible/);
   expect(await page.evaluate(() => window.__hk.engine.trials.holding)).toBe(true);
