@@ -51,6 +51,7 @@ const ACTIONS = new Set([
   'music',
   'sting',
   'sound',
+  'course',
 ]);
 const TIGER_COMMANDS = new Set(['load', 'chase', 'standoff', 'roar', 'hide']);
 const NPC_COMMANDS = new Set(['load', 'place', 'run', 'flee', 'hold', 'face', 'ink', 'hide']);
@@ -79,6 +80,7 @@ const ARGUMENTS = new Set([
   'lose',
   'gain',
   'ref',
+  'award',
 ]);
 
 const content = await StoryDirector.loadData();
@@ -188,6 +190,11 @@ function checkAction(action, mission, region, where) {
     }
   }
   if (key === 'lamp') expectPoint(region, action.at, where);
+  if (key === 'course' && value !== null)
+    expect(region.courses?.[value], `${where}: course ${value}`).toBeDefined();
+  if (key === 'race' && action.award) {
+    expect(data('achievements').achievements[action.award], `${where}: award ${action.award}`).toBeDefined();
+  }
   if (key === 'waitFor') expect(value, `${where}: waitFor`).toBe('dialogue');
   if (key === 'achievement')
     expect(data('achievements').achievements[value], `${where}: ${value}`).toBeDefined();
@@ -238,7 +245,13 @@ describe('story data', () => {
           expect(en[step.objective], `${where} objective (en)`).toBeTruthy();
           expect(bm[step.objective], `${where} objective (bm)`).toBeTruthy();
         }
-        if (step.guide) expectPoint(region, step.guide, `${where} guide`);
+        if (step.guide === 'course') {
+          // Kelip points at the course's next hoop: the step follows one, and names where to go after it.
+          const lists = Object.values(step.on ?? {}).flat();
+          const flown = [...lists, ...actionLists(mission).flatMap(([, list]) => list)].some((a) => a.course);
+          expect(flown, `${where}: a course guide needs a course`).toBe(true);
+          if (step.finish) expectPoint(region, step.finish, `${where} finish`);
+        } else if (step.guide) expectPoint(region, step.guide, `${where} guide`);
         expect(step.until, `${where} has a condition`).toBeDefined();
         for (const c of conditions(step.until)) {
           if (c.trigger)

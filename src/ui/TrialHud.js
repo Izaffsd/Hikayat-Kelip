@@ -113,7 +113,7 @@ export class TrialHud {
     this._countTimer = 0.8;
   }
 
-  _showResults({ seconds, medal, best, record, newMedal }) {
+  _showResults({ seconds, medal, best, record, newMedal, penalty = 0, missed = 0 }) {
     const t = (key, params) => this.i18n.t(key, params);
     // The clock stops on the official time.
     this._clock.textContent = formatRaceTime(seconds);
@@ -122,7 +122,12 @@ export class TrialHud {
     this._medal.className = `hk-medal${medal ? ` hk-medal--${medal}` : ''}`;
     this._medalName.textContent =
       t(medal ? `trial.medal.${medal}` : 'trial.medal.none') + (newMedal ? ` · ${t('trial.newMedal')}` : '');
-    this._time.textContent = t('trial.time', { time: formatRaceTime(seconds) });
+    // A course's missed hoops are part of the time; say how much.
+    const time = t('trial.time', { time: formatRaceTime(seconds) });
+    this._time.textContent =
+      penalty > 0
+        ? `${time} · ${t('race.penalty', { seconds: Math.round(penalty * 10) / 10, count: missed })}`
+        : time;
     this._best.textContent = t('trial.best', { time: formatRaceTime(best) });
     this._retry.textContent = t('trial.retry');
     this._exit.textContent = t('trial.exit');

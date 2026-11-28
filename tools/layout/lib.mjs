@@ -45,6 +45,10 @@ export class Layout {
     this.groups = {};
     /** Boxes inside which kit colliders do not block the camera (it keeps its distance; the kit turns see-through). */
     this.cameraPass = [];
+    /** Rope swings: where each hangs from and how long it is, and the lines strung between poles. */
+    this.ropes = { swings: [], spans: [] };
+    /** Race courses by id: gates (hoops) in order. */
+    this.courses = {};
   }
 
   /** Places one kit piece. */
@@ -367,6 +371,26 @@ export class Layout {
     this.triggers.push({ id, c: c.map(round), ...(h ? { h: h.map(round) } : {}), ...(r ? { r } : {}) });
   }
 
+  /**
+   * A rope swing hanging from `anchor`, optionally on a line strung between two points (drawn with it).
+   * @param {number[]} anchor
+   * @param {number} length
+   * @param {number[][]|null} [span]
+   */
+  rope(anchor, length, span = null) {
+    this.ropes.swings.push({ anchor: anchor.map(round), length: round(length) });
+    if (span) this.ropes.spans.push(span.map((p) => p.map(round)));
+  }
+
+  /**
+   * A race course: gates in order, each `{ p: [x, y, z], yaw: degrees (the way through), r: radius }`.
+   * @param {string} id
+   * @param {Array<{ p: number[], yaw: number, r: number }>} gates
+   */
+  course(id, gates) {
+    this.courses[id] = { gates: gates.map((g) => ({ p: g.p.map(round), yaw: round(g.yaw), r: g.r })) };
+  }
+
   lamp(kind, p) {
     this.lamps.push({ kind, p: p.map(round) });
   }
@@ -384,6 +408,8 @@ export class Layout {
       fireflies: this.fireflies,
       lamps: this.lamps,
       ...(this.cameraPass.length ? { cameraPass: this.cameraPass } : {}),
+      ...(this.ropes.swings.length ? { ropes: this.ropes } : {}),
+      ...(Object.keys(this.courses).length ? { courses: this.courses } : {}),
     };
   }
 }

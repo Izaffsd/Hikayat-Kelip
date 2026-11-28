@@ -224,6 +224,7 @@ export class StoryActors {
         profile: data('animation/human'),
         parent: this.engine.scene,
         tuning,
+        props: this.engine.props ?? null,
       });
       if (!(await this._prepare(npc.avatar.root, generation))) {
         npc.dispose();

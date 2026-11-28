@@ -1,5 +1,5 @@
 import { EV } from '../../core/events.js';
-import { iconSvg } from './icons.js';
+import { TOUCH_ICONS, iconSvg } from './icons.js';
 
 /**
  * On-screen controls for phones in landscape (GDD "Mobile landscape design"), built on Pointer Events
@@ -48,6 +48,18 @@ export class TouchControls {
       if (path === '*' || path.startsWith('touch.')) this.applySettings();
     });
     bus.on(EV.LANGUAGE_CHANGED, () => this._relabel());
+    // The context button shows what it would do now (GDD: kuncian, interact, rope, Bunian arch).
+    const context = this.buttons.find((b) => b.dataset.action === 'context');
+    bus.on(EV.CONTEXT_HINT, ({ kind }) => {
+      if (!context) return;
+      const icon = kind && TOUCH_ICONS[kind] ? kind : 'context';
+      if (context.dataset.icon === icon) return;
+      context.dataset.icon = icon;
+      context.dataset.label = icon === 'context' ? 'touch.context' : `touch.${icon}`;
+      context.innerHTML = iconSvg(/** @type {any} */ (icon));
+      context.classList.toggle('is-hinted', icon !== 'context');
+      context.setAttribute('aria-label', this.i18n.t(context.dataset.label));
+    });
     // Semangat shows as a ring around Kelip's button (GDD: top-left, "ring shows Semangat").
     const kelip = this.buttons.find((b) => b.dataset.action === 'kelip');
     bus.on(EV.SEMANGAT_CHANGED, ({ value, max }) => {

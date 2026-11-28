@@ -3,7 +3,9 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 /**
  * Moves a scripted actor along a layout path (Tok Belang's flight, Adi's race and his flight over the roofs): the
  * path's points are feet positions; distance runs along the ground (horizontal length); where a segment steps up or
- * down by more than `leapMinRise` the actor leaps it in an arc. Also keeps a lead on the player: `leadSpeed` gives
+ * down by more than `leapMinRise` the actor leaps it in an arc. Points flagged `air` end a flown segment (Adi on his
+ * wau in the kite race): no leap, the height runs straight, and `air` says so. Also keeps a lead on the player:
+ * `leadSpeed` gives
  * the speed that holds the actor `lead` metres ahead along the path — bolting when the player closes in, slowing
  * and waiting when he falls behind. Plain maths, no allocation per call.
  */
@@ -23,10 +25,12 @@ export class PathMover {
     this.lift = 0;
     /** Direction of travel at `s` (radians, 0 = +Z). */
     this.heading = 0;
+    /** Whether the segment at `s` is flown (it ends at a point flagged `air`). */
+    this.air = false;
   }
 
   /**
-   * @param {Array<{ x: number, y: number, z: number }>} points at least two
+   * @param {Array<{ x: number, y: number, z: number, air?: boolean }>} points at least two
    */
   setPath(points) {
     this.points = points;
@@ -74,11 +78,30 @@ export class PathMover {
     const span = this.cum[i] - this.cum[i - 1] || 1;
     const u = clamp01((s - this.cum[i - 1]) / span);
     const rise = b.y - a.y;
-    this.lift = Math.abs(rise) > this.tuning.leapMinRise ? this.tuning.leapHeight * 4 * u * (1 - u) : 0;
+    this.air = b.air === true;
+    this.lift =
+      !this.air && Math.abs(rise) > this.tuning.leapMinRise ? this.tuning.leapHeight * 4 * u * (1 - u) : 0;
     out.x = a.x + (b.x - a.x) * u;
     out.y = a.y + rise * u + this.lift;
     out.z = a.z + (b.z - a.z) * u;
     this.heading = Math.atan2(b.x - a.x, b.z - a.z);
+  }
+
+  /**
+   * Seconds left to the end at the given paces (flown segments at `airPace`).
+   * @param {number} pace m/s on the ground
+   * @param {number} airPace m/s in flight
+   * @returns {number}
+   */
+  remainingTime(pace, airPace) {
+    const pts = this.points;
+    let seconds = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const from = Math.max(this.s, this.cum[i - 1]);
+      const span = this.cum[i] - from;
+      if (span > 0) seconds += span / Math.max(0.1, pts[i].air ? airPace : pace);
+    }
+    return seconds;
   }
 
   /**

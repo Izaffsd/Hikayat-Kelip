@@ -38,6 +38,9 @@ EVERYDAY = {"upperarm": 0.84, "lowerarm": 0.9, "clavicle": 0.86, "spine_03": 0.9
 SOFT_FEMALE = {"upperarm": 0.88, "lowerarm": 0.92, "spine_02": 1.02, "spine_01": 1.04, "thigh": 1.0, "pelvis": 1.02}
 ELDER = {"upperarm": 0.8, "lowerarm": 0.86, "clavicle": 0.84, "spine_03": 0.88, "spine_02": 1.0, "spine_01": 1.04,
          "neck_01": 0.88, "thigh": 0.86, "calf": 0.86}
+# A farmer's build: broad from field work, a soft middle.
+HEAVY = {"upperarm": 0.96, "lowerarm": 0.96, "clavicle": 0.92, "spine_03": 1.0, "spine_02": 1.08, "spine_01": 1.12,
+         "neck_01": 0.98, "thigh": 1.0, "calf": 0.98, "pelvis": 1.06}
 
 SAWO_MATANG = (0.86, 0.7, 0.56)
 SAWO_GELAP = (0.74, 0.58, 0.46)
@@ -122,6 +125,26 @@ CHARACTERS = {
             "baju": plain(231, "#7a8f5c"),
             "kain": textures.batik(seed=232, ground="#5a2a1a", dye="#e0c080", accent="#24343c"),
             "tudung": plain(233, "#d9cdb4"),
+        },
+    },
+    "pakmail": {
+        # Sawah Emas's buffalo farmer and keeper of the kite festival (Chapter 2): faded work shirt with rolled
+        # sleeves, trousers rolled to mid-calf for the paddies, a kain tied at the hips, a woven terendak.
+        "sex": "male", "height": 1.67, "radial": HEAVY, "head_scale": 1.0, "teen": False, "skin": SAWO_GELAP,
+        "hair": ["Hair_Buzzed", "Hair_Beard"], "hair_colour": (0.34, 0.31, 0.28), "budget": 10000, "lod": 4000,
+        "garments": [
+            ("legs", {"name": "seluar", "to": "calf", "cloth": "seluar"}),
+            ("top", {"name": "baju", "sleeve": ("lowerarm", 0.3), "collar": True, "bottom": -0.09, "cloth": "baju"}),
+            ("wrap", {"name": "kain_ikat", "top": -0.03, "bottom": -0.27, "clearance": 0.04, "flare": 0.04,
+                      "cloth": "kain"}),
+            ("terendak", {"name": "terendak", "cloth": "terendak"}),
+        ],
+        "cloth": {
+            "baju": plain(291, "#46606e"),
+            "seluar": plain(292, "#3b342b"),
+            "kain": textures.plaid(seed=293, base="#6a4a2a", threads=128, stripes=[
+                (0.0, 0.16, "#3e2a18"), (0.28, 0.03, "#d9c48a"), (0.56, 0.16, "#3e2a18"), (0.84, 0.03, "#8aa05a")]),
+            "terendak": textures.weave(seed=294, strips=24, base="#cfae6a"),
         },
     },
     "villager_man": {
@@ -277,7 +300,7 @@ def g_top(body, rig, coll, lm, p):
 
 def g_legs(body, rig, coll, lm, p):
     hip_z = lm["pelvis"].z
-    low = lm["ankle"].z + 0.06 if p["to"] == "ankle" else lm["knee"].z + 0.08
+    low = {"ankle": lm["ankle"].z + 0.06, "calf": lm["knee"].z - 0.17}.get(p["to"], lm["knee"].z + 0.08)
 
     def keep(_i, w, co):
         name = dominant(w)
@@ -401,8 +424,70 @@ def g_destar(body, rig, coll, lm, p):
     return [band, crown], hidden
 
 
+def g_terendak(body, rig, coll, lm, p):
+    """Terendak: a woven conical sun hat. A shallow cone (0.5 m across, slightly domed) over a headband that sits on
+    the brow; rigid on the head bone. Pattern UVs run around and up the cone so the weave follows it."""
+    centre, brow = lm["head_centre"], lm["brow"]
+    rim_z = brow + 0.03
+    radius, rise, thickness, segments = 0.25, 0.19, 0.012, 32
+
+    def cone_z(r):
+        t = 1.0 - r / radius
+        return rim_z + rise * (t + 0.18 * t * (1.0 - t))  # a little domed
+
+    bm = bmesh.new()
+    deform = bm.verts.layers.deform.verify()
+    uv_layer = bm.loops.layers.uv.new("pattern")
+    outer_r = [radius * (1.0 - k / 6) for k in range(6)] + [0.0]
+    inner_r = [radius, 0.19, 0.14]  # underside, rim inward to the band
+    band_r, band_oval = 0.088, 1.17  # the head is longer front to back
+    centre_xy = Vector((centre.x, centre.y + 0.005, 0.0))
+
+    def ring(r, z, rx=1.0, ry=1.0):
+        return [bm.verts.new((centre_xy.x + math.cos(a) * r * rx, centre_xy.y + math.sin(a) * r * ry, z))
+                for a in (k / segments * math.tau for k in range(segments))]
+
+    def strip(lower, upper, v0, v1, outward=True):
+        for k in range(segments):
+            a, b = lower[k], lower[(k + 1) % segments]
+            c, d = upper[(k + 1) % segments], upper[k]
+            quad = (a, b, c, d) if outward else (d, c, b, a)
+            face = bm.faces.new(quad)
+            u0, u1 = k / segments * 6.0, (k + 1) / segments * 6.0
+            uvs = {a: (u0, v0), b: (u1, v0), c: (u1, v1), d: (u0, v1)}
+            for loop in face.loops:
+                loop[uv_layer].uv = uvs[loop.vert]
+
+    # Top surface, rim to apex (the apex ring has zero radius: a small cap of triangles via a degenerate ring).
+    rings = [ring(r, cone_z(r)) for r in outer_r]
+    for k in range(len(rings) - 1):
+        strip(rings[k], rings[k + 1], k * 0.12, (k + 1) * 0.12)
+    # Rim edge and underside, from the rim in to the headband, which runs down from there onto the brow.
+    under = [ring(r, cone_z(r) - thickness) for r in inner_r]
+    under.append(ring(band_r, cone_z(0.1) - thickness, ry=band_oval))
+    strip(under[0], rings[0], -0.02, 0.0)
+    for k in range(len(under) - 1):
+        strip(under[k], under[k + 1], k * 0.12, (k + 1) * 0.12, outward=False)
+    band_low = ring(band_r, brow + 0.025, ry=band_oval)
+    strip(band_low, under[-1], 0.0, 0.12)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    for v in bm.verts:
+        v[deform][0] = 1.0
+    mesh = bpy.data.meshes.new(p["name"])
+    bm.to_mesh(mesh)
+    bm.free()
+    hat = bpy.data.objects.new(p["name"], mesh)
+    coll.objects.link(hat)
+    hat.vertex_groups.new(name="Head")
+
+    def hidden(_i, w, co):
+        return dominant(w) == "Head" and co.z > brow + 0.05
+
+    return [hat], hidden
+
+
 BUILDERS = {"top": g_top, "legs": g_legs, "wrap": g_wrap, "hem": g_hem, "tudung": g_tudung, "cap": g_cap,
-            "destar": g_destar}
+            "destar": g_destar, "terendak": g_terendak}
 
 # ------------------------------------------------------------------------------------------------- build
 

@@ -64,12 +64,17 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Atap nipah (attap) | Nipah-palm thatch | Roofs | |
 | Sawah, bendang, batas | Paddy field, field, bund | Sawah Emas | |
 | Orang-orang sawah | Scarecrow | Ch2 giant scarecrows, side story | Bamboo cross, old baju and sarung, straw head, terendak; cloth streamers. No faces painted, nothing mocking |
-| Terendak | Wide conical field hat | Scarecrows' hats | Everyday farm wear |
+| Terendak | Wide conical field hat | Scarecrows' hats; Pak Mail's hat | Everyday farm wear, woven; a plain hat, no regalia |
 | Pondok sawah / dangau | Field hut on stilts | Sawah Emas huts | Everyday structure |
 | Jelapang | Raised rice barn with rat guards on its posts | Sawah Emas village | Everyday structure |
 | Batas | The earth bund around a paddy | Terraces' walkable lips | Everyday word |
 | Pintu air | Sluice gate of a field channel | Sawah Emas channels | Everyday structure |
-| Pesta wau | Kite festival | 2.1 (the festival field, kites on stands) | A harvest-time community festival; original kite patterns |
+| Pesta wau | Kite festival | 2.1 (the festival field, kites on stands, the kite race) | A harvest-time community festival; original kite patterns |
+| Busur (on a wau) | A bow of rattan strung with a ribbon above a wau's head, which hums in the wind | The race kites carry one; their hum drifts over Sawah Emas; Bayu hears Atuk's voice in it (2.1) | A well-known feature of traditional Malay kites; the sound is synthesised, the line is the game's own |
+| Pelantar | A raised platform or staging | The festival's launch towers (`pelantar_wau`): bamboo scaffolds with stairs | The towers and launching from them are the game's invention, not a festival tradition |
+| Gelung | Hoop, ring | The race's hoops, hung from flying kites | Hoops on kite lines are the game's own device, not a real kite-festival event; kept as plain rattan and cloth |
+| Air tebu | Sugar-cane juice | Adi's stake in the 2.1 race | Everyday drink at stalls and festivals |
+| Pak Cik, Atuk | Uncle (an older man), grandfather | Pak Mail calls himself Pak Cik to Bayu; Bayu calls Tok Wan Atuk | Everyday forms of address |
 | Bonang | Row of small bronze kettle gongs of the gamelan | Sawah Emas music (theme and interlocking parts) | Instrument timbre only; original music |
 | Kerbau | Water buffalo | Ch2 herd hazard/shield | |
 | Terendak | Wide farmer's hat | Pak Mail | |

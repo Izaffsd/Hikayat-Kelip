@@ -46,6 +46,26 @@ const WEST_PADDIES = {
 };
 const FLOOD_PADDY = { x: 112, z: 52, rx: 30, rz: 22, base: 0.5, h: 0.5, step: STEP, bank: 1.2, top: 0.9 };
 
+/** The rope poles: tiang_buluh scaled up (a thick buluh betong, ~8 m), its hk_anchor, the line's sag, the gap left
+ * under a hanging rope's end. */
+const POLE = { scale: 1.35, anchor: 5.95, sag: 0.3, clearance: 2.9 };
+
+/**
+ * The kite festival race (2.1, GDD "kite festival race through the harvest"): from the festival's launch tower out
+ * over the paddies, up the terraces past the Pelita Bumi to the crown's tower, and the long glide home. Gates are
+ * hoops hung from flying kites; their centres sit on the glide a racer flies at cruise (data/tuning/player.json
+ * glide: 8.5 m/s, sinking 2.3 m/s), 1 m above the feet (the racer's point, data/tuning/race.json).
+ */
+const RACE = {
+  ratio: 8.5 / 2.3,
+  body: 1.0,
+  deck: 7.5, // pelantar_wau's top deck above its origin
+  stair: 15, // the stair runs back this far from the launch edge
+  open: { d: 2, lift: 0.5 }, // where a glide settles after leaving the deck
+  festival: { x: -10, z: 20, yaw: 143.13 }, // launch edge, launching south-east toward the hill
+  crown: { x: 76, z: -40, yaw: -44.6 }, // the crown tower's stair foot (east of the Pelita), launching south-west
+};
+
 const TERRAIN = {
   center: [20, -5],
   size: [360, 270],
@@ -158,19 +178,43 @@ export function sawah() {
   put('pokok_hujan', -2, 62, 120, { scale: 1.1 });
   put('pokok_hujan', -62, 56, 250);
   L.marker('festival', [FEST.x, groundAt(FEST.x, FEST.z) + 0.2, FEST.z], 0);
+  // Pak Mail keeps the kite stall nearest the launch tower.
+  L.marker('pakmail', [-12.5, groundAt(-12.5, 33) + 0.05, 33], 200);
+  L.trigger('s_pakmail', [-12.5, groundAt(-12.5, 33) + 1, 33], { r: 3.5 });
+  L.marker('adi_festival', [-15.5, groundAt(-15.5, 35) + 0.05, 35], 120);
+  // Festival-goers: a pair talking by Pak Mail's stall, and a few at the finish line facing the course.
+  for (const [name, x, z, yaw] of [
+    ['crowd_1', -8.5, 37.5, 250],
+    ['crowd_2', -10, 39, 70],
+    ['crowd_3', 3.5, 34.5, 150],
+    ['crowd_4', 6.5, 36, 160],
+    ['crowd_5', 12, 33, 200],
+  ])
+    L.marker(name, [x, groundAt(x, z) + 0.05, z], yaw);
+  festivalRace(L, put);
 
-  // --- The west paddies (2.2): bamboo poles in pairs across the field channels (rope swings hang between them).
-  const poles = [
-    [-44, -66],
-    [-34, -60],
-    [-24, -74],
-    [-12, -66],
-    [-2, -78],
-    [10, -70],
-    [16, -58],
-    [-30, -84],
-  ];
-  for (const [x, z] of poles) put('tiang_buluh', x, z, random() * 360);
+  // --- The west paddies (2.2): pairs of tall bamboo poles across the terrace banks, a line strung between each pair
+  //     and a swing rope hanging from its middle (Traversal `swing`). The rope ends ~2.9 m above the ground, so a
+  //     running jump reaches it and the feet clear the paddy at the bottom of the arc.
+  const ropeRig = (x, z, yawDeg, gap = 7) => {
+    const a = (yawDeg * Math.PI) / 180;
+    const dx = (Math.sin(a) * gap) / 2;
+    const dz = (Math.cos(a) * gap) / 2;
+    const ends = [
+      [x - dx, z - dz],
+      [x + dx, z + dz],
+    ].map(([px, pz]) => {
+      put('tiang_buluh', px, pz, random() * 360, { scale: POLE.scale });
+      return [px, groundAt(px, pz) + POLE.anchor * POLE.scale, pz];
+    });
+    const anchor = [x, Math.min(ends[0][1], ends[1][1]) - POLE.sag, z];
+    L.rope(anchor, anchor[1] - groundAt(x, z) - POLE.clearance, ends);
+  };
+  ropeRig(-46.5, -70, 0); // across the outer bank, swung east–west
+  ropeRig(-36, -64, 0); // the next bank up
+  ropeRig(-15, -89.5, 90); // the south bank, swung north–south
+  ropeRig(-15, -50.5, 90); // the north bank
+  L.marker('ropes', [-41, groundAt(-41, -70) + 0.2, -70], -90);
   put('pondok_sawah', -20, -56, 160);
   put('pondok_sawah', 4, -86, 20);
   put('pintu_air', -40, -48, 0);
@@ -234,4 +278,140 @@ export function sawah() {
 
   L.trigger('s_festival', [FEST.x, groundAt(FEST.x, FEST.z) + 1, FEST.z], { r: 22 });
   return L.toJSON();
+}
+
+/**
+ * The festival race (see RACE): both launch towers, the hoops (`race_2_1`; the lesson flies the first two,
+ * `lesson_2_1`), the finish line, the start markers and Adi's line (`race_adi_sawah`: feet positions; points with a
+ * 4th value 1 are flown on his wau).
+ * @param {Layout} L
+ * @param {Function} put places a piece on the ground
+ */
+function festivalRace(L, put) {
+  const dirOf = (yaw) => [Math.sin((yaw * Math.PI) / 180), Math.cos((yaw * Math.PI) / 180)];
+  const along = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k];
+  const ground = (p) => groundAt(p[0], p[1]);
+  const at = (p, lift = 0) => [p[0], ground(p) + lift, p[1]];
+
+  // The towers: the festival's stands on the field (origin = launch edge); the crown's stair foot is on the crown,
+  // its deck reaching out over the terraces below.
+  const f = RACE.festival;
+  const fDir = dirOf(f.yaw);
+  const fEdge = [f.x, f.z];
+  const fBase = ground(fEdge);
+  put('pelantar_wau', f.x, f.z, f.yaw);
+  const c = RACE.crown;
+  const cDir = dirOf(c.yaw);
+  const cFoot = [c.x, c.z];
+  const cEdge = along(cFoot, cDir, RACE.stair);
+  const cBase = ground(cFoot);
+  L.put('pelantar_wau', cEdge[0], cBase, cEdge[1], c.yaw);
+
+  /** Feet on the cruise glide `d` m out from a launch edge, `side` m to its left. */
+  const glide = (edge, base, dir, d, side = 0) => {
+    const [x, z] = along(edge, dir, d);
+    const feet = base + RACE.deck + RACE.open.lift - Math.max(0, d - RACE.open.d) / RACE.ratio;
+    return [x + dir[1] * side, feet, z - dir[0] * side];
+  };
+  /** Where that glide meets the ground (feet). */
+  const landing = (edge, base, dir) => {
+    for (let d = RACE.open.d; d < 200; d += 0.5) {
+      const p = glide(edge, base, dir, d);
+      if (p[1] <= groundAt(p[0], p[2]) + 0.05) return { d, p: [p[0], groundAt(p[0], p[2]), p[2]] };
+    }
+    throw new Error('sawah: a race glide never lands');
+  };
+  const hoop = (feet, yaw, r = 1.8) => ({ p: [feet[0], feet[1] + RACE.body, feet[2]], yaw, r });
+
+  // Hoops: two on the first glide, one at the turn round the crown tower's foot, four on the long glide home.
+  const ne = [-cDir[0], -cDir[1]]; // up the crown tower's stair axis, toward its foot
+  const nw = [ne[1], -ne[0]]; // its north-west side, where racers come up
+  const frame = (a, s) => [cFoot[0] + ne[0] * a + nw[0] * s, cFoot[1] + ne[1] * a + nw[1] * s];
+  const apex = frame(3.2, 1.2);
+  const turnYaw = (Math.atan2(-nw[0], -nw[1]) * 180) / Math.PI;
+  const gates = [
+    hoop(glide(fEdge, fBase, fDir, 9, 0.6), f.yaw),
+    hoop(glide(fEdge, fBase, fDir, 19, -0.8), f.yaw),
+    { p: at(apex, 1.9), yaw: turnYaw, r: 1.8 },
+    hoop(glide(cEdge, cBase, cDir, 10, -0.6), c.yaw),
+    hoop(glide(cEdge, cBase, cDir, 26, 1.0), c.yaw),
+    hoop(glide(cEdge, cBase, cDir, 42, -1.0), c.yaw),
+    hoop(glide(cEdge, cBase, cDir, 58, 0.5), c.yaw),
+  ];
+  const colours = ['green', 'blue', 'maroon'];
+  gates.forEach((g, i) => L.put(`gelung_wau_${colours[i % 3]}`, g.p[0], g.p[1], g.p[2], g.yaw));
+  L.course('race_2_1', gates);
+  L.course('lesson_2_1', gates.slice(0, 2));
+
+  // Start (two lanes at the festival tower's stair foot) and finish (a bunting arch on the way back to the field).
+  const fFoot = along(fEdge, fDir, -RACE.stair);
+  const right = [-fDir[1], fDir[0]];
+  const lane = (k) => at(along(along(fFoot, fDir, -2), right, k), 0.2);
+  L.marker('race_start', lane(-0.55), f.yaw);
+  L.marker('race_adi', lane(0.55), f.yaw);
+  L.trigger('s_race_start', at(along(fFoot, fDir, -2), 1), { r: 2.5 });
+  // The top deck (3 m square, the launch edge at the origin) for the lesson's "climb the tower".
+  const deck = along(fEdge, fDir, -1.5);
+  L.trigger('s_tower_top', [deck[0], fBase + RACE.deck + 1, deck[1]], { r: 2.2 });
+  const home = landing(cEdge, cBase, cDir);
+  const finish = along(cEdge, cDir, home.d + 7);
+  put('bunting_6', finish[0], finish[1], c.yaw);
+  L.trigger('s_race_finish', at(finish, 1), { r: 4.5 });
+  L.marker('race_finish', at(along(finish, cDir, 4), 0.2), c.yaw + 180);
+  // Pak Mail jogs from his stall to the line to meet the racers.
+  const stall = [-12.5, 33];
+  const meet = along(finish, cDir, 4);
+  const walk = Math.hypot(meet[0] - stall[0], meet[1] - stall[1]);
+  const steps = Math.ceil(walk / 2);
+  L.path(
+    'pakmail_finish',
+    Array.from({ length: steps + 1 }, (_, k) =>
+      at([stall[0] + ((meet[0] - stall[0]) * k) / steps, stall[1] + ((meet[1] - stall[1]) * k) / steps]),
+    ),
+  );
+
+  // Adi's line: up the festival tower, off the deck, through the first hoops, up the terraces past the Pelita Bumi,
+  // round the crown tower's foot, up and off it, through the hoops home, over the line.
+  const line = [lane(0.55)];
+  const stair = (foot, dir, base, side) => {
+    // Flights rise 2.5 m over 3 m with 1.5 m landings (pelantar_wau); 0.5 m steps keep Adi from leaping them.
+    const pts = [];
+    const flight = (from, z0) => {
+      for (let k = 0; k <= 5; k++)
+        pts.push([...along(along(foot, dir, from + 0.6 * k), side, 0), z0 + 0.5 * k]);
+    };
+    flight(0, 0);
+    flight(4.5, 2.5);
+    flight(9, 5);
+    pts.push([...along(foot, dir, RACE.stair - 0.3), RACE.deck]);
+    return pts.map(([x, z, h]) => [x, base + h, z]);
+  };
+  line.push(...stair(fFoot, fDir, fBase, right));
+  const out = landing(fEdge, fBase, fDir);
+  for (const d of [3, 9, 19, out.d - 4]) line.push([...glide(fEdge, fBase, fDir, d), 1]);
+  line.push([...out.p, 1]);
+  // Up the terraces to the crown tower's north-west side, every 1.5 m (terrace steps become leaps).
+  const climbTo = frame(-RACE.stair, 2.5);
+  const start = [out.p[0], out.p[2]];
+  const span = Math.hypot(climbTo[0] - start[0], climbTo[1] - start[1]);
+  for (let s = 1.5; s < span; s += 1.5) {
+    const k = s / span;
+    line.push(at([start[0] + (climbTo[0] - start[0]) * k, start[1] + (climbTo[1] - start[1]) * k]));
+  }
+  for (const [a, s] of [
+    [-RACE.stair, 2.5],
+    [-10, 2.5],
+    [-5, 2.5],
+    [0, 2.5],
+    [2.2, 2.3],
+    [3.2, 1.2],
+    [2.6, 0.1],
+    [1.2, 0],
+  ])
+    line.push(at(frame(a, s)));
+  line.push(...stair(cFoot, cDir, cBase, nw));
+  for (const d of [3, 10, 26, 42, 58, home.d - 4]) line.push([...glide(cEdge, cBase, cDir, d), 1]);
+  line.push([...home.p, 1]);
+  line.push(at(finish), at(along(finish, cDir, 4)));
+  L.path('race_adi_sawah', line);
 }

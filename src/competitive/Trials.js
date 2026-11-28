@@ -1,15 +1,18 @@
 import { PathMover } from '../ai/PathMover.js';
+import { data } from '../core/Data.js';
 import { EV } from '../core/events.js';
 import { insideTrigger } from '../world/triggers.js';
 import { GhostRecorder, GhostTrack } from './Ghost.js';
 import { GhostRunner } from './GhostRunner.js';
+import { CourseTracker } from './RaceCourse.js';
 
 /** Medals from best to worst. */
 export const MEDALS = ['gold', 'silver', 'bronze'];
 
 /**
  * Time trials (GDD pillar 5 "always one more try"; data/trials.json): a countdown holds Bayu at the start, the clock
- * runs on game ticks until he is inside the finish, and the run is recorded as a ghost. The best run's ghost runs
+ * runs on game ticks until he is inside the finish (on a race course, after every hoop: a missed one adds its
+ * penalty), and the run is recorded as a ghost. The best run's ghost runs
  * beside him with a live delta; the result gives a medal and keeps the best time, ghost and medal in the save. The
  * context button restarts at once; Retry and Exit end the results.
  */
@@ -32,6 +35,8 @@ export class Trials {
     this._recorder = new GhostRecorder(config.ghostHz);
     this._mover = new PathMover({ leapHeight: 0, leapMinRise: Infinity });
     this._ghost = null;
+    /** The hoops of a trial on a race course. */
+    this.course = new CourseTracker({ bus, tuning: data('tuning/race') });
   }
 
   /**
@@ -70,7 +75,9 @@ export class Trials {
     const marker = world.markers[def.start.replace(/^marker:/, '')];
     const finish = world.triggers.find((t) => t.id === def.finish);
     const line = world.paths[def.line];
-    if (!marker || !finish || !line) throw new Error(`Trials: "${id}" does not fit this region`);
+    const course = def.course ? world.courses[def.course] : null;
+    if (!marker || !finish || !line || (def.course && !course))
+      throw new Error(`Trials: "${id}" does not fit this region`);
     this.host.place(marker.p, marker.yaw);
     this._mover.setPath(line);
     const saved = this.doc.competitive.ghosts[id];
@@ -78,6 +85,8 @@ export class Trials {
     this.active = { id, def, phase: 'countdown', t: 0, shown: 0, finish, track, delta: null };
     this.holding = true;
     this._recorder.begin();
+    if (course) this.course.start(def.course, course.gates);
+    else this.course.stop();
     if (track) this._ghostRunner()?.setVisible(true);
     else this._ghost?.setVisible(false);
     this.bus.emit(EV.TRIAL_STARTED, { id, best: saved?.time ?? null });
@@ -94,6 +103,7 @@ export class Trials {
     if (!id) return;
     this.active = null;
     this.holding = false;
+    this.course.stop();
     this._ghost?.setVisible(false);
     this.bus.emit(EV.TRIAL_EXITED, { id });
   }
@@ -128,12 +138,13 @@ export class Trials {
     }
     a.t += dt;
     const feet = this.host.feet();
-    this._recorder.sample(a.t, feet, this.host.facing());
+    this._recorder.sample(a.t, feet, this.host.facing(), this.host.state?.() ?? 'ground');
+    this.course.fixedUpdate(feet);
     if (a.track) {
       const ghostTime = a.track.timeAt(this._mover.project(feet));
       a.delta = Number.isFinite(ghostTime) ? a.t - ghostTime : null;
     }
-    if (insideTrigger(a.finish, feet)) this._finish();
+    if (insideTrigger(a.finish, feet) && (!this.course.active || this.course.done)) this._finish();
   }
 
   /**
@@ -149,13 +160,17 @@ export class Trials {
 
   dispose() {
     this._ghost?.dispose();
+    this.course.dispose();
   }
 
   _finish() {
     const a = this.active;
     a.phase = 'done';
     this.holding = true;
-    const seconds = Math.round(a.t * 100) / 100;
+    const penalty = this.course.penalty;
+    const missed = this.course.course?.missed ?? 0;
+    this.course.stop();
+    const seconds = Math.round((a.t + penalty) * 100) / 100;
     const medals = a.def.medals;
     const medal = MEDALS.find((m) => seconds <= medals[m]) ?? null;
     const competitive = this.doc.competitive;
@@ -174,6 +189,8 @@ export class Trials {
       record,
       newMedal: !!better,
       medals,
+      penalty,
+      missed,
     });
   }
 

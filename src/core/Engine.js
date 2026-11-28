@@ -276,6 +276,10 @@ export class Engine {
     this.controller = new PlayerController(this.input);
     this._lean = 0;
     this._pitch = 0;
+    /** Swinging: the hands on the rope and the rope's direction up toward its anchor (per frame). */
+    this._ropeHands = new Vector3();
+    this._ropeUp = new Vector3();
+    this._contextHint = null;
     this.props = props;
     this._buildAvatar(byKey(`characters/${playerModel}`), playerModel);
     bus.on(EV.PLAYER_GLIDE, ({ open }) => this.wau.setOpen(open));
@@ -474,9 +478,11 @@ export class Engine {
     if (still) for (const action of CUTSCENE_SWALLOW) this.input.consume(action);
     const intent = still ? STILL : (this._testIntent ?? this.controller.update(this.cameraSystem.yaw));
     if (this.world?.deadlyWater) this.traversal.hazardWaterLevel = this.world.waterLevel;
+    this.traversal.ropes = this.world?.ropes ?? null;
     this._updateAssists();
     if (!still) this.combat.fixedUpdate(dt, intent);
     this.traversal.fixedUpdate(dt, intent);
+    this._updateContextHint();
     this.physics.step(dt);
     this.director.fixedUpdate(dt, this._playerAdapter);
     this.encounters.fixedUpdate(dt, this._currentFeet());
@@ -742,6 +748,7 @@ export class Engine {
         region: () => engine.sceneId,
         feet: () => engine._currentFeet(),
         facing: () => engine.traversal.facing,
+        state: () => engine.traversal.state,
         place: (p, yaw) => engine.placePlayer(p, yaw),
         save: () => engine.saves.save(engine.saveDoc),
         input: this.input,
@@ -884,22 +891,53 @@ export class Engine {
       case 'slide':
       case 'glide':
       case 'hang':
+      case 'swing':
         animator.setState(state);
         break;
       default:
         break;
     }
-    const leanDeg = data('tuning/player').wallRun.leanDeg;
-    const targetLean = -this.traversal.wallSide * leanDeg * (Math.PI / 180);
-    this._lean += (targetLean - this._lean) * Math.min(1, dt * 10);
-    this.avatar.root.rotation.z = this._lean;
-    // Gliding: lean into the flight, pivoting about the hands on the wau so the kite stays put.
-    const glide = data('animation/human').glide;
-    const targetPitch = state === 'glide' ? (glide.pitchDeg * Math.PI) / 180 : 0;
-    this._pitch += (targetPitch - this._pitch) * Math.min(1, dt * glide.blend);
+    const profile = data('animation/human');
     const root = this.avatar.root;
+    const leanDeg = data('tuning/player').wallRun.leanDeg;
+    let targetLean = -this.traversal.wallSide * leanDeg * (Math.PI / 180);
+    // Gliding: lean into the flight, pivoting about the hands on the wau so the kite stays put.
+    const glide = profile.glide;
+    let targetPitch = state === 'glide' ? (glide.pitchDeg * Math.PI) / 180 : 0;
+    let leanBlend = 10;
+    let pitchBlend = glide.blend;
+    // Swinging: the body hangs along the rope from the hands.
+    const swinging = state === 'swing' && this._ropeFrame();
+    if (swinging) {
+      const u = this._ropeUp;
+      const yaw = root.rotation.y;
+      const upRight = u.x * Math.cos(yaw) - u.z * Math.sin(yaw);
+      const upForward = u.x * Math.sin(yaw) + u.z * Math.cos(yaw);
+      targetLean = -Math.asin(Math.max(-1, Math.min(1, upRight)));
+      targetPitch = Math.atan2(upForward, u.y);
+      leanBlend = pitchBlend = profile.swing.blend;
+    }
+    this._lean += (targetLean - this._lean) * Math.min(1, dt * leanBlend);
+    this._pitch += (targetPitch - this._pitch) * Math.min(1, dt * pitchBlend);
+    root.rotation.z = this._lean;
     root.rotation.x = this._pitch;
-    if (Math.abs(this._pitch) > 1e-4) {
+    if (swinging) {
+      // The avatar's grip stays on the rope whatever the tilt: place the feet below the hands along its own up
+      // (Euler YXZ), and draw the rope through the hands.
+      const h = data('tuning/player').rope.handHeight;
+      const yaw = root.rotation.y;
+      const sinP = Math.sin(this._pitch);
+      const cosP = Math.cos(this._pitch);
+      const sinL = Math.sin(this._lean);
+      const cosL = Math.cos(this._lean);
+      const hands = this._ropeHands;
+      root.position.set(
+        hands.x - (-sinL * Math.cos(yaw) + cosL * sinP * Math.sin(yaw)) * h,
+        hands.y - cosL * cosP * h,
+        hands.z - (sinL * Math.sin(yaw) + cosL * sinP * Math.cos(yaw)) * h,
+      );
+      this.world.ropes.hold(this.traversal.swing.rope, hands);
+    } else if (Math.abs(this._pitch) > 1e-4) {
       const h = glide.pivotHeight;
       const s = Math.sin(this._pitch);
       root.position.x -= Math.sin(root.rotation.y) * h * s;
@@ -907,6 +945,36 @@ export class Engine {
       root.position.z -= Math.cos(root.rotation.y) * h * s;
     }
     this.wau.update(dt);
+  }
+
+  /**
+   * The rope being swung on, this frame: the hands (where the rope runs from its anchor through the interpolated
+   * body) and the direction up the rope. False when there is none.
+   * @returns {boolean}
+   */
+  _ropeFrame() {
+    const s = this.traversal.swing;
+    if (!this.world?.ropes || s.rope < 0) return false;
+    const dx = this._feet.x - s.ax;
+    const dy = this._feet.y + this.character.centerOffset - s.ay;
+    const dz = this._feet.z - s.az;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    this._ropeUp.set(-dx / len, -dy / len, -dz / len);
+    this._ropeHands.set(s.ax + (dx / len) * s.grip, s.ay + (dy / len) * s.grip, s.az + (dz / len) * s.grip);
+    return true;
+  }
+
+  /** What the context button would do now (GDD: its icon changes): 'rope' while a rope is in reach or held. */
+  _updateContextHint() {
+    const t = this.traversal;
+    let kind = null;
+    if (t.state === 'swing') kind = 'rope';
+    else if (t.ropes && (t.state === 'air' || t.state === 'glide') && t.abilities.has('rope')) {
+      if (t.ropes.nearest(t._handsPoint(), data('tuning/player').rope.pressRadius)) kind = 'rope';
+    }
+    if (kind === this._contextHint) return;
+    this._contextHint = kind;
+    this.bus.emit(EV.CONTEXT_HINT, { kind });
   }
 
   /**
@@ -1383,6 +1451,7 @@ export class Engine {
               speed: npc.speed,
               ink: npc.inkAmount.value,
               arrived: npc.arrived,
+              eta: npc.eta,
             };
           }
           return out;
@@ -1391,7 +1460,36 @@ export class Engine {
         race: () => {
           const race = engine.story?.race;
           if (!race) return null;
-          return { running: race.running, seconds: race.seconds, best: engine.saveDoc.missions.best };
+          const course = engine.story.course.course;
+          return {
+            running: race.running,
+            seconds: race.seconds,
+            best: engine.saveDoc.missions.best,
+            course: course
+              ? {
+                  id: engine.story.course.id,
+                  next: course.next,
+                  passed: course.passed,
+                  missed: course.missed,
+                }
+              : null,
+          };
+        },
+        /** The rope being swung on and the region's ropes (anchors, free ends, held). */
+        ropes: () => {
+          const ropes = engine.world?.ropes;
+          const s = engine.traversal.swing;
+          return {
+            held: s.rope,
+            grip: s.grip,
+            hands: [s.hx, s.hy, s.hz],
+            ropes: (ropes?.ropes ?? []).map((r) => ({
+              anchor: [r.ax, r.ay, r.az],
+              end: [r.ex, r.ey, r.ez],
+              length: r.length,
+              held: r.held,
+            })),
+          };
         },
         /** Current water level (the tide). */
         water: () => engine.world?.waterLevel ?? null,

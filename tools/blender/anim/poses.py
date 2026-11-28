@@ -72,6 +72,34 @@ POSES: dict[str, dict] = {
         "thumb": 35,
         "breath": 1.5,
     },
+    # Hanging on a swing rope (Chapter 2): both hands on the rope above the head, the right hand higher, body hanging
+    # straight below them; the left knee drawn up and the right leg trailing. The game tilts the whole avatar about
+    # the hands to follow the rope.
+    "rope_hang": {
+        "aim": [
+            ("spine_01", (0.0, 0.04, 1.0)),
+            ("spine_03", (0.0, 0.06, 1.0)),
+            ("clavicle_l", (0.6, 0.0, 0.8)),
+            ("clavicle_r", (-0.58, 0.0, 0.82)),
+            ("upperarm_l", (0.08, -0.2, 0.97)),
+            ("upperarm_r", (0.36, -0.08, 0.93)),
+            ("lowerarm_l", (-0.75, -0.15, 0.64)),
+            ("lowerarm_r", (0.3, -0.06, 0.95)),
+            ("hand_l", (-0.12, -0.12, 0.98)),
+            ("hand_r", (0.04, -0.1, 0.99)),
+            ("neck_01", (0.0, -0.18, 1.0)),
+            ("Head", (0.0, -0.42, 0.9)),
+            ("thigh_l", (0.05, -0.76, -0.65)),
+            ("thigh_r", (-0.05, -0.12, -0.99)),
+            ("calf_l", (0.0, 0.22, -0.98)),
+            ("calf_r", (0.0, 0.32, -0.95)),
+            ("foot_l", (0.0, -0.35, -0.94)),
+            ("foot_r", (0.0, -0.2, -0.98)),
+        ],
+        "curl": 80,
+        "thumb": 45,
+        "breath": 1.5,
+    },
 }
 
 

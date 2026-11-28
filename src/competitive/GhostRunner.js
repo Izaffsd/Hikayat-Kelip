@@ -4,7 +4,8 @@ import { Avatar } from '../player/Avatar.js';
 
 /**
  * The best run's ghost in a trial: Bayu's model drawn as a pale firefly-green silhouette (additive, brighter at the
- * edges, no shadow), running the recorded line with the locomotion blend from its speed. It never collides.
+ * edges, no shadow), running the recorded line with the locomotion blend from its speed, in the air, gliding or
+ * swinging where the run did. It never collides.
  */
 export class GhostRunner {
   /**
@@ -28,7 +29,8 @@ export class GhostRunner {
     for (const mesh of [...this.avatar.mainMeshes, ...this.avatar.lodMeshes]) mesh.material = this.material;
     this.avatar.addTo(parent);
     this.avatar.root.visible = false;
-    this._pose = { yaw: 0, speed: 0 };
+    this._pose = { yaw: 0, speed: 0, state: 'ground' };
+    this._state = 'ground';
   }
 
   /** Whether it is shown. */
@@ -54,6 +56,10 @@ export class GhostRunner {
     const pose = track.at(seconds, this.avatar.root.position, this._pose);
     this.avatar.root.rotation.y = pose.yaw;
     this.avatar.animator.setSpeed(seconds >= track.time ? 0 : pose.speed);
+    if (pose.state !== this._state) {
+      this._state = pose.state;
+      this.avatar.animator.setState(pose.state);
+    }
     this.avatar.update(dt, camera);
   }
 

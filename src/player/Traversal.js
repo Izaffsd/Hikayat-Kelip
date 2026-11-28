@@ -25,7 +25,8 @@ const FOOTPRINT = [
  * Movement state machine for Bayu (TECHNICAL §5.3).
  *
  * States: `ground`, `air`, scripted climbs (`step` up a short edge, `mantle` onto a waist-high one, `climb` from a
- * hang), `hang` (on a ledge), `wallRun`, `slide` and `glide` (the wau). The GDD feel rules are explicit: coyote time,
+ * hang), `hang` (on a ledge), `wallRun`, `slide`, `glide` (the wau) and `swing` (on a rope). The GDD feel rules are
+ * explicit: coyote time,
  * jump buffer, variable jump height, apex hang, heavier falls, momentum carried between moves, sprint that builds by
  * itself, automatic mantles and grabs (no button), and respawn at the last safe ground.
  *
@@ -59,7 +60,14 @@ export class Traversal {
      * climbed without pressing jump.
      */
     this.assist = { magnetRadius: 0, autoMantle: true };
-    /** @type {'ground'|'air'|'step'|'mantle'|'climb'|'hang'|'wallRun'|'slide'|'glide'|'combat'|'respawn'} */
+    /**
+     * The region's rope swings (World), or null.
+     * @type {import('../world/Ropes.js').Ropes|null}
+     */
+    this.ropes = null;
+    /**
+     * @type {'ground'|'air'|'step'|'mantle'|'climb'|'hang'|'wallRun'|'slide'|'glide'|'swing'|'combat'|'respawn'}
+     */
     this.state = 'ground';
     this.velocity = { x: 0, y: 0, z: 0 };
     /** Facing yaw (radians); 0 faces +Z. */
@@ -122,6 +130,28 @@ export class Traversal {
     this.wall = { side: 0, normalX: 0, normalZ: 0, tangentX: 0, tangentZ: 1, speed: 0, time: 0 };
     this._slide = { time: 0, air: 0, dirX: 0, dirZ: 1, speed: 0 };
     this._glide = { heading: 0, speed: 0 };
+    /**
+     * Rope being swung on: which rope, its anchor, the grip (anchor to hands), the hands' position and velocity,
+     * the facing, and the regrab timers.
+     */
+    this.swing = {
+      rope: -1,
+      lastRope: -1,
+      ax: 0,
+      ay: 0,
+      az: 0,
+      grip: 1,
+      hx: 0,
+      hy: 0,
+      hz: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      heading: 0,
+      cooldown: 0,
+      sameCooldown: 0,
+    };
+    this._hands = { x: 0, y: 0, z: 0 };
   }
 
   /**
@@ -133,6 +163,8 @@ export class Traversal {
     this.prevFacing = this.facing;
     this._grabCooldown = Math.max(0, this._grabCooldown - dt);
     this._wallCooldown = Math.max(0, this._wallCooldown - dt);
+    this.swing.cooldown = Math.max(0, this.swing.cooldown - dt);
+    this.swing.sameCooldown = Math.max(0, this.swing.sameCooldown - dt);
     switch (this.state) {
       case 'step':
       case 'mantle':
@@ -150,6 +182,9 @@ export class Traversal {
         break;
       case 'glide':
         this._updateGlide(dt, intent);
+        break;
+      case 'swing':
+        this._updateSwing(dt, intent);
         break;
       case 'respawn':
         this._updateFalling(dt);
@@ -172,6 +207,7 @@ export class Traversal {
   _fall(reason) {
     if (this.state === 'glide') this.bus.emit(EV.PLAYER_GLIDE, { open: false });
     if (this.state === 'wallRun') this.bus.emit(EV.PLAYER_WALLRUN, { started: false, side: this.wall.side });
+    if (this.state === 'swing') this._letGo();
     this.state = 'respawn';
     this._fallTime = 0;
     this._fallReason = reason;
@@ -257,6 +293,9 @@ export class Traversal {
       gravityScale = jump.apexGravityScale;
     if (!wasGrounded || v.y > 0) v.y -= gravity * gravityScale * dt;
     if (v.y < -jump.maxFallSpeed) v.y = -jump.maxFallSpeed;
+
+    // --- A rope within reach of the hands: catch it.
+    if (!wasGrounded && this._tryRope()) return;
 
     // --- The wau: hold jump in the air (GDD touch layout).
     if (!wasGrounded && this._wantsGlide()) {
@@ -802,10 +841,13 @@ export class Traversal {
       if (Math.abs(delta) < 2.4)
         g.heading = approachAngle(g.heading, desired, t.turnDeg * DEG * dt * intent.magnitude);
     }
+    // Diving is deliberate: it ramps in only as the stick points firmly along the heading, so steering toward a
+    // hoop (a push that is partly forward) keeps cruising.
     let sink = t.sink;
-    if (along > 0.5) {
-      sink = t.diveSink;
-      g.speed = Math.min(t.maxSpeed, g.speed + t.diveAccel * dt);
+    const dive = smoothstep(t.diveFrom, 1, along);
+    if (dive > 0) {
+      sink = t.sink + (t.diveSink - t.sink) * dive;
+      g.speed = Math.min(t.maxSpeed, g.speed + t.diveAccel * dive * dt);
     } else if (along < -0.5) {
       sink = t.pullUpSink;
       const lost = Math.min(Math.max(0, g.speed - t.minSpeed), t.pullUpDecel * dt);
@@ -831,12 +873,241 @@ export class Traversal {
       v.x *= 0.3;
       v.z *= 0.3;
       this._closeGlide('air');
+      return;
     }
+    // Gliding into a rope catches it (the wau folds away).
+    if (this.ropes && this._tryRope(true)) this.bus.emit(EV.PLAYER_GLIDE, { open: false });
   }
 
   _closeGlide(next) {
     this.state = next;
     this.bus.emit(EV.PLAYER_GLIDE, { open: false });
+  }
+
+  // ---------------------------------------------------------------------------------------------- rope swing
+
+  /** Where the hands are: the grip point above the feet (the rope_hang pose's hold). */
+  _handsPoint() {
+    const h = this._hands;
+    h.x = this.cc.position.x;
+    h.y = this.cc.feetY + this.tuning.rope.handHeight;
+    h.z = this.cc.position.z;
+    return h;
+  }
+
+  /**
+   * Airborne near a rope: catch it. Automatic with the grab assist (as ledges are); the context button reaches
+   * farther. The rope just let go of cannot be caught again for a moment.
+   * @param {boolean} [gliding=false]
+   * @returns {boolean}
+   */
+  _tryRope(gliding = false) {
+    if (!this.ropes || !this.abilities.has('rope') || this.swing.cooldown > 0) return false;
+    const t = this.tuning.rope;
+    const pressed = this.input.pressedWithin('context', this._bufferTicks);
+    const radius = pressed ? t.pressRadius : this.assist.autoMantle ? t.catchRadius : 0;
+    if (radius <= 0) return false;
+    const hands = this._handsPoint();
+    const hit = this.ropes.nearest(hands, radius);
+    if (!hit || (hit.index === this.swing.lastRope && this.swing.sameCooldown > 0)) return false;
+    // Rising fast past a rope from below (a jump under it) still catches; only a rope too short to hold is skipped.
+    const rope = this.ropes.ropes[hit.index];
+    if (rope.length < t.minGrip + t.endMargin) return false;
+    if (pressed) this.input.consume('context');
+    this._startSwing(hit.index, hit.grip, gliding);
+    return true;
+  }
+
+  /**
+   * Takes hold: the hands stay where they are on the rope's sphere (the rope swings to meet them) and the body's
+   * motion carries into the swing.
+   * @param {number} index
+   * @param {number} grip distance from the anchor to the hands along the rope
+   * @param {boolean} gliding
+   */
+  _startSwing(index, grip, gliding) {
+    const t = this.tuning.rope;
+    const rope = this.ropes.ropes[index];
+    const s = this.swing;
+    s.rope = index;
+    s.lastRope = index;
+    s.ax = rope.ax;
+    s.ay = rope.ay;
+    s.az = rope.az;
+    s.grip = Math.min(rope.length - t.endMargin, Math.max(t.minGrip, grip));
+    const hands = this._handsPoint();
+    let dx = hands.x - s.ax;
+    let dy = hands.y - s.ay;
+    let dz = hands.z - s.az;
+    // Never above the anchor's level: a rope cannot hold the hands up.
+    dy = Math.min(dy, -0.3 * s.grip);
+    const len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len;
+    dy /= len;
+    dz /= len;
+    s.hx = s.ax + dx * s.grip;
+    s.hy = s.ay + dy * s.grip;
+    s.hz = s.az + dz * s.grip;
+    // The body's velocity, less the part along the rope, carries over.
+    const v = this.velocity;
+    const along = v.x * dx + v.y * dy + v.z * dz;
+    s.vx = (v.x - dx * along) * t.catchKeep;
+    s.vy = (v.y - dy * along) * t.catchKeep;
+    s.vz = (v.z - dz * along) * t.catchKeep;
+    const horizontal = Math.hypot(v.x, v.z);
+    s.heading = horizontal > 1 ? Math.atan2(v.x, v.z) : this.facing;
+    rope.held = true;
+    this._jumping = false;
+    this.wallSide = 0;
+    this.state = 'swing';
+    this.input.consume('jump');
+    this.bus.emit(EV.PLAYER_ROPE, { held: true, index, speed: Math.hypot(s.vx, s.vy, s.vz), gliding });
+  }
+
+  _updateSwing(dt, intent) {
+    const t = this.tuning.rope;
+    const s = this.swing;
+    if (this.input.pressedWithin('jump', this._bufferTicks)) {
+      this.input.consume('jump');
+      this._release(true);
+      return;
+    }
+    if (this.input.pressed('langkah') || this.input.pressed('context')) {
+      this.input.consume('langkah');
+      this.input.consume('context');
+      this._release(false);
+      return;
+    }
+    s.vy -= this.tuning.gravity * t.gravityScale * dt;
+    // Pumping: pushing the stick along the swing (either way) adds speed along the motion; from rest, a push starts
+    // it. The stick also turns the facing (and with it the swing) slowly.
+    if (intent.magnitude > 0.2) {
+      const horizontal = Math.hypot(s.vx, s.vz);
+      if (horizontal > 0.4) {
+        const along = Math.abs((intent.x * s.vx + intent.z * s.vz) / horizontal) * intent.magnitude;
+        const k = (t.pump * along * dt) / Math.max(0.5, Math.hypot(s.vx, s.vy, s.vz));
+        s.vx += s.vx * k;
+        s.vy += s.vy * k;
+        s.vz += s.vz * k;
+      } else {
+        s.vx += intent.x * t.push * intent.magnitude * dt;
+        s.vz += intent.z * t.push * intent.magnitude * dt;
+      }
+      s.heading = approachAngle(
+        s.heading,
+        Math.atan2(intent.x, intent.z),
+        t.turnDeg * DEG * dt * intent.magnitude,
+      );
+    }
+    const damp = Math.exp(-t.drag * dt);
+    s.vx *= damp;
+    s.vy *= damp;
+    s.vz *= damp;
+    const speed = Math.hypot(s.vx, s.vy, s.vz);
+    if (speed > t.maxSpeed) {
+      const k = t.maxSpeed / speed;
+      s.vx *= k;
+      s.vy *= k;
+      s.vz *= k;
+    }
+    // Step along the velocity, then back onto the rope's sphere; velocity is what the step actually did.
+    let dx = s.hx + s.vx * dt - s.ax;
+    let dy = s.hy + s.vy * dt - s.ay;
+    let dz = s.hz + s.vz * dt - s.az;
+    let len = Math.hypot(dx, dy, dz) || 1;
+    dx /= len;
+    dy /= len;
+    dz /= len;
+    // No higher than the swing limit: the swing stops rising there and falls back.
+    const minDown = Math.cos(t.maxAngleDeg * DEG);
+    if (-dy < minDown) {
+      const horizontal = Math.hypot(dx, dz) || 1;
+      const side = Math.sqrt(1 - minDown * minDown);
+      dx = (dx / horizontal) * side;
+      dz = (dz / horizontal) * side;
+      dy = -minDown;
+    }
+    const hx = s.ax + dx * s.grip;
+    const hy = s.ay + dy * s.grip;
+    const hz = s.az + dz * s.grip;
+    s.vx = (hx - s.hx) / dt;
+    s.vy = (hy - s.hy) / dt;
+    s.vz = (hz - s.hz) / dt;
+    s.hx = hx;
+    s.hy = hy;
+    s.hz = hz;
+    // The body hangs below the hands along the rope; the capsule follows it through the physics.
+    const body = t.handHeight - this.cc.centerOffset;
+    const cx = hx + dx * body;
+    const cy = hy + dy * body;
+    const cz = hz + dz * body;
+    const p = this.cc.position;
+    const wantX = cx - p.x;
+    const wantY = cy - p.y;
+    const wantZ = cz - p.z;
+    const moved = this.cc.move(wantX, wantY, wantZ);
+    const wanted = Math.hypot(wantX, wantY, wantZ);
+    if (wanted > 1e-4 && Math.hypot(moved.x - wantX, moved.y - wantY, moved.z - wantZ) > 0.05) {
+      // Hit something: lose most of the swing and put the hands where the body could go.
+      s.vx *= t.bump;
+      s.vy *= t.bump;
+      s.vz *= t.bump;
+      dx = p.x - s.ax;
+      dy = p.y - s.ay;
+      dz = p.z - s.az;
+      len = Math.hypot(dx, dy, dz) || 1;
+      s.hx = s.ax + (dx / len) * s.grip;
+      s.hy = s.ay + (dy / len) * s.grip;
+      s.hz = s.az + (dz / len) * s.grip;
+    }
+    // The body's own velocity (it swings on a longer radius than the hands).
+    const ratio = (s.grip + body) / s.grip;
+    const v = this.velocity;
+    v.x = s.vx * ratio;
+    v.y = s.vy * ratio;
+    v.z = s.vz * ratio;
+    this.speed = Math.hypot(v.x, v.z);
+    this.facing = s.heading;
+    if (this.cc.grounded && v.y <= 0.5) {
+      // Feet on the ground (a long rope, a slope): stand.
+      this._letGo();
+      this.state = 'ground';
+      this.bus.emit(EV.PLAYER_LANDED, { speed: Math.max(0, -v.y) });
+    }
+  }
+
+  /**
+   * Lets go of the rope: with `jump`, a leap that adds lift and a push along the facing (and holding jump after it
+   * opens the wau); otherwise a drop with the swing's own motion.
+   * @param {boolean} jump
+   */
+  _release(jump) {
+    const t = this.tuning.rope;
+    const v = this.velocity;
+    this._letGo();
+    if (jump) {
+      v.x += Math.sin(this.swing.heading) * t.jumpForward;
+      v.z += Math.cos(this.swing.heading) * t.jumpForward;
+      v.y = Math.max(v.y, 0) + t.jumpUp;
+      this._jumping = true;
+      this._jumpCutApplied = true;
+      this._jumpTime = 0;
+      this.bus.emit(EV.PLAYER_JUMPED, { coyote: false, buffered: false, rope: true });
+      const horizontal = Math.hypot(v.x, v.z);
+      if (horizontal > 0.5) this.facing = Math.atan2(v.x, v.z);
+    }
+    this.state = 'air';
+  }
+
+  /** Releases the rope (it swings on by itself) and starts the regrab timers. */
+  _letGo() {
+    const s = this.swing;
+    if (s.rope < 0) return;
+    this.ropes?.release(s.rope);
+    this.bus.emit(EV.PLAYER_ROPE, { held: false, index: s.rope, speed: Math.hypot(s.vx, s.vy, s.vz) });
+    s.rope = -1;
+    s.cooldown = this.tuning.rope.regrab;
+    s.sameCooldown = this.tuning.rope.sameRope;
   }
 
   // ---------------------------------------------------------------------------------------------- safety
@@ -909,6 +1180,7 @@ export class Traversal {
   respawn(reason) {
     if (this.state === 'glide') this.bus.emit(EV.PLAYER_GLIDE, { open: false });
     if (this.state === 'wallRun') this.bus.emit(EV.PLAYER_WALLRUN, { started: false, side: this.wall.side });
+    if (this.state === 'swing') this._letGo();
     if (this.cc.crouched) this._standUp();
     const spot = this._drySafe();
     if (spot !== this.lastSafe) {

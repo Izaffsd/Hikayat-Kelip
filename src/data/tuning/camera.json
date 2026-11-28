@@ -27,6 +27,14 @@
       "recenter": true,
       "recenterSpeed": 2.6
     },
+    "swing": {
+      "distanceScale": 1.25,
+      "fovAdd": 6,
+      "pitchAdd": 0.03,
+      "pivotAdd": 0.5,
+      "recenter": true,
+      "recenterSpeed": 2.2
+    },
     "wallRun": {
       "distanceScale": 1.12,
       "fovAdd": 5,

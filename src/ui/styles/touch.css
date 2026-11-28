@@ -121,6 +121,13 @@
   box-shadow: 0 0 12px var(--color-accent);
 }
 
+/* The context button when it has something to do (a rope in reach): accent icon and ring, so the change is seen. */
+.hk-touch__btn--context.is-hinted {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  opacity: max(var(--touch-opacity), 0.85);
+}
+
 /* Anchors: centres measured from the named corner, inside the safe areas. */
 .hk-touch__btn.is-bottom.is-right {
   right: calc(var(--safe-right) + var(--right) * var(--touch-scale) - var(--d) / 2);

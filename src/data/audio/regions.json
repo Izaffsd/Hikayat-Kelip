@@ -137,6 +137,13 @@
             "every": [3, 9],
             "gain": -14,
             "distance": [8, 35]
+          },
+          {
+            "sound": "wau_hum",
+            "bank": "sawah_sfx",
+            "every": [7, 16],
+            "gain": -12,
+            "distance": [25, 60]
           }
         ],
         "night": [
@@ -161,8 +168,8 @@
             "danger": 0.45
           },
           "race": {
-            "explore": 0.75,
-            "combat": 0.45
+            "race": 0.85,
+            "explore": 0.3
           },
           "danger": {
             "danger": 0.9,

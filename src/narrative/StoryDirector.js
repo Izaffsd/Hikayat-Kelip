@@ -2,6 +2,7 @@ import { data, dataKeys, lazyKeys, loadData } from '../core/Data.js';
 import { EV } from '../core/events.js';
 import { log } from '../core/Log.js';
 import { Vector3 } from 'three/webgpu';
+import { CourseTracker } from '../competitive/RaceCourse.js';
 import { RaceTimer } from '../competitive/RaceTimer.js';
 import { KelipActor } from '../guidance/KelipActor.js';
 import { KelipGuide } from '../guidance/KelipGuide.js';
@@ -56,6 +57,8 @@ export class StoryDirector {
     this.story = new StoryState({ bus, doc: engine.saveDoc });
     this.dialogue = new Dialogue({ bus, i18n, data: content.dialogue });
     const scenes = sceneData();
+    /** The hoops of a race course being flown (2.1's lesson and race). */
+    this.course = new CourseTracker({ bus, tuning: data('tuning/race') });
     this.cutscenes = new Cutscenes({
       bus,
       input,
@@ -77,6 +80,8 @@ export class StoryDirector {
         world: () => engine.world,
         region: () => engine.sceneId,
         feet: () => engine._currentFeet(),
+        courseDone: () => this.course.done,
+        courseTarget: () => this.course.target,
         actions: this._actions(),
       },
     });
@@ -158,6 +163,7 @@ export class StoryDirector {
     this.cutscenes.cancel();
     this.dialogue.clear();
     this.race.cancel();
+    this.course.stop();
     this.holding = false;
     this.engine.setPose(null);
     return this.start(id, step);
@@ -169,6 +175,7 @@ export class StoryDirector {
   fixedUpdate(dt) {
     if (this.blocking) return;
     this.race.fixedUpdate(dt);
+    this.course.fixedUpdate(this.engine._currentFeet());
     this.missions.fixedUpdate(dt);
     this.guide.fixedUpdate(dt);
   }
@@ -206,6 +213,7 @@ export class StoryDirector {
     this.kelip?.dispose();
     this.actors.dispose();
     this.raceHud.dispose();
+    this.course.dispose();
   }
 
   /** Tok Belang when loaded (tests, diagnostics). */
@@ -221,6 +229,7 @@ export class StoryDirector {
     // The old region's cast, props and effects went with it; a race cannot continue across regions.
     this.actors.clearRegion();
     this.race.cancel();
+    this.course.stop();
     // The new region has a new lamp pool: give Kelip's light to it.
     if (!this.kelip || !this.engine.world) return;
     this.kelip.lamp = this.engine.world.dayNight.addLamp({
@@ -231,18 +240,35 @@ export class StoryDirector {
   }
 
   /**
-   * The end of a race: Bayu won if the rival has not reached the end of its path; the rival says the matching line.
-   * @param {{ rival?: string, win?: string, lose?: string }} action
+   * The end of a race: hoops not yet flown count as missed; Bayu won if he crossed the line, penalties included,
+   * before the rival would have; the rival says the matching line.
+   * @param {{ rival?: string, win?: string, lose?: string, award?: string }} action
    */
   _finishRace(action) {
     const rival = action.rival ? this.actors.npc(action.rival) : null;
-    const won = !rival || !rival.arrived;
-    const result = this.race.finish(won);
+    let penalty = 0;
+    if (this.course.active) {
+      this.course.finish();
+      penalty = this.course.penalty;
+      this.course.stop();
+    }
+    const won = !rival || (!rival.arrived && penalty < rival.eta);
+    const result = this.race.finish(won, penalty);
     if (!result) return;
     this.story.set(`race_${result.id}_won`, won);
-    if (won) this.engine.achievements.unlock('lebih_laju');
+    if (won && action.award) this.engine.achievements.unlock(action.award);
     const line = won ? action.win : action.lose;
     if (line) this.dialogue.say(line);
+  }
+
+  /**
+   * Follows the player through one of the region's courses.
+   * @param {string} id
+   */
+  _startCourse(id) {
+    const def = this.engine.world?.courses[id];
+    if (!def) throw new Error(`StoryDirector: no course "${id}" here`);
+    this.course.start(id, def.gates);
   }
 
   /** Engine-side effects for mission actions. */
@@ -298,13 +324,15 @@ export class StoryDirector {
       tendrils: (command, action) => this.actors.tendrilsCommand(command, action),
       /**
        * The race clock: `{ "race": "start" }` (the current mission's race) or `{ "race": "finish", "rival": "adi",
-       * "win": line, "lose": line }`.
+       * "win": line, "lose": line, "award"?: achievement for a win }`. A race through hoops follows a course too.
        */
       race: (command, action) => {
         if (command === 'start') this.race.start(this.missions.mission?.id ?? 'race');
         else if (command === 'finish') this._finishRace(action);
         else throw new Error(`StoryDirector: unknown race command "${command}"`);
       },
+      /** Follows the player through a course's hoops: `{ "course": "race_2_1" }`; `null` stops following it. */
+      course: (id) => (id ? this._startCourse(id) : this.course.stop()),
       /** Earns an achievement (data/achievements.json): `{ "achievement": "bunyi_pertama" }`. */
       achievement: (id) => engine.achievements.unlock(id),
       /** Ends the fight on screen at once (a scene takes over from the freed boss): `{ "clearEnemies": true }`. */

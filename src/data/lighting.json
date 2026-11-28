@@ -1,5 +1,5 @@
 {
-  "comment": "Lighting moods (TECHNICAL §4.3; src/world/DayNight.js). A preset sets the hemisphere and key light, fog, sky gradient, moon, clouds, stars and water tint together, and the colour grade (post-processing, Medium and up): `gradeGain` multiplies, `gradeLift` adds to the shadows, `saturation` and `contrast` (around mid grey) shape the mood. `blendTo` crossfades every value. `lamps`: light colour and strength per lamp kind.",
+  "comment": "Lighting moods (TECHNICAL §4.3; src/world/DayNight.js). A preset sets the hemisphere and key light, fog, sky gradient, moon, clouds, stars and water tint together, and the colour grade (post-processing, Medium and up): `gradeGain` multiplies, `gradeLift` adds to the shadows, `saturation` and `contrast` (around mid grey) shape the mood; `fireflies` scales their glow (a faint few by day). `blendTo` crossfades every value. `lamps`: light colour and strength per lamp kind.",
   "presets": {
     "storm": {
       "hemiSky": "#5a6c96",
@@ -27,7 +27,8 @@
       "gradeGain": "#ffffff",
       "gradeLift": "#000000",
       "saturation": 1,
-      "contrast": 1
+      "contrast": 1,
+      "fireflies": 1
     },
     "dusk": {
       "hemiSky": "#d89a78",
@@ -55,7 +56,8 @@
       "gradeGain": "#ffffff",
       "gradeLift": "#000000",
       "saturation": 1,
-      "contrast": 1
+      "contrast": 1,
+      "fireflies": 1
     },
     "night": {
       "hemiSky": "#3e5088",
@@ -83,7 +85,8 @@
       "gradeGain": "#ffffff",
       "gradeLift": "#000000",
       "saturation": 1,
-      "contrast": 1
+      "contrast": 1,
+      "fireflies": 1
     },
     "golden": {
       "hemiSky": "#cfe0ee",
@@ -111,7 +114,8 @@
       "gradeGain": "#fff6e6",
       "gradeLift": "#000306",
       "saturation": 1.12,
-      "contrast": 1.1
+      "contrast": 1.1,
+      "fireflies": 0.12
     }
   },
   "lamps": {

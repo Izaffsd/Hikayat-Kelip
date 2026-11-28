@@ -340,6 +340,9 @@
 }
 
 .hk-race__result {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-scrim);
   text-align: center;
 }
 
@@ -355,6 +358,33 @@
   font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
+}
+
+/* Hoops flown so far (the 2.1 kite race) and a missed hoop's penalty, under the clock. */
+.hk-race__hoops,
+.hk-race__penalty {
+  margin: 0;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.hk-race__hoops {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--color-scrim);
+  color: var(--color-text-secondary);
+}
+
+.hk-race__penalty {
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+.hk-race__hoops.is-visible,
+.hk-race__penalty.is-visible {
+  opacity: 1;
 }
 
 /* Respawn fade (TECHNICAL 5.3): never blocks input; quick to black, a little slower back. */

@@ -1,12 +1,17 @@
+import { Vector3 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { Avatar } from '../player/Avatar.js';
+import { Wau } from '../player/Wau.js';
 import { inkMaterial } from '../render/inkMaterial.js';
 import { PathMover, wrapAngle } from './PathMover.js';
+
+const DEG = Math.PI / 180;
 
 /**
  * A villager in the story (Adi, Mak Som) as a scripted actor: a character avatar on the human animation profile
  * that stands and turns to Bayu when he comes near, runs a layout path at a set pace (Adi's race), flees ahead of
- * the player keeping a lead (Adi over the night roofs), and can be held in an animation state (talking, cursed).
+ * the player keeping a lead (Adi over the night roofs), flies a path's flown segments on a wau (Adi in the kite
+ * race, leaning into the glide as Bayu does), and can be held in an animation state (talking, cursed).
  * Kelam's ink creeps over it and drains away (CULTURE.md: ink-like, colour-draining, freed never killed). No
  * collider: actors never block Bayu. Tuning: data/tuning/npc.json.
  */
@@ -19,10 +24,15 @@ export class NpcActor {
    * @param {object} options.profile data/animation/human.json
    * @param {import('three').Object3D} options.parent
    * @param {object} options.tuning data/tuning/npc.json
+   * @param {{ scene: import('three').Object3D }|null} [options.props] props/props_slice (the wau)
    */
-  constructor({ id, gltf, clips, profile, parent, tuning }) {
+  constructor({ id, gltf, clips, profile, parent, tuning, props = null }) {
     this.id = id;
     this.tuning = tuning;
+    this._profile = profile;
+    /** Feet position along the path (the avatar is drawn from it, tilted on the wau). */
+    this._feet = new Vector3();
+    this._pitch = 0;
     this.avatar = new Avatar({ gltf, clips, profile, name: `npc:${id}` });
     this.avatar.root.rotation.order = 'YXZ';
     this.inkAmount = uniform(0);
@@ -33,6 +43,7 @@ export class NpcActor {
       this._materials.push(mesh.material);
     }
     this.avatar.addTo(parent);
+    this.wau = props ? new Wau({ gltf: props, avatar: this.avatar, config: profile.wau }) : null;
     this._setVisible(false);
     /** 'hidden' | 'idle' | 'run' | 'flee' */
     this.mode = 'hidden';
@@ -43,7 +54,7 @@ export class NpcActor {
     this._held = null;
     this._ink = { from: 0, to: 0, t: 1, seconds: 1 };
     this._mover = new PathMover(tuning);
-    this._air = false;
+    this._state = 'ground';
   }
 
   /** Whether it is in the world. */
@@ -53,7 +64,13 @@ export class NpcActor {
 
   /** Feet position (world). */
   get position() {
-    return this.avatar.root.position;
+    return this._feet;
+  }
+
+  /** Seconds a run still needs to reach the end of its path (0 when there or not running). */
+  get eta() {
+    if (this.mode !== 'run') return 0;
+    return this._mover.remainingTime(this._pace, this.tuning.paces.glide);
   }
 
   /** Whether a run or flight has reached the end of its path. */
@@ -143,8 +160,10 @@ export class NpcActor {
       ink.t = Math.min(1, ink.t + dt / ink.seconds);
       this.inkAmount.value = ink.from + (ink.to - ink.from) * ink.t;
     }
-    if (this.mode === 'run' || this.mode === 'flee') {
-      const target = this.mode === 'run' ? this._pace : this._mover.leadSpeed(player, t.flee);
+    const moving = this.mode === 'run' || this.mode === 'flee';
+    if (moving) {
+      const pace = this._mover.air ? t.paces.glide : this._pace;
+      const target = this.mode === 'run' ? pace : this._mover.leadSpeed(player, t.flee);
       const step = t.accel * dt;
       this.speed += Math.max(-step, Math.min(step, (this._mover.done ? 0 : target) - this.speed));
       this._mover.advance(this.speed * dt, this.position);
@@ -166,19 +185,39 @@ export class NpcActor {
     }
     if (this.mode === 'hidden') return;
     this.yaw += wrapAngle(this._target - this.yaw) * Math.min(1, dt * t.turnRate);
+    const flying = moving && this.mode !== 'idle' && this._mover.air;
     const root = this.avatar.root;
+    root.position.copy(this._feet);
     root.rotation.y = this.yaw;
     const animator = this.avatar.animator;
     animator.setSpeed(this.speed);
     if (!this._held) {
-      const air = this._mover.lift > 0.25 && this.mode !== 'idle';
-      if (air !== this._air) animator.setState(air ? 'air' : 'ground');
-      this._air = air;
+      const leaping = this._mover.lift > 0.25 && this.mode !== 'idle';
+      const state = flying ? 'glide' : leaping ? 'air' : 'ground';
+      if (state !== this._state) animator.setState(state);
+      this._state = state;
     }
-    this.avatar.update(dt, camera, this.position.y - (this.mode === 'idle' ? 0 : this._mover.lift));
+    // On the wau: lean into the flight, pivoting about the hands so the kite stays put (as Bayu does).
+    const glide = this._profile.glide;
+    this._pitch += ((flying ? glide.pitchDeg * DEG : 0) - this._pitch) * Math.min(1, dt * glide.blend);
+    root.rotation.x = this._pitch;
+    if (Math.abs(this._pitch) > 1e-4) {
+      const h = glide.pivotHeight;
+      const s = Math.sin(this._pitch);
+      root.position.x -= Math.sin(this.yaw) * h * s;
+      root.position.y += h * (1 - Math.cos(this._pitch));
+      root.position.z -= Math.cos(this.yaw) * h * s;
+    }
+    if (this.wau) {
+      if (flying !== this.wau.open) this.wau.setOpen(flying);
+      this.wau.update(dt);
+    }
+    const groundY = flying ? NaN : this._feet.y - (this.mode === 'idle' ? 0 : this._mover.lift);
+    this.avatar.update(dt, camera, groundY);
   }
 
   dispose() {
+    this.wau?.dispose();
     this.avatar.dispose();
     for (const material of this._materials) material.dispose();
   }

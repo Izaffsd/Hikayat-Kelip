@@ -851,6 +851,69 @@ function birdChirp(seed) {
   return reverb(out, 0.15);
 }
 
+/**
+ * Hands taking a swing rope: a palm slap, the fibres rasping through the grip, and the lashing high on the pole
+ * creaking as the weight comes on (stick-slip pulses through a woody resonance).
+ */
+function ropeGrab(seed) {
+  const random = rng(seed);
+  const n = Math.round(0.6 * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const slap = new Biquad('bandpass', 1100 + random() * 300, 1.2);
+  const rasp = new Biquad('highpass', 2200 + random() * 500, 0.7);
+  const wood = new Biquad('bandpass', 520 + random() * 120, 6);
+  const creakStart = Math.round((0.05 + random() * 0.03) * SAMPLE_RATE);
+  let pulse = 0;
+  let next = creakStart;
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const p = pink();
+    let v = slap.process(p) * env(t, 0.001, 0.012) * 3 + rasp.process(p) * env(t, 0.008, 0.06) * 1.2;
+    // The creak: pulses whose rate falls as the rope takes the load.
+    if (i >= next) {
+      const u = (i - creakStart) / (n - creakStart);
+      pulse = 1;
+      next = i + Math.round(SAMPLE_RATE / (210 - 120 * u + random() * 12));
+    }
+    if (i >= creakStart) {
+      const u = (i - creakStart) / SAMPLE_RATE;
+      v += wood.process(pulse * (random() * 0.4 + 0.8)) * env(u, 0.02, 0.18) * 1.8;
+    }
+    pulse *= 0.2;
+    out[i] = v;
+  }
+  return reverb(out, 0.12);
+}
+
+/**
+ * A wau's humming bow (busur) carried on the wind from the festival kites: a buzzing reed-like drone whose pitch and
+ * loudness swell with a gust and fade, heard from afar.
+ */
+function wauHum(seed) {
+  const random = rng(seed);
+  const seconds = 3 + random() * 1.5;
+  const n = Math.round(seconds * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const f0 = 150 + random() * 70;
+  const body = new Biquad('bandpass', f0 * 3, 1.6);
+  const air = new Biquad('lowpass', 1800, 0.7);
+  const pink = pinkNoise(random);
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const u = t / seconds;
+    const gust = Math.sin(Math.PI * u) ** 1.6;
+    // The ribbon's pitch rises with the wind's speed, with a little flutter.
+    const f = f0 * (0.92 + 0.14 * gust) * (1 + 0.01 * Math.sin(2 * Math.PI * 5.5 * t));
+    phase += f / SAMPLE_RATE;
+    const saw = 2 * (phase - Math.floor(phase)) - 1;
+    const buzz = Math.tanh(saw * 2.5 + 0.6 * Math.sin(2 * Math.PI * phase * 2));
+    out[i] = (body.process(buzz) * 0.7 + air.process(buzz) * 0.25 + pink() * 0.15) * gust;
+  }
+  return reverb(out, 0.45, 0.86);
+}
+
 /** Registry of generators by name: (seed) => Float32Array. */
 export const GENERATORS = Object.freeze({
   nightInsects,
@@ -882,6 +945,8 @@ export const GENERATORS = Object.freeze({
   riceWind,
   buffaloBell,
   birdChirp,
+  ropeGrab,
+  wauHum,
 });
 
 /** Generators that produce seamless loops (exact length; the pipeline must not trim, fade or filter them). */

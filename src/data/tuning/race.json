@@ -1,0 +1,5 @@
+{
+  "comment": "Race courses (Chapter 2.1's kite festival race and the trial on its course): the racer's point is the feet plus `body` metres. A gate is passed within its radius plus `margin`; crossing its plane farther out (up to `reach`) misses it and adds `penalty` seconds; `lookAhead` later gates are checked too, so skipping one misses it.",
+  "body": 1.0,
+  "course": { "penalty": 2, "margin": 0.4, "reach": 25, "lookAhead": 1 }
+}

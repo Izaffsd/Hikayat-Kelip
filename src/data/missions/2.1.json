@@ -1,11 +1,26 @@
 {
-  "comment": "2.1, Pesta Wau (GDD: join the kite festival, learn the wau glide, win the race). Bayu comes up the river path to Sawah Emas for the festival Tok Wan always brought him to. Phase 4 M1: the arrival and the walk to the festival field; M2 adds the wau lesson and the race.",
+  "comment": "2.1, Pesta Wau (GDD: join the kite festival, learn the wau glide, win the race; teach glide). Bayu comes up the river path to the festival Tok Wan always brought him to. Pak Mail, who keeps the festival, gives him Tok Wan's own wau bulan (the glide is granted here: Bayu arrives without it); the lesson is the launch tower and two hoops; Adi, who tagged along upriver, dares him to the race: off the tower, through the hoops, up the terraces, round the crown tower's foot by the Pelita Bumi, off it and home (layout: tools/layout/sawah.mjs festivalRace). Missed hoops cost 2 s each; the finish counts once every hoop is flown or missed.",
   "id": "2.1",
   "chapter": "2",
   "region": "sawah",
-  "abilities": "chapter2",
+  "abilities": "chapter2_arrival",
   "avatar": "bayu",
-  "setup": [{ "light": "golden" }, { "music": null }, { "flag": "kelip_awake" }],
+  "setup": [
+    { "light": "golden" },
+    { "music": null },
+    { "flag": "kelip_awake" },
+    { "npc": "pakmail", "do": "place", "at": "marker:pakmail" },
+    { "npc": "crowd_man", "do": "place", "at": "marker:crowd_1" },
+    { "npc": "crowd_man", "do": "hold", "state": "talk" },
+    { "npc": "crowd_woman", "do": "place", "at": "marker:crowd_2" },
+    { "npc": "crowd_woman", "do": "hold", "state": "talk" },
+    { "npc": "crowd_elder", "do": "place", "at": "marker:crowd_3" },
+    { "npc": "crowd_elder", "do": "hold", "state": "foldArms" },
+    { "npc": "crowd_child", "do": "place", "at": "marker:crowd_4" },
+    { "npc": "crowd_child", "do": "hold", "state": "dance" },
+    { "npc": "crowd_woman_b", "do": "place", "at": "marker:crowd_5" },
+    { "npc": "adi", "do": "load" }
+  ],
   "start": [{ "title": "chapter.2" }],
   "steps": [
     {
@@ -14,6 +29,99 @@
       "guide": "trigger:s_festival",
       "until": { "trigger": "s_festival" },
       "on": { "start": [{ "say": "k2.bayu.arrive" }], "done": [{ "say": "k2.bayu.festival" }] }
+    },
+    {
+      "id": "pakmail",
+      "objective": "objective.2.1.pakmail",
+      "guide": "marker:pakmail",
+      "until": { "trigger": "s_pakmail" },
+      "on": {
+        "done": [
+          { "npc": "pakmail", "do": "hold", "state": "talk" },
+          { "say": ["k2.pakmail.greet", "k2.bayu.greet", "k2.pakmail.wau1", "k2.bayu.wau"] },
+          { "waitFor": "dialogue" },
+          { "sting": "sting_wonder" },
+          { "ability": "glide" },
+          { "say": "k2.pakmail.wau2" },
+          { "npc": "pakmail", "do": "hold" }
+        ]
+      }
+    },
+    {
+      "id": "tower",
+      "checkpoint": true,
+      "objective": "objective.2.1.tower",
+      "guide": "trigger:s_tower_top",
+      "until": { "trigger": "s_tower_top" },
+      "on": {
+        "resume": [{ "ability": "glide" }]
+      }
+    },
+    {
+      "id": "lesson",
+      "objective": "objective.2.1.lesson",
+      "guide": "course",
+      "until": { "event": "race:gate", "match": { "index": 1 } },
+      "on": {
+        "start": [{ "course": "lesson_2_1" }, { "prompt": "jump", "text": "prompt.glide" }],
+        "done": [{ "prompt": null }, { "course": null }, { "say": "k2.pakmail.lesson" }]
+      }
+    },
+    {
+      "id": "ready",
+      "objective": "objective.2.1.ready",
+      "guide": "marker:race_start",
+      "until": { "trigger": "s_race_start" },
+      "on": {
+        "start": [
+          { "npc": "adi", "do": "place", "at": "marker:adi_festival" },
+          { "say": ["k2.adi.arrive", "k2.adi.dare"] }
+        ]
+      }
+    },
+    {
+      "id": "race",
+      "checkpoint": true,
+      "objective": "objective.2.1.race",
+      "guide": "course",
+      "finish": "trigger:s_race_finish",
+      "until": { "all": [{ "trigger": "s_race_finish" }, { "course": "done" }] },
+      "on": {
+        "resume": [{ "ability": "glide" }],
+        "start": [
+          { "hold": true },
+          { "teleport": "marker:race_start" },
+          { "npc": "adi", "do": "place", "at": "marker:race_adi" },
+          { "say": ["k2.pakmail.rules", "k2.pakmail.ready", "k2.pakmail.go"] },
+          { "waitFor": "dialogue" },
+          { "hold": false },
+          { "race": "start" },
+          { "course": "race_2_1" },
+          { "music": "race" },
+          { "npc": "adi", "do": "run", "path": "race_adi_sawah", "pace": "festival" }
+        ],
+        "done": [
+          { "music": null },
+          {
+            "race": "finish",
+            "rival": "adi",
+            "win": "k2.adi.lose",
+            "lose": "k2.adi.win",
+            "award": "wau_bulan"
+          }
+        ]
+      }
+    },
+    {
+      "id": "home",
+      "objective": "objective.2.1.race",
+      "until": { "all": [{ "seconds": 3 }, { "dialogue": "done" }] },
+      "on": {
+        "start": [
+          { "npc": "pakmail", "do": "run", "path": "pakmail_finish", "pace": "jog" },
+          { "say": ["k2.pakmail.finish", "k2.bayu.finish"] }
+        ]
+      }
     }
   ],
   "end": [{ "autosave": true }]

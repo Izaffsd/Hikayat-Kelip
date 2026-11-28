@@ -48,7 +48,13 @@
         ],
         "done": [
           { "music": null },
-          { "race": "finish", "rival": "adi", "win": "k.adi.lose", "lose": "k.adi.win" }
+          {
+            "race": "finish",
+            "rival": "adi",
+            "win": "k.adi.lose",
+            "lose": "k.adi.win",
+            "award": "lebih_laju"
+          }
         ]
       }
     },

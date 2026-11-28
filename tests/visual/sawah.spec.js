@@ -13,7 +13,15 @@ async function lookFrom(page, [x, z], [tx, tz]) {
     },
     [x, z, tx, tz],
   );
-  await page.waitForFunction(() => window.__hk.player().state === 'ground', null, { timeout: 8000 });
+  // The fall from 30 m takes a moment; the state right after the teleport is stale.
+  await page.waitForFunction(
+    () => {
+      const p = window.__hk.player();
+      return p.y < 25 && p.state === 'ground';
+    },
+    null,
+    { timeout: 10_000 },
+  );
   await page.waitForTimeout(900);
 }
 
@@ -40,6 +48,14 @@ test('Sawah Emas: the terraces, the village and the festival field, golden hour,
   await page.screenshot({ path: testInfo.outputPath('52-village.png') });
   await lookFrom(page, [74, -44], [-30, 48]);
   await page.screenshot({ path: testInfo.outputPath('53-from-the-crown.png') });
+  // The kite race: the festival's launch tower and the first hoops hung from their kites; the crown's tower.
+  await lookFrom(page, [-26, 38], [6, -2]);
+  await page.screenshot({ path: testInfo.outputPath('55-festival-tower.png') });
+  await lookFrom(page, [40, -4], [70, -36]);
+  await page.screenshot({ path: testInfo.outputPath('56-crown-tower.png') });
+  // The rope rigs over the west paddies' banks.
+  await lookFrom(page, [-34, -76], [-46, -70]);
+  await page.screenshot({ path: testInfo.outputPath('57-rope-rigs.png') });
   const stats = await page.evaluate(() => window.__hk.stats());
   console.info(
     `[${testInfo.project.name}] sawah: ${JSON.stringify({ ...world, draws: stats['Draw calls'], tris: stats.Triangles, fps: stats.FPS })}`,
@@ -116,7 +132,7 @@ test('Chapter 2 begins: the title, Kelip at Bayu’s side, the Sawah score and b
   );
   await page.screenshot({ path: testInfo.outputPath('54-chapter-2.png') });
   await page.evaluate(() => window.__hk.teleport([-30, 3, 40]));
-  await page.waitForFunction(() => window.__hk.story().completed.includes('2.1'), null, { timeout: 10_000 });
-  expect((await page.evaluate(() => window.__hk.savedDoc())).missions.completed['2.1']).toBe(true);
+  // At the festival field Pak Mail is next (the rest of 2.1 is tests/visual/festival.spec.js).
+  await reach(page, '2.1', 'pakmail', 10_000);
   expect(problems).toEqual([]);
 });

@@ -71,7 +71,10 @@ body (Data Transfer), paint/bake a painterly atlas, split LODs, export one GLB p
 `villager_man`, `villager_elder`, `villager_woman`, `villager_woman_b`, `villager_child` (5 k / 2 k, 512 atlases).
 Method as planned, except: the free UBC tier has only the heroic adult bodies, so builds come from `lib/human.reshape`;
 weights are inherited from the body shells rather than transferred; `cursed_*` and `adi_cursed` reuse these meshes
-with the runtime overlay. Not built yet: `tokwan` (P1), `pakmail`, `pakleman`, `embun` (P1).
+with the runtime overlay. **Built 2026-10-18 (Phase 4 M2):** `pakmail` (10 k / 4 k, heavy build, faded work shirt
+with rolled sleeves, trousers rolled to mid-calf, kain tied at the hips, a woven terendak from the new `g_terendak`
+builder, D-055); his jadian form comes with the Chapter 2 boss (M5). Festival-goers reuse the villager models.
+Not built yet: `tokwan` (P1), `pakleman`, `embun` (P1).
 
 ## 3. Non-human characters
 
@@ -92,6 +95,7 @@ with the runtime overlay. Not built yet: `tokwan` (P1), `pakmail`, `pakleman`, `
 | --- | --- | --- | --- |
 | Locomotion (idle → sprint, turns, starts/stops), jump/fall/land, climb/mantle/ledge, slide, swim, interact, emotes, hit reactions | Quaternius Universal Animation Library 1 & 2 (CC0) | Imported as-is on the universal rig; trimmed and renamed by script; per-character clip subsets | P0 |
 | Parkour extras (vault, wall-run, pole swing) | UAL2 parkour clips; edited where missing | Key-pose edits in Blender scripts | P0 (wall-run), P1 (vault, pole) |
+| Authored traversal poses: ledge hang, wau glide hold (Phase 3), rope hang (Phase 4 M2: both hands on the rope above the head, the left knee drawn up) | No library clip | `tools/blender/anim/poses.py` aims bones from the rest pose; baked into `anim_core` as short breathing loops | P0: built |
 | Silat set: langkah steps (4 dirs + perfect), tangkis (high/mid/low + perfect deflect), kuncian (paired attacker/victim), standoff stance, bunga flourish (performance only, no ritual), tongkat and keris strings, the 8 buah | UAL2 melee clips as the base | Edited on the same rig: new key poses layered by script, timing tuned to the combat data | P0 (strike, langkah, tangkis, kuncian basics), P1 (buah) |
 | Tok Belang gaits | Code | Procedural (TECHNICAL §5.4) | P0 |
 | Mixamo extras (only if a needed motion is missing) | Mixamo (royalty-free in games; Izaf downloads with his Adobe ID on request) | Retargeted onto the universal rig in Blender; shipped only inside character GLBs, never as raw files | as needed |
@@ -109,7 +113,7 @@ with the runtime overlay. Not built yet: `tokwan` (P1), `pakmail`, `pakleman`, `
 | `lore_scroll`, `paper_scrap`, `chest` | Collectibles | Scroll tube, fluttering scraps, peti (chest) | P0 (few), P3 (all 40) |
 | `sampan`, `perahu` | Boats | Ambient in Ch1; playable sampan in Ch4 | P0 (ambient), P1 (playable) |
 | Village props | Pelita oil lamps, gas lamps, nets (jala), fish traps (bubu), washing lines with batik, water jars (tempayan), baskets, stall (gerai), radio, bicycles | Kit-level variety, instanced | P0 |
-| Sawah props | Scarecrows (orang-orang sawah), huts (dangau), ropes/vines for swings, kite stands | `tools/blender/kits/sawah.py` (Phase 4 M1): pondok sawah, jelapang, two orang-orang, kelapa, pokok hujan-hujan, tiang buluh (rope anchors), three festival wau on stands (own palettes), bunting, pintu air, haystack, pagar buluh, titian, Pelita Bumi | P1: built |
+| Sawah props | Scarecrows (orang-orang sawah), huts (dangau), ropes/vines for swings, kite stands | `tools/blender/kits/sawah.py` (Phase 4 M1): pondok sawah, jelapang, two orang-orang, kelapa, pokok hujan-hujan, tiang buluh (rope anchors), three festival wau on stands (own palettes), bunting, pintu air, haystack, pagar buluh, titian, Pelita Bumi; M2: the launch tower `pelantar_wau` (three 40° flights to a railed deck 7.5 m up, ramp colliders) and three race hoops `gelung_wau_*` (a 3.6 m rattan hoop bound with cloth, ribbons, hung on a kite line from a flying wau with its busur). Ropes and their lines are drawn in code (`world/Ropes.js`, one instanced draw) | P1: built |
 | Kota Kayu props | Market stalls, carving tools, gambus, harbour cranes (wooden), lighthouse, festival lanterns and banners (no religious symbols) | | P1 |
 
 P0 props built 2026-10-17 by `tools/blender/props/slice_props.py` → `props/props_slice`: `tongkat` (origin at the grip,

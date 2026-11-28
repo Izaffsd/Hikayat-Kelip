@@ -55,6 +55,8 @@ export const EV = Object.freeze({
   PLAYER_SLIDE: 'player:slide',
   /** { open: boolean } — the wau opened or closed */
   PLAYER_GLIDE: 'player:glide',
+  /** { held: boolean, index: number, speed: number, gliding?: boolean } — caught a swing rope or let go of it */
+  PLAYER_ROPE: 'player:rope',
 
   /** { damage: number, health: number } — an enemy strike connected */
   PLAYER_HIT: 'player:hit',
@@ -122,6 +124,8 @@ export const EV = Object.freeze({
   CUTSCENE_SKIP_PROGRESS: 'cutscene:skip',
   /** { action: string, text: string }|{ action: null } — an on-screen prompt (first-time hints) */
   PROMPT: 'ui:prompt',
+  /** { kind: 'rope'|null } — what the context button would do now (its touch icon follows) */
+  CONTEXT_HINT: 'ui:contextHint',
   /** { target: { x: number, y: number, z: number }|null } — Kelip's call sent a wave toward the goal */
   KELIP_CALLED: 'guide:kelip',
   /** { id: string, marker: string } — the world is changing region (fade, load, place) */
@@ -136,13 +140,17 @@ export const EV = Object.freeze({
   RACE_STARTED: 'race:started',
   /** { id, seconds, won, best, record, cancelled? } — a race ended */
   RACE_FINISHED: 'race:finished',
+  /** { index: number, passed: boolean, total: number, penalty: number } — a race gate (hoop) passed or missed */
+  RACE_GATE: 'race:gate',
+  /** { id: string|null, active: boolean, total: number } — following a course's hoops started or stopped */
+  RACE_COURSE: 'race:course',
   /** { id: string, best: number|null } — a time trial began (countdown) */
   TRIAL_STARTED: 'trial:started',
   /** { n: number } — countdown 3, 2, 1 */
   TRIAL_COUNTDOWN: 'trial:countdown',
   /** { id: string } — go */
   TRIAL_GO: 'trial:go',
-  /** { id, seconds, medal: 'gold'|'silver'|'bronze'|null, best, record, newMedal, medals } */
+  /** { id, seconds, medal: 'gold'|'silver'|'bronze'|null, best, record, newMedal, medals, penalty, missed } */
   TRIAL_FINISHED: 'trial:finished',
   /** { id: string } — the trial was left */
   TRIAL_EXITED: 'trial:exited',

@@ -5,6 +5,7 @@ import { Fireflies } from './Fireflies.js';
 import { Rice } from './Rice.js';
 import { LevelBuilder } from './LevelBuilder.js';
 import { Rain } from './Rain.js';
+import { Ropes } from './Ropes.js';
 import { Sky } from './Sky.js';
 import { Terrain } from './Terrain.js';
 import { insideTrigger } from './triggers.js';
@@ -30,7 +31,8 @@ const DEFAULT_NO_CAMERA_BLOCK = [
 /**
  * One loaded region (TECHNICAL §4.2, the RegionManager for the vertical slice): reads `data/regions/<id>.json`
  * (layout produced by tools/layout), loads its kits through the AssetLoader, and builds terrain, water, sky,
- * lighting, the instanced kit, lamps, fireflies and weather. Gameplay reads markers, paths and triggers from it.
+ * lighting, the instanced kit, lamps, fireflies, weather and rope swings. Gameplay reads markers, paths, triggers
+ * and race courses from it.
  */
 export class World {
   /**
@@ -52,6 +54,10 @@ export class World {
     /** @type {Record<string, Vector3[]>} */
     this.paths = {};
     this.triggers = [];
+    /** @type {Record<string, object>} race courses: gates (hoops) in order, by id */
+    this.courses = {};
+    /** @type {Ropes|null} */
+    this.ropes = null;
     this.deadlyWater = true;
   }
 
@@ -100,6 +106,10 @@ export class World {
     const { root, lights } = this.builder.buildPlacements(pieces, region.placements);
     this.root.add(root);
     this.builder.addBoxes(region.boxes ?? []);
+    if (region.ropes?.swings?.length) {
+      this.ropes = new Ropes({ def: region.ropes, tuning: data('tuning/player').rope.free });
+      this.root.add(this.ropes.mesh);
+    }
 
     this.dayNight = new DayNight({
       scene: this.scene,
@@ -131,7 +141,12 @@ export class World {
     }
     this.paths = {};
     for (const [name, points] of Object.entries(region.paths ?? {})) {
-      this.paths[name] = points.map((point) => new Vector3(...point));
+      // A 4th value of 1 flags a point reached in flight (PathMover: a flown segment).
+      this.paths[name] = points.map((point) => {
+        const v = new Vector3(point[0], point[1], point[2]);
+        if (point[3] === 1) v.air = true;
+        return v;
+      });
     }
     this.triggers = (region.triggers ?? []).map((trigger) => ({
       id: trigger.id,
@@ -139,6 +154,7 @@ export class World {
       half: trigger.h ? new Vector3(...trigger.h) : null,
       radius: trigger.r ?? 0,
     }));
+    this.courses = region.courses ?? {};
   }
 
   /** Current water surface height (tide and flood move it). */
@@ -181,8 +197,12 @@ export class World {
   update(dt, camera, focus) {
     this.sky.follow(camera);
     this.dayNight.update(dt, focus);
-    this.fireflies?.update(dt);
+    if (this.fireflies) {
+      this.fireflies.uniforms.brightness.value = this.dayNight.current.fireflies;
+      this.fireflies.update(dt);
+    }
     this.rice?.update(camera.position);
+    this.ropes?.update(dt);
   }
 
   /** Frees GPU resources and colliders; releases the kit GLBs. */
@@ -192,6 +212,7 @@ export class World {
     this.water?.dispose();
     this.terrain?.dispose();
     this.rice?.dispose();
+    this.ropes?.dispose();
     this.fireflies?.dispose();
     this.rain?.dispose();
     this.dayNight?.dispose();

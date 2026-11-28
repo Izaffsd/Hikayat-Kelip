@@ -97,6 +97,9 @@ def build_materials() -> None:
         mat.use_backface_culling = False
     M["frond"] = frond
     M["leaves"] = leaves
+    M["twine"] = hk.textured_material(
+        "sawah_twine", hk.image_from_array("sawah_twine", textures.weave(seed=221, strips=4, base="#e6dcc0"))
+    )
     M["flame"] = hk.emissive_material("sawah_flame", (1.0, 0.62, 0.25), 6.0)
     # The Pelita Bumi's panels: amber "harvest" mica; the runtime raises emission when it is relit.
     M["glass_bumi"] = hk.emissive_material("sawah_pelita_bumi_glass", (0.95, 0.66, 0.24), 2.5)
@@ -106,7 +109,7 @@ def build_materials() -> None:
     kit.UV_SCALE.update({"palm_bark": 1.2, "bamboo": 1.0, "bamboo_old": 1.0, "straw": 1.4, "stone": 1.2, "coconut": 0.4,
                          "flag_red": 0.5, "flag_gold": 0.5, "flag_green": 0.5, "cloth_b": 1.0, "cloth_c": 1.0})
     kit.GRAIN.update({"bamboo": "u", "bamboo_old": "u", "bark": "v", "palm_bark": "v"})
-    kit.NO_AO.update({"frond", "leaves", "flame", "glass_bumi", "flag_red", "flag_gold", "flag_green",
+    kit.NO_AO.update({"frond", "leaves", "flame", "glass_bumi", "flag_red", "flag_gold", "flag_green", "twine",
                       *KITE_PALETTES.keys()})
     kit.SLOPE_MAPPED.update({"thatch", "straw"})
 
@@ -475,6 +478,146 @@ def bunting(coll):
     return p.finish(coll, hk_tags="prop")
 
 
+PELANTAR_TOP = 7.5
+
+
+def pelantar_wau(coll):
+    """The festival's launch tower (pelantar wau, Chapter 2.1): a bamboo scaffold climbed by three straight flights
+    with landings, ending in a 3 m railed deck 7.5 m up. Origin on the ground under the centre of the launch edge;
+    the launch faces −Y (the game's +Z: the piece's yaw is the launch direction) and the stair runs back 15 m.
+    Flights rise 2.5 m over 3 m (40°, walkable at a run); their colliders are smooth ramps under the treads."""
+    p = Piece("pelantar_wau")
+    top = PELANTAR_TOP
+    flights = [(15.0, 12.0, 0.0, 2.5), (10.5, 7.5, 2.5, 5.0), (6.0, 3.0, 5.0, 7.5)]  # (y low, y high, z low, z high)
+    decks = [(10.5, 12.0, 2.5, 1.1), (6.0, 7.5, 5.0, 1.1), (0.0, 3.0, top, 1.5)]  # (y0, y1, z top, half width)
+
+    for y0, y1, z, half in decks:
+        p.box("planks", (0, (y0 + y1) / 2, z - 0.05), (half * 2, y1 - y0, 0.1))
+        p.collider((0, (y0 + y1) / 2, z - 0.05), (half, (y1 - y0) / 2, 0.05))
+        for x in (-half, half):
+            p.box("beam", (x, (y0 + y1) / 2, z - 0.17), (0.12, y1 - y0, 0.14))  # bearers
+        for y in (y0, y1):
+            p.box("beam", (0, y, z - 0.17), (half * 2 + 0.1, 0.12, 0.14))
+            for x in (-half, half):
+                post_top = z + (1.05 if z == top else 0.0)
+                p.cyl("bamboo", (x, y, -3.0), (x, y, post_top), 0.07, segments=7)
+                p.collider((x, y, (post_top - 3.0) / 2), (0.08, 0.08, (post_top + 3.0) / 2))
+        # Ties and crossed braces down the sides.
+        for x in (-half, half):
+            for k in range(int(z // 2.5)):
+                z_low, z_high = 0.4 + k * 2.5, min(z - 0.3, 0.4 + (k + 1) * 2.5)
+                p.cyl("bamboo_old", (x, y0, z_low), (x, y1, z_high), 0.04, segments=5)
+                p.cyl("bamboo_old", (x, y1, z_low), (x, y0, z_high), 0.04, segments=5)
+                p.cyl("bamboo_old", (x, y0, z_high), (x, y1, z_high), 0.045, segments=5)
+
+    for y_low, y_high, z_low, z_high in flights:
+        run, rise = y_low - y_high, z_high - z_low
+        angle = math.atan2(rise, run)
+        length = math.hypot(run, rise)
+        half = 1.1
+        for x in (-half + 0.08, half - 0.08):  # stringers
+            p.box("beam", (x, (y_low + y_high) / 2, (z_low + z_high) / 2 - 0.12), (0.1, length, 0.18),
+                  Euler((-angle, 0, 0)))
+        steps = 9
+        for k in range(steps):
+            t = (k + 0.5) / steps
+            y = y_low - run * t
+            z = z_low + rise * t
+            p.box("planks", (0, y, z - 0.03), (half * 2 - 0.05, run / steps * 0.9, 0.06))
+        # Smooth ramp collider through the treads' front edges (normal up and back toward the low end).
+        normal = Vector((0, math.sin(angle), math.cos(angle)))
+        mid = Vector((0, (y_low + y_high) / 2, (z_low + z_high) / 2)) - normal * 0.06
+        p.collider(tuple(mid), (half, length / 2, 0.06), (-angle, 0, 0))
+
+    # Railings on the top deck's sides; the launch edge and the stair head stay open.
+    for x in (-1.5, 1.5):
+        for h in (0.55, 1.0):
+            p.cyl("bamboo", (x, 0.0, top + h), (x, 3.0, top + h), 0.04, segments=6)
+        p.collider((x, 1.5, top + 0.5), (0.05, 1.5, 0.5))
+    # Festival flags at the launch corners and a cloth band along the launch edge.
+    colours = ("flag_red", "flag_gold", "flag_green")
+    for i, x in enumerate((-1.5, 1.5)):
+        p.cyl("bamboo", (x, 0.0, top + 1.05), (x, 0.0, top + 3.0), 0.035, segments=5)
+        for k in range(2):
+            z0 = top + 2.95 - k * 0.5
+            v = [p.bm.verts.new(c) for c in ((x, 0.0, z0), (x, 0.0, z0 - 0.42), (x - 0.9 * (1 - 2 * i), 0.15, z0 - 0.2))]
+            p.bm.faces.new(v).material_index = p.mi(colours[(i + k) % 3])
+    p.box("cloth_b", (0, 0.02, top - 0.2), (3.0, 0.02, 0.3))
+    return p.finish(coll, jitter=0.004, seed=431, hk_tags="deck")
+
+
+GELUNG_RADIUS = 1.8
+KITE_LINE = Vector((6.0, -4.0, 10.0)).normalized()  # from the hoop up to its kite (right, ahead, up)
+
+
+def gelung_wau(coll, name, skin, seed):
+    """A race hoop (gelung) hung from a flying kite (Chapter 2.1's festival race): a 3.6 m rattan hoop bound with
+    coloured cloth, ribbons trailing below, hung on the kite's line, which rises to a wau bulan with its humming
+    bow (busur) and runs down to a stake far off to the side. The hoop's opening faces ±Y (the game's ±Z: the
+    piece's yaw is the race direction through it); the line stays in the hoop's plane and clear of the opening.
+    No colliders: racers fly through."""
+    p = Piece(name)
+    rng = random.Random(seed)
+    r = GELUNG_RADIUS
+    ring = [Vector((math.cos(a) * r, 0, math.sin(a) * r)) for a in (k / 40 * math.tau for k in range(41))]
+    hk.add_tube(p.bm, ring, [0.055] * len(ring), segments=6, material=p.mi("bamboo"), cap_start=False)
+    colours = ("flag_red", "flag_gold", "flag_green")
+    for k in range(8):
+        a = (k + 0.5) / 8 * math.tau
+        c, s = math.cos(a), math.sin(a)
+        tangent = Vector((-s, 0, c))
+        centre = Vector((c * r, 0, s * r))
+        p.cyl(colours[k % 3], tuple(centre - tangent * 0.1), tuple(centre + tangent * 0.1), 0.075, segments=6)
+    # Ribbons from the bottom of the hoop.
+    for k, x in enumerate((-0.45, 0.0, 0.45)):
+        z0 = -math.sqrt(r * r - x * x)
+        length = 1.0 + rng.uniform(0.0, 0.5)
+        top_l = p.bm.verts.new((x - 0.06, 0, z0))
+        top_r = p.bm.verts.new((x + 0.06, 0, z0))
+        prev = (top_l, top_r)
+        for j in range(1, 5):
+            t = j / 4
+            sway = math.sin(t * 2.4 + k) * 0.12 * t
+            z = z0 - length * t
+            cur = (p.bm.verts.new((x - 0.06 + sway, 0.08 * t, z)), p.bm.verts.new((x + 0.06 + sway, 0.08 * t, z)))
+            p.bm.faces.new((prev[0], prev[1], cur[1], cur[0])).material_index = p.mi(colours[(k + 1) % 3])
+            prev = cur
+    # Hanging cords to the line, the line itself, and the kite.
+    attach = Vector((0, 0, r + 0.6))
+    for x in (-0.7, 0.7):
+        p.cyl("twine", (x, 0, math.sqrt(r * r - x * x)), tuple(attach), 0.012, segments=4)
+    kite_at = attach + KITE_LINE * 12.0
+    p.cyl("twine", tuple(attach - KITE_LINE * 28.0), tuple(kite_at), 0.016, segments=4)
+    facing = (-KITE_LINE + Vector((0, 0.9, 0))).normalized()  # toward the flier's stake and the oncoming racers
+    up = (Vector((0, 0, 1)) - facing * facing.z).normalized()
+    right = (-facing).cross(up)
+    basis = Euler((0, 0, 0)).to_matrix()
+    basis.col[0], basis.col[1], basis.col[2] = right, -facing, up
+    mi = p.mi(skin)
+    verts = [p.bm.verts.new(tuple(basis @ Vector((x, 0.04 * (abs(x) / 1.22) ** 2, z)) + kite_at))
+             for x, z in WAU_OUTLINE]
+    for a, b, c in geometry.tessellate_polygon([[Vector((x, z, 0.0)) for x, z in WAU_OUTLINE]]):
+        p.bm.faces.new((verts[a], verts[b], verts[c])).material_index = mi
+    spine = [basis @ Vector((0, 0.02, z)) + kite_at for z in (-0.84, 0.0, 1.02)]
+    hk.add_tube(p.bm, spine, [0.014] * 3, segments=5, material=p.mi("bamboo"))
+    # The busur: a rattan bow above the head, strung with a ribbon that hums in the wind.
+    bow = [basis @ Vector((x, -0.05, 1.05 + 0.28 * (1 - (x / 0.75) ** 2))) + kite_at for x in
+           (-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75)]
+    hk.add_tube(p.bm, bow, [0.012] * len(bow), segments=4, material=p.mi("bamboo"))
+    p.cyl("twine", tuple(bow[0]), tuple(bow[-1]), 0.006, segments=3)
+    obj = p.finish(coll, hk_tags="prop,gate", hk_gate_radius=f"{r:.2f}")
+    mesh = obj.data
+    uv_layer = mesh.uv_layers.active.data
+    inverse = basis.inverted()
+    for poly in mesh.polygons:
+        if mesh.materials[poly.material_index].name != f"sawah_{skin}":
+            continue
+        for li in poly.loop_indices:
+            co = inverse @ (mesh.vertices[mesh.loops[li].vertex_index].co - kite_at)
+            uv_layer[li].uv = wau_uv(co.x, co.z)
+    return obj
+
+
 def pintu_air(coll):
     """Sluice gate (pintu air) across a field channel: two clay-rendered posts, a plank gate on runners and a lifting
     wheel. 1.6 m wide, 1.3 m tall."""
@@ -570,6 +713,10 @@ BUILDERS = [
     pagar_buluh,
     titian_sawah,
     pelita_bumi,
+    pelantar_wau,
+    lambda c: gelung_wau(c, "gelung_wau_green", "kite_green", 601),
+    lambda c: gelung_wau(c, "gelung_wau_blue", "kite_blue", 602),
+    lambda c: gelung_wau(c, "gelung_wau_maroon", "kite_maroon", 603),
 ]
 
 
@@ -612,6 +759,22 @@ def vignette(pieces: dict) -> list:
     return placed
 
 
+def vignette_festival(pieces: dict) -> list:
+    """The launch tower and a line of race hoops (preview only)."""
+    coll = hk.collection("vignette_festival")
+    placed = []
+    for name, x, y, z in (("pelantar_wau", 0, 0, 0), ("gelung_wau_green", 0, -9, 6.0),
+                          ("gelung_wau_blue", 1.5, -18, 4.5), ("gelung_wau_maroon", -1.0, -27, 3.0)):
+        src = pieces[name]
+        dup = src.copy()
+        dup.parent = None
+        coll.objects.link(dup)
+        dup.location = (x, y, z)
+        dup.hide_render = False
+        placed.append(dup)
+    return placed
+
+
 def main() -> None:
     args = hk.cli_args()
     out_dir = args.get("out", os.path.join(hk.REPO_DIR, "build-cache", "raw"))
@@ -633,6 +796,11 @@ def main() -> None:
             obj.hide_render = True
         hk.render_preview(os.path.join(preview_dir, "sawah_vignette_a.png"), placed, azimuth_deg=35, elevation_deg=22)
         hk.render_preview(os.path.join(preview_dir, "sawah_vignette_b.png"), placed, azimuth_deg=210, elevation_deg=14)
+        for obj in placed:
+            obj.hide_render = True
+        festival = vignette_festival(pieces)
+        hk.render_preview(os.path.join(preview_dir, "sawah_festival_a.png"), festival, azimuth_deg=60, elevation_deg=12)
+        hk.render_preview(os.path.join(preview_dir, "sawah_festival_b.png"), festival, azimuth_deg=160, elevation_deg=8)
     triangles = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes)
     print(f"HK_KIT sawah pieces={len(pieces)} meshes={len(meshes)} triangles={triangles}")
 

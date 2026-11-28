@@ -130,3 +130,134 @@ export function runRaceRoute(page) {
       }),
   );
 }
+
+/**
+ * Flies the 2.1 kite festival line like a fair player: follows Adi's line (`paths.race_adi_sawah`) on foot, leaps
+ * off each tower's deck holding jump so the wau opens, and in the air steers sideways toward the next point of the
+ * line (pushing forward would dive), diving only when well above it. Resolves when the mission leaves `step`
+ * (or, with `trial`, when the trial's run ends).
+ * @param {import('@playwright/test').Page} page
+ * @param {{ step?: string, fromDeck?: boolean, trial?: boolean, timeoutMs?: number }} [options] `fromDeck`: start
+ *   at the festival tower's top (the lesson)
+ * @returns {Promise<{ seconds: number, respawns: number, story: object, gates: object|null }>}
+ */
+export function flyFestivalRace(
+  page,
+  { step = 'race', fromDeck = false, trial = false, timeoutMs = 90_000 } = {},
+) {
+  return page.evaluate(
+    ({ stepId, fromDeck, trial, timeoutMs }) =>
+      new Promise((resolve) => {
+        const hk = window.__hk;
+        const path = hk.engine.world.paths.race_adi_sawah;
+        let respawns = 0;
+        const offRespawn = hk.engine.bus.on('player:respawned', () => respawns++);
+        // Every hoop decided, with where Bayu was (for tuning the course).
+        const hoops = [];
+        const offGate = hk.engine.bus.on('race:gate', ({ index, passed }) => {
+          const p = hk.player();
+          hoops.push({
+            index,
+            passed,
+            at: [p.x, p.y, p.z].map((v) => Math.round(v * 10) / 10),
+            state: p.state,
+          });
+        });
+        const off = () => {
+          offRespawn();
+          offGate();
+        };
+        let index = fromDeck ? path.findIndex((q) => q.air) : 1;
+        let holding = false;
+        let stuck = 0;
+        let hopUntil = 0;
+        let last = performance.now();
+        let lastGates = null;
+        const t0 = performance.now();
+        const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+        const step = () => {
+          const now = performance.now();
+          const dt = (now - last) / 1000;
+          last = now;
+          const p = hk.player();
+          const st = p.state;
+          lastGates = hk.race()?.course ?? lastGates;
+          // Pure pursuit: move on once the next point is nearer than the current one, or the current is reached.
+          while (index < path.length - 1) {
+            const a = path[index];
+            const b = path[index + 1];
+            const da = Math.hypot(a.x - p.x, a.z - p.z);
+            const db = Math.hypot(b.x - p.x, b.z - p.z);
+            if (da < (a.air ? 2.5 : 0.9) || db < da) index++;
+            else break;
+          }
+          const target = path[index];
+          const dx = target.x - p.x;
+          const dz = target.z - p.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          if (st === 'glide' || (st === 'air' && holding)) {
+            const heading = hk.engine.traversal.facing;
+            const delta = wrap(Math.atan2(dx, dz) - heading);
+            // Height of the line here: between the last point and the next, by progress along it.
+            const prev = path[Math.max(0, index - 1)];
+            const ex = target.x - prev.x;
+            const ez = target.z - prev.z;
+            const k = Math.min(
+              1,
+              Math.max(0, ((p.x - prev.x) * ex + (p.z - prev.z) * ez) / (ex * ex + ez * ez || 1)),
+            );
+            const above = p.y - (prev.y + (target.y - prev.y) * k);
+            if (st === 'glide' && above > 1.2) hk.drive({ x: dx / dist, z: dz / dist, magnitude: 1 });
+            else if (Math.abs(delta) > 0.06) {
+              const side = heading + Math.sign(delta) * (Math.PI / 2);
+              hk.drive({ x: Math.sin(side), z: Math.cos(side), magnitude: Math.min(1, Math.abs(delta) * 3) });
+            } else hk.drive(null);
+          } else {
+            if (holding) {
+              hk.button('jump', false);
+              holding = false;
+            }
+            hk.drive({ x: dx / dist, z: dz / dist, magnitude: 1, sprintHeld: true });
+            // Off the deck: the line goes into the air here.
+            if (target.air && st === 'ground') {
+              hk.button('jump', true);
+              holding = true;
+            }
+            // Blocked (a terrace lip, a railing): hop.
+            stuck = p.speed < 1.5 && st === 'ground' ? stuck + dt : 0;
+            if (stuck > 0.3 && now > hopUntil) {
+              hk.button('jump', true);
+              setTimeout(() => !holding && hk.button('jump', false), 120);
+              hopUntil = now + 600;
+              stuck = 0;
+            }
+          }
+          const story = hk.story();
+          const elapsed = now - t0;
+          const over = trial
+            ? hk.engine.trials.active?.phase !== 'run'
+            : story.mission === '2.1' && story.step !== stepId;
+          if (over || elapsed > timeoutMs) {
+            hk.drive(null);
+            hk.button('jump', false);
+            off();
+            const rival = hk.npcs().adi;
+            resolve({
+              seconds: elapsed / 1000,
+              respawns,
+              story,
+              gates: lastGates,
+              hoops,
+              index,
+              of: path.length,
+              adiEta: rival?.eta,
+            });
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    { stepId: step, fromDeck, trial, timeoutMs },
+  );
+}

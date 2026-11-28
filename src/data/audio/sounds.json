@@ -43,6 +43,10 @@
     "player:slide": [{ "sound": "slide", "if": { "started": true }, "gain": -2 }],
     "player:wallrun": [{ "sound": "jump", "if": { "started": true }, "gain": -8, "rate": 1.1 }],
     "player:fell": [{ "sound": "splash", "if": { "reason": "water" } }],
+    "player:rope": [
+      { "sound": "rope_grab", "if": { "held": true }, "gain": -3, "rate": [0.94, 1.06], "priority": 2 },
+      { "sound": "whoosh_light", "if": { "held": false }, "gain": -8, "rate": 0.85 }
+    ],
     "player:attack": [
       {
         "sound": "whoosh_light",
@@ -79,6 +83,21 @@
     ],
     "story:journal": [{ "sound": "page_flip", "gain": -8 }],
     "race:started": [{ "sound": "count_go", "priority": 3 }],
+    "race:gate": [
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 0 }, "rate": 1, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 1 }, "rate": 1.189, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 2 }, "rate": 1.335, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 3 }, "rate": 1.498, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 4 }, "rate": 1.782, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 5 }, "rate": 2, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": 6 }, "rate": 2.378, "priority": 3 },
+      { "sound": "hoop_pass", "if": { "passed": true, "index": { "min": 7 } }, "rate": 2.378, "priority": 3 },
+      { "sound": "hoop_miss", "if": { "passed": false }, "priority": 2 }
+    ],
+    "race:finished": [
+      { "sound": "sting_win", "if": { "won": true, "record": [true, false] }, "priority": 3, "duck": -4 },
+      { "sound": "cheer", "if": { "record": [true, false] }, "priority": 2, "delay": 0.15 }
+    ],
     "trial:countdown": [{ "sound": "count_tick", "priority": 3 }],
     "trial:go": [{ "sound": "count_go", "priority": 3 }],
     "progress:achievement": [

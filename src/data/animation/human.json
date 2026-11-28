@@ -3,6 +3,7 @@
   "fade": 0.16,
   "actionFade": 0.1,
   "glide": { "pitchDeg": 24, "pivotHeight": 1.92, "blend": 6 },
+  "swing": { "blend": 14 },
   "wau": { "position": [0, 1.72, -0.31], "pitchDeg": 70, "openTime": 0.16 },
   "tongkat": { "bone": "hand_r", "position": [0, 0.08, 0.02], "rotationDeg": [90, 0, 0] },
   "initialState": "ground",
@@ -23,9 +24,12 @@
     "mantle": { "clip": "climb_up_1m_rm", "fade": 0.08, "then": "ground", "timeScale": 1.25 },
     "glide": { "clip": "glide_hold", "fade": 0.18 },
     "hang": { "clip": "ledge_hang", "fade": 0.08 },
+    "swing": { "clip": "rope_hang", "fade": 0.1 },
     "flip": { "clip": "flip_loop", "fade": 0.08 },
     "stance": { "clip": "stance_idle", "fade": 0.2 },
     "talk": { "clip": "talk", "fade": 0.3 },
+    "foldArms": { "clip": "fold_arms", "fade": 0.3 },
+    "dance": { "clip": "dance", "fade": 0.3 },
     "cursedIdle": { "clip": "cursed_idle", "fade": 0.25 },
     "cursedWalk": { "clip": "cursed_walk", "fade": 0.2 }
   }

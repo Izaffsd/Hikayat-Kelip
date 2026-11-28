@@ -1,5 +1,5 @@
 {
-  "comment": "Movement and combat abilities by set (GDD: one new verb per chapter; the prologue lends young Wan the full moveset and every combo). Regions pick their set until story progress drives it (Phase 3 M5).",
+  "comment": "Movement and combat abilities by set (GDD: one new verb per chapter; the prologue lends young Wan the full moveset and every combo). Regions pick their set until story progress drives it (Phase 3 M5). Bayu reaches Sawah Emas without a wau (chapter2_arrival): Pak Mail gives him Tok Wan's in 2.1.",
   "sets": {
     "borrowed": [
       "mantle",
@@ -15,6 +15,18 @@
       "finisher"
     ],
     "chapter1": ["mantle", "ledge", "wallRun", "slide", "strike", "heavy", "langkah", "tangkis"],
+    "chapter2_arrival": [
+      "mantle",
+      "ledge",
+      "wallRun",
+      "slide",
+      "rope",
+      "strike",
+      "heavy",
+      "langkah",
+      "tangkis",
+      "counter"
+    ],
     "chapter2": [
       "mantle",
       "ledge",

@@ -14,8 +14,9 @@ import { insideTrigger } from '../world/triggers.js';
  * that step's `on.resume` instead.
  *
  * Conditions: { trigger }, { encounter } (cleared), { event, match? }, { seconds }, { cutscene } (ended),
- * { interact: marker, radius? } (context button nearby), { flag, value? }, { dialogue: 'done' }, { all: [...] },
- * { any: [...] }.
+ * { interact: marker, radius? } (context button nearby), { flag, value? }, { dialogue: 'done' },
+ * { course: 'done' } (every gate of the race course passed or missed), { all: [...] }, { any: [...] }.
+ * A step's `guide` is a marker, a trigger, or 'course' (the course's next gate, then the step's `finish` point).
  *
  * Actions (run in order; a cutscene or a region change is awaited): say, conversation, cutscene, encounter, flag,
  * add, journal, page, cahaya, ability, light, water, teleport, region, kelipWave, prompt, autosave, next, wait,
@@ -67,6 +68,8 @@ export class MissionSystem {
   /** Where Kelip's call points: the step's guide (marker or trigger), or null. */
   get guideTarget() {
     const guide = this.step?.guide;
+    if (guide === 'course')
+      return this.host.courseTarget?.() ?? (this.step.finish ? this._cached(this.step.finish) : null);
     return guide ? this._cached(guide) : null;
   }
 
@@ -218,6 +221,7 @@ export class MissionSystem {
     }
     if (c.flag) return c.value === undefined ? !!this.story.get(c.flag) : this.story.get(c.flag) === c.value;
     if (c.dialogue === 'done') return !this.dialogue.busy;
+    if (c.course === 'done') return this.host.courseDone?.() ?? false;
     return false;
   }
 

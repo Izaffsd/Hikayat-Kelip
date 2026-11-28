@@ -8,11 +8,10 @@ Setup done except the items that need Izaf (2026-10-16). The project lives at `D
   private, which needs him (github.com → Settings → General → Danger Zone → Change visibility, or say "login" for a
   fresh `gh auth login --web`). **Vercel is connected:** production is https://hikayat-kelip.vercel.app (every push to
   `main` deploys; GitHub shows the Vercel status per commit).
-- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1 done.
-  **Resume with M2 (rope swing; 2.1 Pesta Wau, the kite festival race):** 2.1 exists as the arrival step only
-  (`src/data/missions/2.1.json`); add the wau lesson (Embun gives the glide upgrade later, Ch3 — here the festival
-  teaches gliding from a launch tower), the race course over the paddies (rings or gates, rival kite fliers), the
-  rope swing traversal verb (Traversal state between `tiang_buluh` anchors, `hk_anchor` extras), `race` music. Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
+- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1, M2 done.
+  M2 done. **Resume with M3 (kuncian, the Cursed hunter; 2.2 Bendang Berbisik):** the lock after a stagger that
+  frees a Cursed villager in one move (GDD), the hunter (nets and blunted spears from range: close in, langkah), Kelam
+  ink flooding the lower paddies at night, crossed by the rope swings. Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
   langkah/tangkis clips (library clips stand in), the repo's visibility, fewer shader variants if the iPhone's Boot
   line asks for it. Any `BUG:`/`FEEL:` from Izaf comes first.
 - **Visual tests:** run `npm run chrome:test` once, then `npx playwright test`: every test is a tab in that one window
@@ -315,15 +314,26 @@ the Pelita and its page → browser tests on both backends → commit and push (
   `--mute-audio`): all pass. **Watch:** on WebGL2 the first trip to Sawah Emas with a cold shader cache took over 30 s
   on this PC (12.8 s cached, 9.0 s on WebGPU); the hand-over test reports the time. Look at it in the M18 performance
   pass (fewer shader variants, compile in the background while the 1.4 ending plays).
-- **M2 plan (in progress):** the rope swing (Traversal `swing` state: auto-catch with the grab assist or the context
-  button, pendulum with pumping, jump-release that carries into a glide; `world/Ropes.js` free ropes that sway and
-  settle, one draw call; `rope_hang` pose; ropes strung between the west paddies' bamboo poles). 2.1 Pesta Wau: Pak Mail
-  (new character, terendak) keeps the festival and gives Bayu Tok Wan's own wau (the glide is granted here); the lesson
-  from the launch tower (`pelantar_wau`) through two hoops; the race against Adi: launch tower → hoops over the
-  paddies → up the terraces → the crown's tower → the long glide home through hoops to the festival field. Hoops hang
-  from flying kites (`gelung_wau_*`); `competitive/RaceCourse.js` (in order, assist margin, a missed hoop costs 2 s,
-  never sends anyone back); Adi glides (PathMover flight segments, his own wau); festival villagers; race music and
-  festival sounds (hoop chimes, the kite's humming bow, the crowd); the Gelung Sawah trial with medals.
+- **M2 done (2026-10-18)** (D-051 … D-056): the rope swing and 2.1 Pesta Wau.
+  - **Rope swing** (Traversal `swing`): airborne hands catch a rope automatically with the grab assist (or with the
+    context button, whose touch icon becomes a rope in reach); a pendulum from the hands, pumped by the stick; jump
+    lets go with lift and holding it opens the wau; langkah drops off. Ropes are region data strung between pole
+    pairs (four rigs over the west paddies' banks); free ropes sway and settle (`world/Ropes.js`, one draw);
+    `rope_hang` pose; the avatar hangs and tilts about its hands.
+  - **2.1:** Pak Mail (new character with a terendak) keeps the festival and gives Bayu Tok Wan's own wau (Bayu
+    arrives without one); the lesson from the launch tower through two hoops; Adi's dare; the race: up the tower,
+    two hoops, the terraces past the Pelita Bumi, a hoop at the crown tower's foot, the long glide home through four
+    hoops hung from flying kites to a bunting finish; festival-goers. `competitive/RaceCourse.js` (order, assist
+    margin, +2 s per missed hoop, the finish counts once every hoop is decided, no backtracking); Adi glides his line
+    on his own wau (PathMover flown segments). A clean flight takes 31.5 s, Adi ≈ 38 s.
+  - **Trial Gelung Sawah** (medals 32.5 / 36 / 42 s); ghosts record a movement state, so they glide and swing.
+  - **Glide:** diving is now deliberate (the stick firmly straight on), so steering at a hoop keeps cruising.
+  - **Audio:** Sawah race stem, rising hoop chimes, a soft miss, the crowd at the line, a rope grab, the kites' humming
+    bows on the wind. Fireflies scale with the light mood (faint by day).
+  - **Verified:** 178 unit tests (rope swing in the movement lab, the dive threshold, flown path segments, hoops and
+    penalties, ghost states, free ropes); browser tests: the rope swing (catch, a 4.4 m arc, leap into a glide),
+    all of 2.1 with a fair-player bot (every hoop, 31.6 s, beats Adi by 6.5 s, the Wau Bulan achievement), the trial
+    (gold, a ghost that glides), and the region views with the towers, hoops and rope rigs on both backends.
 
 ## Setup checklist status
 

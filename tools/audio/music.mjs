@@ -418,6 +418,111 @@ function sawahGamelan(seed) {
   );
 }
 
+/**
+ * Sawah Emas, race (8 bars): the kite festival's race music. Rebana and a higher, kompang-like hand drum interlock
+ * on sixteenths, the bonang carries the theme an octave up with gambang doubling it, gambang arpeggios lilt on the
+ * chords, a gambus bass drives the roots, and the gong marks every four bars.
+ * @param {number} seed
+ */
+function sawahRace(seed) {
+  const random = rng(seed);
+  return renderLoop(
+    8,
+    (out) => {
+      for (const n of themeNotes(12, 0)) {
+        bonang(out, at(0, n.beat) + nudge(random, 4), n.note, 0.26);
+        gambang(out, at(0, n.beat) + nudge(random, 4), n.note + 12, 0.07);
+        if (n.beats >= 1.5) bonang(out, at(0, n.beat + n.beats / 2) + nudge(random, 4), n.note, 0.13);
+      }
+      for (let bar = 0; bar < 8; bar++) {
+        const chord = CHORDS[bar].map((note) => note + 12);
+        [0, 1, 2, 3, 2, 1, 2, 3].forEach((index, e) =>
+          gambang(out, at(bar, e * 0.5) + nudge(random, 3), chord[index], e % 2 ? 0.045 : 0.07),
+        );
+        // Hand drums: the rebana's low dum on 1, the "and" of 2 and 3; taks and a high kompang-like answer between.
+        for (let s16 = 0; s16 < 16; s16++) {
+          const beat = s16 * 0.25;
+          const start = at(bar, beat) + nudge(random, 3);
+          if (s16 === 0 || s16 === 6 || s16 === 8)
+            rebanaDum(out, start, s16 === 0 ? 0.3 : 0.22, random, 1.05);
+          else if (s16 % 4 === 2) rebanaTak(out, start, 0.13, random, 1.05);
+          else if (s16 % 2 === 1) rebanaTak(out, start, 0.05 + random() * 0.03, random, 1.4);
+          if (s16 === 12 || s16 === 14) rebanaTak(out, start, 0.1, random, 1.3);
+        }
+      }
+      const bass = new Float32Array(out.length);
+      gambusBass(bass, 8, random, 0.3);
+      mix(out, bass, 1);
+      gong(out, at(0), 45, 0.28, random, 4);
+      gong(out, at(4), 45, 0.22, random, 4);
+      gong(out, at(2), 52, 0.1, random, 2);
+      gong(out, at(6), 52, 0.1, random, 2);
+    },
+    0.24,
+  );
+}
+
+/** A race hoop flown through: a bright bonang note with a gambang sparkle (the runtime raises it hoop by hoop). */
+function hoopChime(seed) {
+  const random = rng(seed);
+  const out = new Float32Array(Math.round(1.8 * SAMPLE_RATE));
+  bonang(out, 0, 74, 0.45);
+  gambang(out, Math.round(0.03 * SAMPLE_RATE), 86, 0.16);
+  bell(Math.round(1.2 * SAMPLE_RATE), 2349.3 * (1 + (random() - 0.5) * 0.002), 0.5, 0.05, out, 0);
+  return reverb(out, 0.3);
+}
+
+/** A hoop missed: a soft, dull low knock, not a scold. */
+function hoopMiss(seed) {
+  const random = rng(seed);
+  const out = new Float32Array(Math.round(1 * SAMPLE_RATE));
+  rebanaTak(out, 0, 0.35, random, 0.6);
+  bonang(out, Math.round(0.01 * SAMPLE_RATE), 50, 0.12);
+  return reverb(out, 0.2);
+}
+
+/**
+ * The festival crowd at the finish: a swell of hand-claps (many clappers, each on its own beat) over a rebana
+ * flourish and a gong.
+ */
+function festivalCheer(seed) {
+  const random = rng(seed);
+  const seconds = 3.6;
+  const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
+  const clap = new Float32Array(Math.round(0.03 * SAMPLE_RATE));
+  for (let c = 0; c < 28; c++) {
+    // Each clapper: its own pace, starting a little after the line, tiring toward the end.
+    const pace = 3.6 + random() * 2.2;
+    let t = 0.05 + random() * 0.35;
+    const pitch = 0.8 + random() * 0.5;
+    while (t < seconds - 0.2) {
+      const swell = Math.min(1, t / 0.4) * Math.exp(-Math.max(0, t - 1.4) / 1.1);
+      const start = Math.round(t * SAMPLE_RATE);
+      for (let i = 0; i < clap.length && start + i < out.length; i++) {
+        const u = i / SAMPLE_RATE;
+        // A clap: a burst of noise ringing through a palm-sized cavity.
+        clap[i] = (random() * 2 - 1) * Math.exp(-u / 0.006);
+      }
+      let y1 = 0;
+      let y2 = 0;
+      const w = (2 * Math.PI * 1300 * pitch) / SAMPLE_RATE;
+      const r = 0.9;
+      for (let i = 0; i < clap.length && start + i < out.length; i++) {
+        const y = clap[i] + 2 * r * Math.cos(w) * y1 - r * r * y2;
+        y2 = y1;
+        y1 = y;
+        out[start + i] += y * 0.05 * swell;
+      }
+      t += 1 / pace + (random() - 0.5) * 0.03;
+    }
+  }
+  [0, 0.19, 0.375, 0.5, 0.69].forEach((beat, k) =>
+    (k % 2 ? rebanaTak : rebanaDum)(out, Math.round(beat * SAMPLE_RATE), k % 2 ? 0.25 : 0.35, random),
+  );
+  gong(out, 0, 45, 0.25, random, 2.5);
+  return reverb(out, 0.32);
+}
+
 /** Stinger: wonder (the display begins): a rising gambang run into a shimmer of bells. */
 function stingWonder(seed) {
   const random = rng(seed);
@@ -472,11 +577,19 @@ function stingWin(seed) {
 export const STEM_GENERATORS = Object.freeze({
   kampungGambus,
   sawahGamelan,
+  sawahRace,
   kampungDanger,
   silatCombat,
   themeSeruling,
   prologueStorm,
 });
 
-/** One-shot stingers by name: (seed) => Float32Array. */
-export const STING_GENERATORS = Object.freeze({ stingWonder, stingKelam, stingWin });
+/** Musical one-shots by name (story stingers, the festival race's hoop chimes and cheer): (seed) => Float32Array. */
+export const STING_GENERATORS = Object.freeze({
+  stingWonder,
+  stingKelam,
+  stingWin,
+  hoopChime,
+  hoopMiss,
+  festivalCheer,
+});

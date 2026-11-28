@@ -1,7 +1,9 @@
 {
-  "comment": "Chapter 2, Wau Bulan (GDD missions 2.1–2.4), Sawah Emas. Bayu calls his grandfather Atuk. BM is the source; EN is a natural translation. Lines await Izaf's native-speaker read (CULTURE §4).",
+  "comment": "Chapter 2, Wau Bulan (GDD missions 2.1–2.4), Sawah Emas. Bayu calls his grandfather Atuk; Pak Mail calls him Wan, an old friend's name; Adi calls him Tok Wan. Pak Mail calls himself Pak Cik to Bayu. The wau's humming bow (busur) is the thread of 2.1: Atuk said a good wau flies because the wind trusts it. BM is the source; EN is a natural translation. Lines await Izaf's native-speaker read (CULTURE §4).",
   "speakers": {
-    "bayu": { "bm": "Bayu", "en": "Bayu" }
+    "bayu": { "bm": "Bayu", "en": "Bayu" },
+    "pakmail": { "bm": "Pak Mail", "en": "Pak Mail" },
+    "adi": { "bm": "Adi", "en": "Adi" }
   },
   "lines": {
     "k2.bayu.arrive": {
@@ -13,6 +15,81 @@
       "speaker": "bayu",
       "bm": "Atuk selalu cakap, wau yang baik terbang sebab angin percayakan dia.",
       "en": "Atuk always said a good wau flies because the wind trusts it."
+    },
+    "k2.pakmail.greet": {
+      "speaker": "pakmail",
+      "bm": "Bayu! Cucu Wan! Pak Cik tunggu kau dari pagi.",
+      "en": "Bayu! Wan's grandson! I've been waiting for you since morning."
+    },
+    "k2.bayu.greet": {
+      "speaker": "bayu",
+      "bm": "Pak Mail! Lama tak jumpa.",
+      "en": "Pak Mail! It's been a long time."
+    },
+    "k2.pakmail.wau1": {
+      "speaker": "pakmail",
+      "bm": "Atuk kau tinggalkan wau ni dengan Pak Cik tahun lepas. Katanya, tahun depan Bayu yang terbangkan.",
+      "en": "Your grandfather left this wau with me last year. He said next year, Bayu would fly it."
+    },
+    "k2.bayu.wau": {
+      "speaker": "bayu",
+      "bm": "Ini... wau Atuk.",
+      "en": "This is... Atuk's wau."
+    },
+    "k2.pakmail.wau2": {
+      "speaker": "pakmail",
+      "bm": "Naik pelantar tu. Terjun, tahan lompat, biar angin pegang wau.",
+      "en": "Up the tower. Jump, hold on, and let the wind take the wau."
+    },
+    "k2.pakmail.lesson": {
+      "speaker": "pakmail",
+      "bm": "Ha, macam tu lah! Atuk kau pun terbang macam tu dulu.",
+      "en": "That's it! Your grandfather flew just like that."
+    },
+    "k2.adi.arrive": {
+      "speaker": "adi",
+      "bm": "Kau ingat aku nak biar kau datang pesta wau sorang-sorang?",
+      "en": "You thought I'd let you come to the kite festival on your own?"
+    },
+    "k2.adi.dare": {
+      "speaker": "adi",
+      "bm": "Lumba! Naik bukit, pusing Pelita Bumi, balik sini. Yang kalah belanja air tebu!",
+      "en": "Race you! Up the hill, round the Pelita Bumi and back. Loser buys the sugar-cane juice!"
+    },
+    "k2.pakmail.rules": {
+      "speaker": "pakmail",
+      "bm": "Lalu semua gelung. Terlepas satu, tambah dua saat.",
+      "en": "Through every hoop. Miss one, that's two more seconds."
+    },
+    "k2.pakmail.ready": {
+      "speaker": "pakmail",
+      "bm": "Sedia...",
+      "en": "Ready..."
+    },
+    "k2.pakmail.go": {
+      "speaker": "pakmail",
+      "bm": "Terbang!",
+      "en": "Fly!"
+    },
+    "k2.adi.lose": {
+      "speaker": "adi",
+      "bm": "Tak adil! Wau kau tu wau Tok Wan!",
+      "en": "Not fair! That's Tok Wan's wau!"
+    },
+    "k2.adi.win": {
+      "speaker": "adi",
+      "bm": "Ha! Air tebu, Bayu. Dua gelas.",
+      "en": "Ha! Sugar-cane juice, Bayu. Two glasses."
+    },
+    "k2.pakmail.finish": {
+      "speaker": "pakmail",
+      "bm": "Angin percayakan kau hari ni, Bayu. Wan mesti bangga.",
+      "en": "The wind trusted you today, Bayu. Wan would be proud."
+    },
+    "k2.bayu.finish": {
+      "speaker": "bayu",
+      "bm": "Dengar tu, Pak Mail. Dengung wau tu macam suara Atuk.",
+      "en": "Listen, Pak Mail. The wau's hum sounds like Atuk's voice."
     }
   }
 }

@@ -41,6 +41,7 @@ const NUMBER_KEYS = [
   'playerRim',
   'saturation',
   'contrast',
+  'fireflies',
 ];
 
 export class DayNight {
