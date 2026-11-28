@@ -12,6 +12,7 @@
       "langkah",
       "tangkis",
       "counter",
+      "kuncian",
       "finisher"
     ],
     "chapter1": ["mantle", "ledge", "wallRun", "slide", "strike", "heavy", "langkah", "tangkis"],
@@ -25,7 +26,8 @@
       "heavy",
       "langkah",
       "tangkis",
-      "counter"
+      "counter",
+      "kuncian"
     ],
     "chapter2": [
       "mantle",
@@ -38,7 +40,8 @@
       "heavy",
       "langkah",
       "tangkis",
-      "counter"
+      "counter",
+      "kuncian"
     ],
     "all": [
       "mantle",
@@ -52,6 +55,7 @@
       "langkah",
       "tangkis",
       "counter",
+      "kuncian",
       "finisher"
     ]
   },

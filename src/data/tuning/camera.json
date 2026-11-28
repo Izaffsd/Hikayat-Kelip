@@ -27,6 +27,14 @@
       "recenter": true,
       "recenterSpeed": 2.6
     },
+    "kuncian": {
+      "distanceScale": 0.72,
+      "fovAdd": -6,
+      "pitchAdd": -0.04,
+      "pivotAdd": -0.25,
+      "recenter": false,
+      "recenterSpeed": 0
+    },
     "swing": {
       "distanceScale": 1.25,
       "fovAdd": 6,

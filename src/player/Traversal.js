@@ -61,6 +61,13 @@ export class Traversal {
      */
     this.assist = { magnetRadius: 0, autoMantle: true };
     /**
+     * Ground that sends Bayu back like deep water (Kelam's ink): (x, feet y, z) → whether he is in it.
+     * @type {((x: number, y: number, z: number) => boolean)|null}
+     */
+    this.hazard = null;
+    /** Scales run speed (a hunter's net holding Bayu: below 1, and no sprint). */
+    this.speedScale = 1;
+    /**
      * The region's rope swings (World), or null.
      * @type {import('../world/Ropes.js').Ropes|null}
      */
@@ -198,6 +205,7 @@ export class Traversal {
     this._trackSafeGround(dt);
     if (this.cc.feetY < this.tuning.respawn.killHeight) this._fall('fell');
     else if (this.cc.feetY < this.hazardWaterLevel - this.tuning.respawn.waterDepth) this._fall('water');
+    else if (this.hazard?.(this.cc.position.x, this.cc.feetY, this.cc.position.z)) this._fall('kelam');
   }
 
   /**
@@ -248,6 +256,7 @@ export class Traversal {
     } else {
       this._fullTiltTime = 0;
     }
+    if (this.speedScale < 1) targetSpeed = Math.min(targetSpeed, move.runSpeed) * this.speedScale;
     this.sprinting = targetSpeed >= move.sprintSpeed;
     const currentSpeed = Math.hypot(v.x, v.z);
     let accel;
@@ -999,6 +1008,15 @@ export class Traversal {
         t.turnDeg * DEG * dt * intent.magnitude,
       );
     }
+    // The swing keeps to its plane (the facing): sideways motion dies away and a sideways offset from the anchor is
+    // pulled back, so pumping can never grow a wobble that throws the leap off line.
+    const sideX = Math.cos(s.heading);
+    const sideZ = -Math.sin(s.heading);
+    const across = s.vx * sideX + s.vz * sideZ;
+    const offset = (s.hx - s.ax) * sideX + (s.hz - s.az) * sideZ;
+    const settle = 1 - Math.exp(-t.planeDamp * dt);
+    s.vx -= sideX * (across * settle + offset * t.planeSpring * dt);
+    s.vz -= sideZ * (across * settle + offset * t.planeSpring * dt);
     const damp = Math.exp(-t.drag * dt);
     s.vx *= damp;
     s.vy *= damp;
@@ -1119,7 +1137,9 @@ export class Traversal {
       this.cc.groundNormalY > 0.85
     ) {
       this._safeTime += dt;
-      const dry = this.cc.feetY > this.hazardWaterLevel + SAFE_ABOVE_WATER;
+      const dry =
+        this.cc.feetY > this.hazardWaterLevel + SAFE_ABOVE_WATER &&
+        !this.hazard?.(this.cc.position.x, this.cc.feetY - SAFE_ABOVE_WATER, this.cc.position.z);
       if (this._safeTime >= this.tuning.respawn.safeGroundTime && dry && this._supported()) {
         this.lastSafe.x = this.cc.position.x;
         this.lastSafe.y = this.cc.feetY;
@@ -1150,13 +1170,17 @@ export class Traversal {
     this._safeNext = (this._safeNext + 1) % SAFE_HISTORY;
   }
 
-  /** If the water has risen over the last safe spot (the tide in 1.3), the newest remembered spot still above it. */
+  /**
+   * If the water has risen over the last safe spot (the tide in 1.3) or the ink has spread over it (2.2), the newest
+   * remembered spot still clear of both.
+   */
   _drySafe() {
     const limit = this.hazardWaterLevel + SAFE_ABOVE_WATER;
-    if (this.lastSafe.y > limit) return this.lastSafe;
+    const ok = (spot) => spot.y > limit && !this.hazard?.(spot.x, spot.y - SAFE_ABOVE_WATER, spot.z);
+    if (ok(this.lastSafe)) return this.lastSafe;
     for (let k = 1; k <= SAFE_HISTORY; k++) {
       const spot = this._safeHistory[(this._safeNext + SAFE_HISTORY - k) % SAFE_HISTORY];
-      if (spot.used && spot.y > limit) return spot;
+      if (spot.used && ok(spot)) return spot;
     }
     return this.lastSafe;
   }

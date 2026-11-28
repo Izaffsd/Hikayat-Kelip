@@ -51,7 +51,12 @@ import { Time } from './Time.js';
 const TELEMETRY_FPS_INTERVAL = 60;
 
 /** Character model per enemy archetype (data/combat/enemies.json). */
-const ENEMY_MODELS = { wisp: 'characters/wisp', brawler: 'characters/villager_man', adi: 'characters/adi' };
+const ENEMY_MODELS = {
+  wisp: 'characters/wisp',
+  brawler: 'characters/villager_man',
+  hunter: 'characters/villager_hunter',
+  adi: 'characters/adi',
+};
 
 /** Milliseconds for the screen to go dark before a region is swapped (the fade's fast duration, rounded up). */
 const REGION_FADE_MS = 260;
@@ -280,6 +285,8 @@ export class Engine {
     this._ropeHands = new Vector3();
     this._ropeUp = new Vector3();
     this._contextHint = null;
+    /** Whether a point is in Kelam's ink (Traversal's hazard; one closure, not one per tick). */
+    this._inkTest = (x, y, z) => this.world?.inkPools?.contains(x, y, z) ?? false;
     this.props = props;
     this._buildAvatar(byKey(`characters/${playerModel}`), playerModel);
     bus.on(EV.PLAYER_GLIDE, ({ open }) => this.wau.setOpen(open));
@@ -312,6 +319,8 @@ export class Engine {
       clips: this.clips,
       profile: data('animation/cursed'),
       motes: this.motes,
+      props: () => this.props,
+      grip: data('animation/human').tongkat,
     });
     this.encounters = this._createEncounters();
     const engine = this;
@@ -324,6 +333,7 @@ export class Engine {
       },
       radius: this.character.radius,
       receiveStrike: (enemy) => this.combat.receiveStrike(enemy),
+      snare: (seconds, slow) => this.combat.snare(seconds, slow),
     };
     this._guardAnim = false;
     bus.on(EV.COMBAT_ACTION, (action) => this._playCombatAction(action));
@@ -479,6 +489,7 @@ export class Engine {
     const intent = still ? STILL : (this._testIntent ?? this.controller.update(this.cameraSystem.yaw));
     if (this.world?.deadlyWater) this.traversal.hazardWaterLevel = this.world.waterLevel;
     this.traversal.ropes = this.world?.ropes ?? null;
+    this.traversal.hazard = this.world?.inkPools ? this._inkTest : null;
     this._updateAssists();
     if (!still) this.combat.fixedUpdate(dt, intent);
     this.traversal.fixedUpdate(dt, intent);
@@ -638,11 +649,9 @@ export class Engine {
    * @param {(key: string) => { scene: import('three').Object3D }} byKey
    */
   _enemyModels(keys, byKey) {
+    // Every model the region's encounters use, by its short name (EnemyViews looks them up per archetype).
     const models = {};
-    for (const name of ['wisp', 'villager_man', 'adi']) {
-      const key = `characters/${name}`;
-      models[name] = keys.has(key) ? byKey(key) : null;
-    }
+    for (const key of keys) models[key.slice('characters/'.length)] = byKey(key);
     return models;
   }
 
@@ -666,6 +675,11 @@ export class Engine {
     if (action === 'guard') {
       animator.playAction(clip, { loop: true, fadeIn: 0.05 });
       this._guardAnim = true;
+      return;
+    }
+    if (action === 'kuncian') {
+      // A held lock: the authored pose, eased in as Bayu steps to the villager's side.
+      animator.playAction(clip, { duration: seconds, fadeIn: 0.14, fadeOut: 0.2 });
       return;
     }
     // Swings and steps are short on purpose: compress the library clip into the move's duration.
@@ -762,6 +776,9 @@ export class Engine {
     this.bus.on(EV.TRIAL_GO, () =>
       this.bus.emit(EV.PROMPT, { action: 'context', text: 'trial.restartHint' }),
     );
+    this.bus.on(EV.KUNCIAN, ({ stage }) => {
+      if (stage === 'freed') this.achievements.unlock('kuncian_pertama');
+    });
     this.bus.on(EV.TRIAL_FINISHED, ({ medal }) => {
       this.bus.emit(EV.PROMPT, { action: null, text: null });
       if (medal === 'gold') this.achievements.unlock('emas_pertama');
@@ -968,7 +985,8 @@ export class Engine {
   _updateContextHint() {
     const t = this.traversal;
     let kind = null;
-    if (t.state === 'swing') kind = 'rope';
+    if (this.combat.kuncianTarget) kind = 'kuncian';
+    else if (t.state === 'swing') kind = 'rope';
     else if (t.ropes && (t.state === 'air' || t.state === 'glide') && t.abilities.has('rope')) {
       if (t.ropes.nearest(t._handsPoint(), data('tuning/player').rope.pressRadius)) kind = 'rope';
     }
@@ -1074,7 +1092,7 @@ export class Engine {
     const lookYaw = target
       ? Math.atan2(target.position.x - this._feet.x, target.position.z - this._feet.z)
       : facing;
-    const cameraMode = target ? 'lockOn' : this.traversal.state;
+    const cameraMode = this.combat.state === 'kuncian' ? 'kuncian' : target ? 'lockOn' : this.traversal.state;
     this.cameraSystem.update(
       liveDt,
       this._feet,
@@ -1094,9 +1112,15 @@ export class Engine {
     // Kit between the follow camera and Bayu turns see-through; scripted shots frame things themselves.
     if (this.cameraSystem.override) SEE_THROUGH_TARGET.value.set(0, -1e4, 0);
     else SEE_THROUGH_TARGET.value.set(this._feet.x, this._feet.y + SEE_THROUGH_HEIGHT, this._feet.z);
-    this.enemyViews.update(animDt, alpha, this.camera, this.time.realTime);
+    this.enemyViews.update(animDt, alpha, this.camera, this.time.realTime, this._feet);
     this.motes.update(this.time.realTime);
-    this.hud.update(liveDt, this.camera, this.combat.inCombat, this.combat.hardLock);
+    this.hud.update(
+      liveDt,
+      this.camera,
+      this.combat.inCombat,
+      this.combat.hardLock,
+      this.combat.kuncianTarget,
+    );
     this.trials.frameUpdate(animDt);
     this.trialHud.update(liveDt);
     this.toast.update(dt);
@@ -1148,7 +1172,13 @@ export class Engine {
       collect: () => this._stats(),
     });
     if (this.platform.query.get('debug') === '1') this.overlay.setVisible(true);
-    this.hud = new CombatHud({ root: this.uiRoot, bus: this.bus, i18n: this.i18n, director: this.director });
+    this.hud = new CombatHud({
+      root: this.uiRoot,
+      bus: this.bus,
+      i18n: this.i18n,
+      director: this.director,
+      input: this.input,
+    });
     this.touch = new TouchControls({
       root: this.touchRoot,
       input: this.input,

@@ -23,6 +23,8 @@
   "touch.tangkis": "Tangkis (parry)",
   "touch.context": "Action",
   "touch.rope": "Grab or let go of the rope",
+  "touch.kuncian": "Kuncian (lock)",
+  "combat.kuncian": "Kuncian",
   "touch.kelip": "Call Kelip",
   "touch.pause": "Pause",
   "touch.move": "Move",
@@ -37,6 +39,8 @@
   "prompt.read": "Read",
   "prompt.kelip": "Call Kelip",
   "prompt.relight": "Light the Pelita",
+  "prompt.kuncian": "Stagger them, then lock: Kuncian",
+  "prompt.release": "Let go",
   "pause.title": "Paused",
   "pause.resume": "Resume",
   "pause.journal": "Journal",
@@ -149,6 +153,8 @@
   "achievement.emas_pertama.body": "Win a gold medal in a trial",
   "achievement.wau_bulan.title": "Wau Bulan",
   "achievement.wau_bulan.body": "Win the kite festival race",
+  "achievement.kuncian_pertama.title": "Kuncian Pertama",
+  "achievement.kuncian_pertama.body": "Free a Cursed villager with a kuncian",
   "race.won": "You beat Adi!",
   "race.lost": "Adi got there first",
   "race.newBest": "{time} · new best",
@@ -182,5 +188,9 @@
   "objective.2.1.tower": "Climb the launch tower",
   "objective.2.1.lesson": "Glide through both hoops",
   "objective.2.1.ready": "Line up with Adi at the tower",
-  "objective.2.1.race": "Race Adi: up the hill, round the Pelita Bumi, home"
+  "objective.2.1.race": "Race Adi: up the hill, round the Pelita Bumi, home",
+  "objective.2.2.whispers": "Follow the whispers into the paddies",
+  "objective.2.2.ropes": "Swing across the ink on the ropes",
+  "objective.2.2.hunters": "Free Pak Mail's farmhands",
+  "enemy.hunter": "Hunter gripped by Kelam"
 }

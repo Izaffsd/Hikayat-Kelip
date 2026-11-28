@@ -1,11 +1,14 @@
-import { BufferAttribute, Group } from 'three/webgpu';
+import { BufferAttribute, Group, Quaternion, Vector3 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { EV } from '../core/events.js';
 import { Avatar } from '../player/Avatar.js';
 import { inkMaterial, wispMaterial } from '../render/inkMaterial.js';
 
+const UP = new Vector3(0, 1, 0);
+const DEG = Math.PI / 180;
+
 /** Character model per human archetype. */
-const MODELS = { brawler: 'villager_man', adi: 'adi' };
+const MODELS = { brawler: 'villager_man', hunter: 'villager_hunter', adi: 'adi' };
 
 /**
  * Makes a one-component attribute float32 (once per shared geometry). Meshopt quantizes custom attributes such as
@@ -24,9 +27,12 @@ function floatAttribute(geometry, name) {
 /**
  * What enemies look like (TECHNICAL §6, §8): shadow wisps hover, rise on their tell, jolt when hit and dissolve into
  * motes that become fireflies; cursed villagers and Cursed Adi are villager/Adi avatars under Kelam's ink, wind up
- * their swipe in time with the telegraph (with an amber flash), flinch, stagger, and when freed the ink drains away
- * before they nod their thanks and walk off. Driven by the director's events and enemy state; interpolated between
- * ticks like the player.
+ * their swipe in time with the telegraph (with an amber flash), flinch, stagger, kneel with an arm held straight in
+ * Bayu's kuncian while the ink starts to drain, and when freed the ink drains away before they nod their thanks and
+ * walk off (straight to their feet after a kuncian). Hunters carry a blunted spear, throw it (or a net) on the beat
+ * of their tell; thrown weapons fly turned along their path and lie where they land; a net that catches Bayu hangs
+ * over him until he is free. Driven by the director's events and enemy state; interpolated between ticks like the
+ * player.
  */
 export class EnemyViews {
   /**
@@ -38,9 +44,19 @@ export class EnemyViews {
    * @param {Map<string, import('three').AnimationClip>} options.clips
    * @param {object} options.profile data/animation/cursed.json
    * @param {import('../render/MoteBurst.js').MoteBurst} options.motes
+   * @param {() => ({ scene: import('three').Object3D }|null)} [options.props] props/props_slice (spear, net)
+   * @param {{ bone: string, position: number[], rotationDeg: number[] }} [options.grip] how a hand holds a pole
    */
-  constructor({ scene, bus, director, models, clips, profile, motes }) {
-    Object.assign(this, { scene, bus, director, models, clips, profile, motes });
+  constructor({ scene, bus, director, models, clips, profile, motes, props = () => null, grip = null }) {
+    Object.assign(this, { scene, bus, director, models, clips, profile, motes, props, grip });
+    /** @type {Map<number, import('three').Object3D>} thrown weapons by projectile id */
+    this.thrown = new Map();
+    /** The net over Bayu while it holds him. */
+    this._snareNet = null;
+    this._snareOn = false;
+    this._snareDrop = 0;
+    this._q = new Quaternion();
+    this._dir = new Vector3();
     /** @type {Map<number, any>} */
     this.views = new Map();
     /** Freed villagers walking away after their enemy is gone. */
@@ -50,7 +66,10 @@ export class EnemyViews {
       bus.on(EV.ENEMY_TELEGRAPH, ({ id, kind, seconds }) => this._telegraph(id, kind, seconds)),
       bus.on(EV.ENEMY_HIT, ({ id }) => this._hit(id)),
       bus.on(EV.ENEMY_STAGGERED, ({ id }) => this._stagger(id)),
-      bus.on(EV.ENEMY_DEFEATED, ({ id }) => this._defeated(id)),
+      bus.on(EV.ENEMY_DEFEATED, ({ id, how }) => this._defeated(id, how)),
+      bus.on(EV.KUNCIAN, ({ id, stage }) => stage === 'lock' && this._locked(id)),
+      bus.on(EV.PROJECTILE, (event) => this._projectile(event)),
+      bus.on(EV.PLAYER_SNARED, ({ snared }) => this._snared(snared)),
       bus.on(EV.ENEMY_REMOVED, ({ id }) => this._removed(id)),
     ];
   }
@@ -61,8 +80,11 @@ export class EnemyViews {
    * @param {number} alpha tick interpolation
    * @param {import('three').Camera} camera
    * @param {number} now real seconds (bob, pulses)
+   * @param {{ x: number, y: number, z: number }} [player] Bayu's feet (the net over him)
    */
-  update(dt, alpha, camera, now) {
+  update(dt, alpha, camera, now, player = null) {
+    this._updateThrown(dt, alpha, now);
+    this._updateSnare(dt, player);
     for (const [id, view] of this.views) {
       const e = view.enemy;
       const x = e.prev.x + (e.position.x - e.prev.x) * alpha;
@@ -88,10 +110,16 @@ export class EnemyViews {
         const speed = Math.hypot(e.position.x - e.prev.x, e.position.z - e.prev.z) * 60;
         avatar.animator.setSpeed(e.state === 'defeated' ? 0 : speed);
         view.tell.value = telling ? 0.55 + Math.sin(now * 16) * 0.45 : Math.max(0, view.tell.value - dt * 5);
-        if (e.state !== 'stagger' && avatar.animator.state === 'stagger' && e.state !== 'defeated') {
+        const held = avatar.animator.state === 'stagger' || avatar.animator.state === 'locked';
+        if (held && e.state !== 'stagger' && e.state !== 'locked' && e.state !== 'defeated') {
           avatar.animator.setState('ground');
         }
+        // In the lock the ink begins to give way; freeing finishes it.
+        if (e.state === 'locked') view.ink.value = Math.max(0.45, view.ink.value - dt * 0.6);
         if (e.state === 'defeated') this._freeing(view, e);
+        // The spear leaves his hand with the throw and is back (another from his bundle) once he recovers.
+        if (view.spear)
+          view.spear.visible = !(e.state === 'throw' && e.throwKind === 'spear') && e.state !== 'defeated';
         avatar.update(dt, camera, e.arena.y);
       }
     }
@@ -113,6 +141,10 @@ export class EnemyViews {
   clear() {
     for (const id of [...this.views.keys()]) this._dispose(this.views.get(id));
     this.views.clear();
+    for (const object of this.thrown.values()) object.removeFromParent();
+    this.thrown.clear();
+    this._snareNet?.removeFromParent();
+    this._snareNet = null;
     for (const view of this.leaving) view.avatar.dispose();
     this.leaving.length = 0;
   }
@@ -155,13 +187,115 @@ export class EnemyViews {
     for (const mesh of [...avatar.mainMeshes, ...avatar.lodMeshes])
       mesh.material = inkMaterial(mesh.material, ink, tell);
     avatar.addTo(this.scene);
-    this.views.set(id, { kind: 'human', enemy, avatar, ink, tell, freedStage: 0 });
+    const view = { kind: 'human', enemy, avatar, ink, tell, freedStage: 0, spear: null };
+    if (enemy.ranged && this.grip) {
+      // Hunters carry a spear in the right hand, held like the tongkat.
+      const spear = this._prop('lembing');
+      if (spear) {
+        spear.position.fromArray(this.grip.position);
+        spear.rotation.set(
+          this.grip.rotationDeg[0] * DEG,
+          this.grip.rotationDeg[1] * DEG,
+          this.grip.rotationDeg[2] * DEG,
+        );
+        avatar.attach(spear, this.grip.bone);
+        view.spear = spear;
+      }
+    }
+    this.views.set(id, view);
+  }
+
+  /** A clone of a props_slice piece by its hk_prop name, or null. */
+  _prop(name) {
+    const source = this.props()?.scene.children.find((node) => node.userData.hk_prop === name);
+    if (!source) return null;
+    const object = source.clone(true);
+    object.traverse((node) => {
+      if (node.isMesh) node.frustumCulled = false;
+    });
+    return object;
+  }
+
+  _projectile({ id, kind, stage }) {
+    if (stage === 'thrown') {
+      const object = this._prop(kind === 'spear' ? 'lembing' : 'jala');
+      if (!object) return;
+      object.visible = false; // placed on the next frame
+      this.scene.add(object);
+      this.thrown.set(id, object);
+      return;
+    }
+    if (stage === 'landed') return;
+    // Gone, hit, blocked or deflected: it leaves the scene.
+    this.thrown.get(id)?.removeFromParent();
+    this.thrown.delete(id);
+  }
+
+  _updateThrown(dt, alpha, now) {
+    for (const p of this.director.projectiles) {
+      const object = this.thrown.get(p.id);
+      if (!object) continue;
+      object.visible = true;
+      object.position.set(
+        p.px + (p.x - p.px) * alpha,
+        p.py + (p.y - p.py) * alpha,
+        p.pz + (p.z - p.pz) * alpha,
+      );
+      if (p.kind === 'spear') {
+        // Turned along its path in flight; where it lands, it lies as it fell.
+        if (p.landed > 0) continue;
+        const dir = this._dir.set(p.vx, p.vy, p.vz).normalize();
+        object.quaternion.copy(this._q.setFromUnitVectors(UP, dir));
+      } else {
+        // The net spins and opens as it flies; once down it lies flat and settles.
+        const open = p.landed > 0 ? 1 : Math.min(1, 0.35 + (p.def.life - p.life) * 1.4);
+        object.scale.setScalar(open);
+        if (p.landed <= 0) object.rotation.set(0, now * 6, 0);
+        else object.position.y += 0.25;
+      }
+    }
+  }
+
+  _snared(snared) {
+    this._snareOn = snared;
+    if (snared) {
+      this._snareDrop = 0;
+      if (!this._snareNet) {
+        this._snareNet = this._prop('jala');
+        if (this._snareNet) this.scene.add(this._snareNet);
+      }
+    }
+  }
+
+  _updateSnare(dt, player) {
+    const net = this._snareNet;
+    if (!net || !player) return;
+    // Draped over Bayu's head and shoulders; when he is free it slips down off him and is gone.
+    if (!this._snareOn) this._snareDrop = Math.min(1, this._snareDrop + dt * 2.5);
+    net.position.set(player.x, player.y + 1.95 - this._snareDrop * 1.7, player.z);
+    net.scale.set(0.75, 1.3, 0.75);
+    if (this._snareDrop >= 1) {
+      net.removeFromParent();
+      this._snareNet = null;
+    }
   }
 
   _telegraph(id, kind, seconds) {
     const view = this.views.get(id);
     if (!view || view.kind !== 'human') return;
     const enemy = view.enemy;
+    if (kind === 'throw') {
+      // The overhand throw: its release (about 60 % in) lands on the end of the tell.
+      const clip = this.clips.get('throw');
+      if (clip) {
+        view.avatar.animator.playAction('throw', {
+          duration: seconds + enemy.ranged.followThrough,
+          timeScale: (clip.duration * 0.6) / seconds,
+          fadeIn: 0.12,
+        });
+      }
+      return;
+    }
     if (kind === 'dash') {
       const dash = enemy._phase().dash;
       const total = seconds + dash.distance / dash.speed;
@@ -205,7 +339,14 @@ export class EnemyViews {
     view.avatar.animator.setState('stagger', true);
   }
 
-  _defeated(id) {
+  _locked(id) {
+    const view = this.views.get(id);
+    if (!view || view.kind !== 'human') return;
+    view.avatar.animator.stopAction(0.08);
+    view.avatar.animator.setState('locked', true);
+  }
+
+  _defeated(id, how) {
     const view = this.views.get(id);
     if (!view) return;
     if (view.kind === 'wisp') {
@@ -214,6 +355,12 @@ export class EnemyViews {
       return;
     }
     view.avatar.animator.stopAction(0.1);
+    if (how === 'kuncian') {
+      // Released from the lock: up off the knee, already free.
+      view.avatar.animator.setState('freed');
+      view.freedStage = 2;
+      return;
+    }
     view.avatar.animator.setState('stagger', true);
     view.freedStage = 1;
   }

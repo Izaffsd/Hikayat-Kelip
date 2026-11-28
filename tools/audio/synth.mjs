@@ -914,6 +914,80 @@ function wauHum(seed) {
   return reverb(out, 0.45, 0.86);
 }
 
+/**
+ * The kuncian lands: hands closing on a wrist (a tight slap), the cloth of a sleeve snapping straight, and a knee
+ * meeting the ground a beat later (a low, padded thud).
+ */
+function kuncianLock(seed) {
+  const random = rng(seed);
+  const n = Math.round(0.7 * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const grip = new Biquad('bandpass', 850 + random() * 200, 1.4);
+  const cloth = new Biquad('highpass', 2500, 0.7);
+  const knee = new Biquad('lowpass', 160, 0.9);
+  const kneeAt = Math.round((0.09 + random() * 0.03) * SAMPLE_RATE);
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const p = pink();
+    let v = grip.process(p) * env(t, 0.001, 0.016) * 3.2 + cloth.process(p) * env(t, 0.004, 0.05) * 0.9;
+    if (i >= kneeAt) {
+      const u = (i - kneeAt) / SAMPLE_RATE;
+      v += (knee.process(p) * 2.8 + Math.sin(2 * Math.PI * 68 * u) * 0.55) * env(u, 0.003, 0.11);
+    }
+    out[i] = v;
+  }
+  return reverb(out, 0.15);
+}
+
+/**
+ * Kelam whispering (Chapter 2's paddies at night): three breathy voices, never quite words, overlapping and drifting;
+ * each "syllable" is noise through a pair of vowel-like resonances that shift, under a slow swell, with a cold low air.
+ */
+function kelamWhisper(seed) {
+  const random = rng(seed);
+  const seconds = 3.6;
+  const n = Math.round(seconds * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const vowels = [
+    [300, 2300],
+    [500, 1700],
+    [700, 1200],
+    [400, 900],
+    [350, 2000],
+  ];
+  for (let voice = 0; voice < 3; voice++) {
+    const pink = pinkNoise(rng(seed * 7 + voice));
+    const f1 = new Biquad('bandpass', 500, 5);
+    const f2 = new Biquad('bandpass', 1500, 6);
+    const air = new Biquad('highpass', 3000, 0.7);
+    const start = Math.round((0.1 + random() * 0.6) * SAMPLE_RATE);
+    let syllableEnd = start;
+    let gate = 0;
+    let target = 0;
+    const offset = 0.85 + voice * 0.12;
+    for (let i = start; i < n; i++) {
+      if (i >= syllableEnd) {
+        // The next syllable: a new vowel shape, a breath gap now and then.
+        const [a, b] = vowels[Math.floor(random() * vowels.length)];
+        f1.set('bandpass', a * offset, 5);
+        f2.set('bandpass', b * offset, 6);
+        target = random() < 0.2 ? 0 : 0.6 + random() * 0.4;
+        syllableEnd = i + Math.round((0.09 + random() * 0.12) * SAMPLE_RATE);
+      }
+      gate += (target - gate) * 0.004;
+      const u = i / n;
+      const swell = Math.sin(Math.PI * u) ** 0.8;
+      const p = pink();
+      out[i] += (f1.process(p) * 1.6 + f2.process(p) * 1.2 + air.process(p) * 0.25) * gate * swell * 0.55;
+    }
+  }
+  const low = new Biquad('lowpass', 220, 0.7);
+  const breath = pinkNoise(random);
+  for (let i = 0; i < n; i++) out[i] += low.process(breath()) * 0.5 * Math.sin((Math.PI * i) / n);
+  return reverb(out, 0.5, 0.86);
+}
+
 /** Registry of generators by name: (seed) => Float32Array. */
 export const GENERATORS = Object.freeze({
   nightInsects,
@@ -947,6 +1021,8 @@ export const GENERATORS = Object.freeze({
   birdChirp,
   ropeGrab,
   wauHum,
+  kuncianLock,
+  kelamWhisper,
 });
 
 /** Generators that produce seamless loops (exact length; the pipeline must not trim, fade or filter them). */

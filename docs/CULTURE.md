@@ -51,7 +51,7 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Buah | Applied techniques/combinations | The eight named combos | Silat terms per GDD sources ([UTM](https://people.utm.my/shahabuddin/?p=6782), [Boulder Silat](https://bouldersilat.com/bahasa-indonesia-for-silat/)) |
 | Langkah | Step, footwork | Dodge/evade verb | |
 | Tangkis | Block, parry | Parry verb | |
-| Kuncian | Locks | Freeing move on staggered cursed villagers | Shown as restraint, never injury |
+| Kuncian | Locks | Freeing move on staggered cursed villagers (Chapter 2): Bayu holds the villager's straight arm while they kneel, the ink drains, they stand up free | Shown as restraint, never injury: no twisting past the joint, no pain reaction, no strike while held |
 | Gelanggang | Silat training ground | Arena mode | No "opening of the gelanggang" ceremony |
 | Anak murid, Pesilat, Pendekar, Guru, Mahaguru | Student → master | Season tiers | |
 | Tongkat | Staff, walking stick | Tok Wan's staff, Bayu's weapon | |
@@ -74,6 +74,10 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Pelantar | A raised platform or staging | The festival's launch towers (`pelantar_wau`): bamboo scaffolds with stairs | The towers and launching from them are the game's invention, not a festival tradition |
 | Gelung | Hoop, ring | The race's hoops, hung from flying kites | Hoops on kite lines are the game's own device, not a real kite-festival event; kept as plain rattan and cloth |
 | Air tebu | Sugar-cane juice | Adi's stake in the 2.1 race | Everyday drink at stalls and festivals |
+| Jala | A cast (throw) net | The Cursed hunters' net (2.2): thrown, it slows Bayu | A fishing tool turned to Kelam's purpose by the cursed; never a trap that harms |
+| Lembing | Spear | The Cursed hunters' spear, its point bound into a padded cloth ball (2.2) | Blunted on purpose (no blade, no injury, CLAUDE.md: no gore) |
+| Jaga air | Watching the water (a paddy farmer keeping the irrigation at night) | Why Pak Hamid and Usop are in the paddies at night (2.2) | Everyday farm work |
+| Bisikan | Whisper | Kelam's voice (2.2), subtitled "A whisper": fragments of the village's old story | Never words of prayer, chant or incantation; only the rumour (the tiger stole the rice) |
 | Pak Cik, Atuk | Uncle (an older man), grandfather | Pak Mail calls himself Pak Cik to Bayu; Bayu calls Tok Wan Atuk | Everyday forms of address |
 | Bonang | Row of small bronze kettle gongs of the gamelan | Sawah Emas music (theme and interlocking parts) | Instrument timbre only; original music |
 | Kerbau | Water buffalo | Ch2 herd hazard/shield | |

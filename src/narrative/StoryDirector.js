@@ -300,6 +300,8 @@ export class StoryDirector {
       /** The fireflies go out row by row: `{ "darken": [x, z], "seconds": s, "to"?: front }` (Fireflies.darken). */
       darken: (dir, action) =>
         engine.world?.fireflies?.darken({ x: dir[0], z: dir[1] }, action.seconds ?? 0, action.to),
+      /** Kelam's ink: `{ "ink": 1, "seconds": 5 }` floods the region's ink pools (0 drains them). */
+      ink: (level, action) => engine.world?.inkPools?.setLevel(Number(level) || 0, action.seconds ?? 0),
       /** Every firefly lights again (a Pelita relit). */
       relight: (seconds) => engine.world?.fireflies?.relight(Number(seconds) || 0),
       /** Cut to black (true) or back (false). */

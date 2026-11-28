@@ -1,9 +1,11 @@
 import { Vector3 } from 'three/webgpu';
 import { EV } from '../core/events.js';
+import { inputLabel } from './inputLabel.js';
 
 /**
  * Combat HUD (Phase 3 slice; full HUD in M8): Bayu's health and Semangat at the top left (beside the Kelip corner of
- * the touch layout), the boss's corruption bar at the top for Cursed Adi, and a lock-on marker above the target.
+ * the touch layout), the boss's corruption bar at the top for Cursed Adi, a lock-on marker above the target, and the
+ * kuncian prompt (the context button's key and the word "Kuncian") over a staggered Cursed villager within reach.
  * Bars animate with transforms only; everything fades away out of combat at full health. Decorative for assistive
  * tech (the game state is also told through sound and the scene).
  */
@@ -14,10 +16,12 @@ export class CombatHud {
    * @param {import('../core/EventBus.js').EventBus} options.bus
    * @param {import('../core/I18n.js').I18n} options.i18n
    * @param {import('../ai/EnemyDirector.js').EnemyDirector} options.director
+   * @param {import('../core/Input.js').Input} [options.input] for the prompt's key label
    */
-  constructor({ root, bus, i18n, director }) {
+  constructor({ root, bus, i18n, director, input = null }) {
     this.director = director;
     this.i18n = i18n;
+    this.input = input;
     this.element = document.createElement('div');
     this.element.className = 'hk-hud';
     this.element.setAttribute('aria-hidden', 'true');
@@ -30,7 +34,8 @@ export class CombatHud {
         <p class="hk-hud__boss-name"></p>
         <div class="hk-hud__bar hk-hud__bar--boss"><span></span></div>
       </div>
-      <div class="hk-hud__lock is-hidden"></div>`;
+      <div class="hk-hud__lock is-hidden"></div>
+      <div class="hk-hud__kuncian is-hidden"><span class="hk-hud__kuncian-key"></span><span class="hk-hud__kuncian-name"></span></div>`;
     root.appendChild(this.element);
     this._vitals = this.element.querySelector('.hk-hud__vitals');
     this._health = this.element.querySelector('.hk-hud__bar--health span');
@@ -39,6 +44,11 @@ export class CombatHud {
     this._bossName = this.element.querySelector('.hk-hud__boss-name');
     this._bossBar = this.element.querySelector('.hk-hud__bar--boss span');
     this._lock = this.element.querySelector('.hk-hud__lock');
+    this._kuncian = this.element.querySelector('.hk-hud__kuncian');
+    this._kuncianKey = this.element.querySelector('.hk-hud__kuncian-key');
+    this._kuncianName = this.element.querySelector('.hk-hud__kuncian-name');
+    this._kuncianLabel = '';
+    this._kuncianPoint = new Vector3();
     this._health.style.transform = 'scaleX(1)';
     this._semangat.style.transform = 'scaleX(0)';
     this._healthValue = 1;
@@ -74,8 +84,10 @@ export class CombatHud {
    * @param {import('three').Camera} camera
    * @param {boolean} inCombat
    * @param {boolean} hardLock
+   * @param {import('../ai/Enemy.js').Enemy|null} [lockable] the enemy a kuncian would take now
    */
-  update(dt, camera, inCombat, hardLock) {
+  update(dt, camera, inCombat, hardLock, lockable = null) {
+    this._placeKuncian(camera, lockable);
     const calm = !inCombat && this._healthValue >= 1;
     this._calm = calm ? this._calm + dt : 0;
     this._vitals.classList.toggle('is-hidden', this._calm > 2.5);
@@ -101,6 +113,35 @@ export class CombatHud {
   dispose() {
     for (const off of this._off) off();
     this.element.remove();
+  }
+
+  /** The kuncian prompt follows the staggered villager's head; it names the key of the device in use. */
+  _placeKuncian(camera, enemy) {
+    if (!enemy) {
+      this._kuncian.classList.add('is-hidden');
+      return;
+    }
+    const p = this._kuncianPoint.set(
+      enemy.position.x,
+      enemy.position.y + enemy.height + 0.55,
+      enemy.position.z,
+    );
+    p.project(camera);
+    if (p.z > 1) {
+      this._kuncian.classList.add('is-hidden');
+      return;
+    }
+    const label = this.input ? inputLabel(this.input, this.i18n, 'context') : '';
+    if (label !== this._kuncianLabel) {
+      this._kuncianLabel = label;
+      this._kuncianKey.textContent = label;
+      this._kuncianKey.hidden = !label || this.input?.device === 'touch';
+      this._kuncianName.textContent = this.i18n.t('combat.kuncian');
+    }
+    const x = (p.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+    this._kuncian.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    this._kuncian.classList.remove('is-hidden');
   }
 
   _setHealth(value) {

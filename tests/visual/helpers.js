@@ -261,3 +261,150 @@ export function flyFestivalRace(
     { stepId: step, fromDeck, trial, timeoutMs },
   );
 }
+
+/**
+ * Crosses a line of rope swings eastward like a player: runs and jumps at the first rope, pumps each swing, lets go
+ * on the forward swing (holding jump, so the wau opens if the leap falls short) and catches the next; after the last
+ * it glides on and lands. Resolves with the ropes caught, respawns and where it ended.
+ * @param {import('@playwright/test').Page} page
+ * @param {number[]} order rope indices in the order crossed
+ * @param {number} [timeoutMs=40000]
+ */
+export function crossRopes(page, order, timeoutMs = 40_000) {
+  return page.evaluate(
+    ({ order, timeoutMs }) =>
+      new Promise((resolve) => {
+        const hk = window.__hk;
+        const ropes = hk.ropes().ropes;
+        let respawns = 0;
+        const falls = [];
+        const offRespawn = hk.engine.bus.on('player:respawned', () => respawns++);
+        const offFell = hk.engine.bus.on('player:fell', ({ reason }) => {
+          const q = hk.player();
+          falls.push({ reason, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, state: q.state });
+        });
+        const off = () => {
+          offRespawn();
+          offFell();
+        };
+        const caught = [];
+        const passes = [];
+        let lastX = null;
+        let next = 0;
+        let jumped = false;
+        let swingSince = 0;
+        let holdingJump = false;
+        const t0 = performance.now();
+        const step = () => {
+          const now = performance.now() - t0;
+          const p = hk.player();
+          const s = hk.engine.traversal.swing;
+          // Where the hands were as he passed each rope (why a catch was missed).
+          if (lastX !== null) {
+            for (const [i, r] of ropes.entries()) {
+              if ((lastX - r.anchor[0]) * (p.x - r.anchor[0]) <= 0 && lastX !== p.x) {
+                passes.push({
+                  rope: i,
+                  hands: Math.round((p.y + 1.98) * 100) / 100,
+                  dz: Math.round((p.z - r.anchor[2]) * 100) / 100,
+                  end: Math.round(r.end[1] * 100) / 100,
+                  state: p.state,
+                });
+              }
+            }
+          }
+          lastX = p.x;
+          if (p.state === 'swing') {
+            if (caught.at(-1) !== s.rope) {
+              caught.push(s.rope);
+              next = order.indexOf(s.rope) + 1;
+              swingSince = now;
+              hk.button('jump', false);
+              holdingJump = false;
+            }
+            hk.drive({ x: 1, z: 0, magnitude: 1 });
+            const anchor = ropes[s.rope].anchor;
+            // A big enough swing, on its way forward: let go, and keep holding jump for the wau.
+            if (now - swingSince > 2200 && p.x > anchor[0] + 0.8 && s.vx > 4 && !holdingJump) {
+              hk.button('jump', true);
+              holdingJump = true;
+            }
+          } else if (next < order.length && !caught.length) {
+            // The run-up to the first rope.
+            hk.drive({ x: 1, z: 0, magnitude: 1, sprintHeld: true });
+            if (p.x > ropes[order[0]].anchor[0] - 2.2 && !jumped && p.state === 'ground') {
+              jumped = true;
+              hk.button('jump', true);
+              setTimeout(() => hk.button('jump', false), 220);
+            }
+          } else {
+            hk.drive({ x: 1, z: 0, magnitude: 0.4 });
+          }
+          const done = caught.length >= order.length && p.state === 'ground';
+          if (done || respawns > 0 || now > timeoutMs) {
+            hk.drive(null);
+            hk.button('jump', false);
+            off();
+            resolve({ caught, respawns, falls, passes, x: p.x, y: p.y, state: p.state, seconds: now / 1000 });
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    { order, timeoutMs },
+  );
+}
+
+/**
+ * Fights like a player who has learned the kuncian: walks to the nearest enemy and strikes; whenever a staggered
+ * villager is in reach, presses the context button to lock and free them. Resolves with the kuncian count.
+ */
+export function fightWithKuncian(page, seconds) {
+  return page.evaluate(
+    (seconds) =>
+      new Promise((resolve) => {
+        const hk = window.__hk;
+        let locks = 0;
+        const off = hk.engine.bus.on('combat:kuncian', ({ stage }) => stage === 'freed' && locks++);
+        const t0 = performance.now();
+        let lastPress = 0;
+        const step = () => {
+          const now = performance.now() - t0;
+          const p = hk.player();
+          const combat = hk.engine.combat;
+          const enemies = hk.enemies().filter((e) => e.state !== 'defeated');
+          if (!enemies.length || now > seconds * 1000) {
+            hk.drive(null);
+            off();
+            resolve({ left: enemies.length, locks, seconds: now / 1000, health: combat.health });
+            return;
+          }
+          if (combat.state === 'kuncian') {
+            hk.drive(null);
+          } else if (combat.kuncianTarget && now - lastPress > 150) {
+            hk.drive(null);
+            hk.button('context', true);
+            setTimeout(() => hk.button('context', false), 50);
+            lastPress = now;
+          } else {
+            const e = enemies.reduce((a, b) =>
+              Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b,
+            );
+            const dx = e.x - p.x;
+            const dz = e.z - p.z;
+            const dist = Math.hypot(dx, dz) || 1;
+            hk.drive({ x: dx / dist, z: dz / dist, magnitude: dist > 1.7 ? 1 : 0.1 });
+            if (dist <= 1.8 && now - lastPress > 300) {
+              hk.button('strike', true);
+              setTimeout(() => hk.button('strike', false), 40);
+              lastPress = now;
+            }
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    seconds,
+  );
+}

@@ -16,8 +16,9 @@ from mathutils import Quaternion, Vector
 
 FINGERS = ("index", "middle", "ring", "pinky")
 
-# Each pose: ordered (bone, direction) aims, finger curl in degrees per joint, thumb curl, and an optional "breath"
-# (degrees of spine_02 pitch at the loop's midpoint) so the loop is not frozen.
+# Each pose: ordered (bone, direction) aims, finger curl in degrees per joint, thumb curl, an optional "breath"
+# (degrees of spine_02 pitch at the loop's midpoint) so the loop is not frozen, and an optional "drop" (metres the
+# hips sink, for grounded poses whose bent legs would otherwise lift the feet off the floor).
 POSES: dict[str, dict] = {
     # Hanging from a ledge in front (-Y): arms up and slightly out, hands hooked over the edge, legs hanging with
     # soft knees, head tipped up toward the climb.
@@ -100,6 +101,63 @@ POSES: dict[str, dict] = {
         "thumb": 45,
         "breath": 1.5,
     },
+    # The kuncian (Chapter 2), Bayu's side: a low stance facing the kneeling villager, who offers its right arm
+    # straight toward him; his right hand grips the wrist near his body, his left presses the elbow down further out.
+    # Head down, watching the lock. Pairs with "kneel_locked" (CombatSystem places Bayu 0.95 m off the villager's right).
+    "kuncian_lock": {
+        "drop": 0.1,
+        "aim": [
+            ("spine_01", (0.0, -0.1, 1.0)),
+            ("spine_03", (0.0, -0.32, 0.95)),
+            ("clavicle_l", (0.85, -0.3, 0.1)),
+            ("clavicle_r", (-0.85, -0.3, 0.1)),
+            ("upperarm_l", (-0.44, -0.68, -0.58)),
+            ("upperarm_r", (-0.45, -0.35, -0.82)),
+            ("lowerarm_l", (-0.42, -0.72, -0.55)),
+            ("lowerarm_r", (0.84, -0.49, -0.26)),
+            ("hand_l", (-0.3, -0.5, -0.81)),
+            ("hand_r", (0.8, -0.55, -0.24)),
+            ("neck_01", (0.0, -0.45, 0.89)),
+            ("Head", (0.0, -0.72, 0.69)),
+            ("thigh_l", (0.2, -0.38, -0.9)),
+            ("thigh_r", (-0.18, 0.3, -0.94)),
+            ("calf_l", (0.06, 0.12, -0.99)),
+            ("calf_r", (-0.04, 0.32, -0.95)),
+            ("foot_l", (0.05, -0.55, -0.83)),
+            ("foot_r", (-0.05, -0.4, -0.92)),
+        ],
+        "curl": 72,
+        "thumb": 40,
+        "breath": 1.0,
+    },
+    # The kuncian, the villager's side: down on the right knee, bowed forward, the right arm held out straight to the
+    # right (toward Bayu), the left hand braced on the left knee.
+    "kneel_locked": {
+        "drop": 0.42,
+        "aim": [
+            ("spine_01", (0.06, -0.32, 0.95)),
+            ("spine_03", (0.14, -0.55, 0.82)),
+            ("clavicle_l", (0.85, -0.25, 0.45)),
+            ("clavicle_r", (-0.92, 0.0, 0.38)),
+            ("upperarm_l", (0.32, -0.55, -0.77)),
+            ("upperarm_r", (-0.96, 0.18, 0.2)),
+            ("lowerarm_l", (0.05, -0.6, -0.8)),
+            ("lowerarm_r", (-0.97, 0.16, 0.18)),
+            ("hand_l", (0.0, -0.5, -0.87)),
+            ("hand_r", (-0.95, 0.1, 0.3)),
+            ("neck_01", (0.08, -0.75, 0.66)),
+            ("Head", (0.05, -0.92, 0.38)),
+            ("thigh_l", (0.12, -0.98, -0.12)),
+            ("thigh_r", (-0.06, 0.05, -1.0)),
+            ("calf_l", (0.0, 0.06, -1.0)),
+            ("calf_r", (0.0, 1.0, -0.06)),
+            ("foot_l", (0.0, -0.98, -0.2)),
+            ("foot_r", (0.0, 0.6, 0.8)),
+        ],
+        "curl": 35,
+        "thumb": 20,
+        "breath": 2.0,
+    },
 }
 
 
@@ -140,6 +198,13 @@ def apply_pose(rig: bpy.types.Object, name: str, breath: float = 0.0) -> None:
         pb.location = (0.0, 0.0, 0.0)
         pb.scale = (1.0, 1.0, 1.0)
     bpy.context.view_layer.update()
+    drop = spec.get("drop", 0.0)
+    if drop and "pelvis" in rig.pose.bones:
+        pb = rig.pose.bones["pelvis"]
+        moved = pb.matrix.copy()
+        moved.translation.z -= drop / rig.matrix_world.to_scale().z
+        pb.matrix = moved
+        bpy.context.view_layer.update()
     for bone, direction in spec["aim"]:
         if bone in rig.pose.bones:
             aim(rig, bone, direction)
@@ -161,4 +226,6 @@ def bake_pose_action(rig: bpy.types.Object, name: str, fps: int = 30, seconds: f
         apply_pose(rig, name, breath)
         for pb in rig.pose.bones:
             pb.keyframe_insert("rotation_quaternion", frame=frame, group=pb.name)
+        if POSES[name].get("drop") and "pelvis" in rig.pose.bones:
+            rig.pose.bones["pelvis"].keyframe_insert("location", frame=frame, group="pelvis")
     return action

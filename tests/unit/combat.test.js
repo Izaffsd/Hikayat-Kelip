@@ -112,6 +112,7 @@ async function makeLab({
     },
     radius: cc.radius,
     receiveStrike: (enemy) => combat.receiveStrike(enemy),
+    snare: (seconds, slow) => combat.snare(seconds, slow),
   };
   const lab = {
     physics,
@@ -369,5 +370,211 @@ describe('encounters', () => {
     expect(lab.count(EV.ENEMY_PHASE, { phase: 1 })).toBe(1);
     expect(adi.attackDef.flurry).toBe(3);
     expect(adi.def.phases[1].dash).toBeDefined();
+  });
+});
+
+describe('kuncian (the lock that frees)', () => {
+  /** Parries the striker perfectly and returns it, staggered. */
+  function parried(lab, striker) {
+    const impact = impactTick(lab);
+    lab.tick(impact - lab.time.tick - 5 - 1);
+    lab.press('tangkis');
+    lab.tick(6);
+    expect(striker.state).toBe('stagger');
+  }
+
+  it('after a perfect tangkis the context button takes the arm and frees the villager in one move', async () => {
+    const lab = await makeLab();
+    const striker = face(lab, 'striker');
+    parried(lab, striker);
+    expect(lab.combat.kuncianTarget).toBe(striker);
+    const semangat = lab.combat.semangat;
+    lab.press('context');
+    expect(lab.combat.state).toBe('kuncian');
+    expect(striker.state).toBe('locked');
+    expect(lab.count(EV.KUNCIAN, { stage: 'lock' })).toBe(1);
+    // The villager turns its right side (−cos ψ, sin ψ) toward Bayu, who steps to stand off that side.
+    const k = moves.kuncian;
+    lab.tick(k.approachTicks + 2);
+    const feet = { x: lab.traversal.cc.position.x, z: lab.traversal.cc.position.z };
+    const right = { x: -Math.cos(striker.facing), z: Math.sin(striker.facing) };
+    const to = { x: feet.x - striker.position.x, z: feet.z - striker.position.z };
+    const d = Math.hypot(to.x, to.z);
+    expect(d).toBeCloseTo(k.standOff, 1);
+    expect((to.x * right.x + to.z * right.z) / d).toBeGreaterThan(0.95);
+    expect(lab.combat.semangat).toBe(semangat + k.semangat);
+    lab.until(() => lab.combat.state === 'idle', k.lockTicks + k.releaseTicks + 10);
+    expect(lab.count(EV.KUNCIAN, { stage: 'freed' })).toBe(1);
+    expect(lab.count(EV.ENEMY_DEFEATED, { how: 'kuncian', kind: 'cursed' })).toBe(1);
+    expect(striker.state).toBe('defeated'); // freed at full corruption: one move
+    expect(lab.combat.health).toBe(moves.health.max);
+  });
+
+  it('a villager still fighting cannot be locked', async () => {
+    const lab = await makeLab();
+    face(lab, 'dummy');
+    lab.tick(50);
+    expect(lab.combat.kuncianTarget).toBeNull();
+    lab.press('context');
+    expect(lab.combat.state).toBe('idle');
+    expect(lab.count(EV.KUNCIAN)).toBe(0);
+  });
+
+  it('a perfect langkah leaves the attacker open to a kuncian', async () => {
+    const lab = await makeLab();
+    const striker = face(lab, 'striker');
+    const impact = impactTick(lab);
+    lab.tick(impact - lab.time.tick - 4 - 1);
+    lab.stick(1, 0);
+    lab.press('langkah');
+    lab.stick(0, 0);
+    expect(lab.until(() => striker.state === 'stagger', 12)).toBe(true);
+    expect(lab.count(EV.PLAYER_DODGE, { perfect: true })).toBe(1);
+    expect(lab.count(EV.ENEMY_STAGGERED, { reason: 'langkah' })).toBe(1);
+  });
+
+  it('a boss loses a share of its corruption and fights on', async () => {
+    const lab = await makeLab();
+    lab.director.archetypes.testBoss = { ...STRIKER, kind: 'boss', corruption: 100 };
+    const boss = face(lab, 'testBoss');
+    parried(lab, boss);
+    lab.press('context');
+    lab.until(() => lab.combat.state === 'idle', 120);
+    expect(boss.vitality).toBeCloseTo(100 * (1 - moves.kuncian.bossDamage), 5);
+    expect(lab.count(EV.KUNCIAN, { stage: 'released' })).toBe(1);
+    expect(boss.state).not.toBe('defeated');
+  });
+
+  it('without the ability (Chapter 1) there is no kuncian', async () => {
+    const chapter1 = new Set(['strike', 'heavy', 'langkah', 'tangkis']);
+    const lab = await makeLab({ abilities: { has: (m) => chapter1.has(m) } });
+    const striker = face(lab, 'striker');
+    parried(lab, striker);
+    expect(lab.combat.kuncianTarget).toBeNull();
+    lab.press('context');
+    expect(striker.state).toBe('stagger');
+  });
+});
+
+describe('the Cursed hunter', () => {
+  /** A hunter `distance` m in front (+Z); returns it. */
+  function hunter(lab, distance = 6) {
+    return face(lab, 'hunter', distance);
+  }
+
+  it('keeps his distance and throws from range (never walks in to swing)', async () => {
+    const lab = await makeLab();
+    const h = hunter(lab, 9);
+    expect(lab.until(() => lab.count(EV.PROJECTILE, { stage: 'thrown' }) > 0, 400)).toBe(true);
+    expect(lab.count(EV.ENEMY_TELEGRAPH, { kind: 'throw' })).toBeGreaterThan(0);
+    expect(Math.hypot(h.position.x, h.position.z)).toBeGreaterThan(4);
+    expect(lab.count(EV.ENEMY_TELEGRAPH, { kind: 'strike' })).toBe(0);
+  });
+
+  it('backs away from a close player', async () => {
+    const lab = await makeLab();
+    const h = hunter(lab, 2.5);
+    lab.tick(90); // spawn time, then he retreats
+    expect(Math.hypot(h.position.x, h.position.z)).toBeGreaterThan(3.5);
+  });
+
+  /** Throws a spear (or net) straight at Bayu from `distance` m in front, as a hunter there would. */
+  function throwAt(lab, kind, distance = 6) {
+    lab.director.start({ id: 'test', arena: ARENA, spawns: [{ archetype: 'dummy', x: 8, z: 8 }] });
+    const thrower = {
+      id: 99,
+      ranged: archetypes.hunter.ranged,
+      facing: Math.PI,
+      position: { x: 0, z: distance },
+      arena: ARENA,
+    };
+    const feet = {
+      x: lab.traversal.cc.position.x,
+      y: lab.traversal.cc.feetY,
+      z: lab.traversal.cc.position.z,
+    };
+    lab.director.launch(thrower, kind, feet);
+    return lab.director.projectiles.at(-1);
+  }
+
+  it('a spear reaches a player standing still', async () => {
+    const lab = await makeLab();
+    throwAt(lab, 'spear');
+    expect(lab.until(() => lab.count(EV.PROJECTILE, { stage: 'hit' }) === 1, 60)).toBe(true);
+    expect(lab.combat.health).toBe(moves.health.max - archetypes.hunter.ranged.spear.damage);
+  });
+
+  it('a perfect tangkis deflects a spear: no damage, no stagger of the distant thrower', async () => {
+    const lab = await makeLab();
+    const p = throwAt(lab, 'spear');
+    const near = () => Math.hypot(p.x - lab.traversal.cc.position.x, p.z - lab.traversal.cc.position.z);
+    lab.until(() => near() < (p.def.speed * 5) / 60 + 0.5, 60);
+    lab.press('tangkis');
+    expect(lab.until(() => lab.count(EV.PROJECTILE, { stage: 'deflected' }) === 1, 20)).toBe(true);
+    expect(lab.count(EV.PLAYER_PARRY, { perfect: true })).toBe(1);
+    expect(lab.combat.health).toBe(moves.health.max);
+  });
+
+  it('a langkah through a spear lets it fly on', async () => {
+    const lab = await makeLab();
+    const p = throwAt(lab, 'spear');
+    const near = () => Math.hypot(p.x - lab.traversal.cc.position.x, p.z - lab.traversal.cc.position.z);
+    lab.until(() => near() < (p.def.speed * 4) / 60 + 0.5, 60);
+    lab.stick(1, 0);
+    lab.press('langkah');
+    lab.stick(0, 0);
+    lab.until(
+      () =>
+        lab.count(EV.PROJECTILE, { stage: 'landed' }) === 1 ||
+        lab.count(EV.PROJECTILE, { stage: 'hit' }) === 1,
+      90,
+    );
+    expect(lab.count(EV.PROJECTILE, { stage: 'hit' })).toBe(0);
+    expect(lab.combat.health).toBe(moves.health.max);
+  });
+
+  it('a net that lands on him snares him', async () => {
+    const lab = await makeLab();
+    throwAt(lab, 'net');
+    expect(lab.until(() => lab.count(EV.PLAYER_SNARED, { snared: true }) === 1, 90)).toBe(true);
+    expect(lab.traversal.speedScale).toBe(archetypes.hunter.ranged.net.slow);
+  });
+
+  it('a net slows Bayu, and langkah presses shake it off sooner', async () => {
+    const lab = await makeLab();
+    const speedBefore = lab.traversal.speedScale;
+    lab.combat.snare(1.6, 0.35);
+    expect(lab.combat.snared).toBe(true);
+    expect(lab.traversal.speedScale).toBe(0.35);
+    lab.stick(0, 1);
+    lab.tick(40);
+    expect(lab.traversal.speed).toBeLessThan(tuning.move.runSpeed * 0.4);
+    lab.press('langkah');
+    lab.press('langkah');
+    lab.press('langkah');
+    lab.until(() => !lab.combat.snared, 60);
+    expect(lab.combat.snared).toBe(false);
+    expect(lab.traversal.speedScale).toBe(speedBefore);
+    expect(lab.count(EV.PLAYER_SNARED, { snared: false })).toBe(1);
+  });
+
+  it('light poise: two strikes stagger him, and a kuncian frees him', async () => {
+    const lab = await makeLab();
+    const h = hunter(lab, 1.4);
+    lab.tick(40);
+    // Hold him in place for the test: put him right in front again.
+    h.position.x = 0;
+    h.position.z = 1.4;
+    lab.press('strike');
+    lab.tick(10);
+    lab.press('strike');
+    expect(lab.until(() => h.state === 'stagger', 40)).toBe(true);
+    h.position.x = 0;
+    h.position.z = 1.4;
+    lab.until(() => lab.combat.state === 'idle', 40);
+    lab.press('context');
+    expect(lab.combat.state).toBe('kuncian');
+    lab.until(() => lab.combat.state === 'idle', 120);
+    expect(h.state).toBe('defeated');
   });
 });

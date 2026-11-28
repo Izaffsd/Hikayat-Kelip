@@ -49,6 +49,8 @@ export class Layout {
     this.ropes = { swings: [], spans: [] };
     /** Race courses by id: gates (hoops) in order. */
     this.courses = {};
+    /** Kelam's ink pools: ellipses the story floods (top) from their lowest ground (floor). */
+    this.inkPools = [];
   }
 
   /** Places one kit piece. */
@@ -391,6 +393,14 @@ export class Layout {
     this.courses[id] = { gates: gates.map((g) => ({ p: g.p.map(round), yaw: round(g.yaw), r: g.r })) };
   }
 
+  /**
+   * A pool Kelam's ink can flood: an ellipse whose surface rises from `floor` to `top`.
+   * @param {{ x: number, z: number, rx: number, rz: number, top: number, floor: number }} pool
+   */
+  inkPool(pool) {
+    this.inkPools.push(Object.fromEntries(Object.entries(pool).map(([k, v]) => [k, round(v)])));
+  }
+
   lamp(kind, p) {
     this.lamps.push({ kind, p: p.map(round) });
   }
@@ -410,6 +420,7 @@ export class Layout {
       ...(this.cameraPass.length ? { cameraPass: this.cameraPass } : {}),
       ...(this.ropes.swings.length ? { ropes: this.ropes } : {}),
       ...(Object.keys(this.courses).length ? { courses: this.courses } : {}),
+      ...(this.inkPools.length ? { inkPools: this.inkPools } : {}),
     };
   }
 }

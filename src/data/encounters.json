@@ -30,6 +30,18 @@
     "start": [53, 2.45, -56.5],
     "spawns": [{ "archetype": "adi", "x": 53, "z": -64.5 }]
   },
+  "sawah_hunters": {
+    "region": "sawah",
+    "trigger": null,
+    "arena": { "cx": -15, "cz": -70, "hx": 7.5, "hz": 3.8, "y": 3.7 },
+    "start": [-27, 3.75, -70],
+    "spawns": [
+      { "archetype": "hunter", "x": -9, "z": -72 },
+      { "archetype": "hunter", "x": -8, "z": -67.5 },
+      { "archetype": "wisp", "x": -14, "z": -73 },
+      { "archetype": "wisp", "x": -13, "z": -66.5 }
+    ]
+  },
   "sandbox_mixed": {
     "region": "sandbox",
     "trigger": null,

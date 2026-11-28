@@ -42,6 +42,60 @@
     "staggerSeconds": 1.3,
     "freeSeconds": 2.5
   },
+  "hunter": {
+    "kind": "cursed",
+    "comment": "A Cursed paddy hunter (GDD: throws nets and spears from range; teaches closing distance and langkah). Keeps `orbit` metres off, backs away from a close player at `retreatSpeed`, throws a blunted spear (fast, flat) or a weighted net (slow, high; a hit slows Bayu to `slow` for `snareSeconds`), and shoves only when the player is on top of him. Light poise: two strikes stagger him for the kuncian.",
+    "corruption": 45,
+    "radius": 0.42,
+    "height": 1.72,
+    "speed": 2.4,
+    "retreatSpeed": 2.6,
+    "orbit": 7.0,
+    "poiseMax": 22,
+    "attack": {
+      "windup": 0.6,
+      "active": 0.18,
+      "recover": 0.8,
+      "damage": 10,
+      "reach": 1.7,
+      "lunge": 2.0,
+      "cooldown": [1.6, 2.6]
+    },
+    "ranged": {
+      "minRange": 3.0,
+      "maxRange": 15,
+      "cooldown": [1.8, 3.0],
+      "followThrough": 0.35,
+      "spear": {
+        "weight": 0.6,
+        "windup": 0.65,
+        "release": 1.55,
+        "speed": 17,
+        "gravity": 4,
+        "radius": 0.22,
+        "damage": 14,
+        "life": 2.0,
+        "linger": 1.2
+      },
+      "net": {
+        "weight": 0.4,
+        "windup": 0.85,
+        "release": 1.7,
+        "speed": 9,
+        "gravity": 9,
+        "radius": 0.85,
+        "damage": 4,
+        "life": 2.5,
+        "linger": 0.8,
+        "snareSeconds": 1.6,
+        "slow": 0.35
+      }
+    },
+    "hitStunSeconds": 0.45,
+    "staggerSeconds": 1.5,
+    "openSeconds": 1.0,
+    "freeSeconds": 2.5
+  },
   "adi": {
     "kind": "boss",
     "corruption": 160,

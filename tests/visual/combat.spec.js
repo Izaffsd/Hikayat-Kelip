@@ -116,3 +116,57 @@ test('Cursed Adi waits on the old jetty arena with his corruption bar', async ({
   await page.screenshot({ path: testInfo.outputPath('31-adi-close.png') });
   expect(problems).toEqual([]);
 });
+
+test('kuncian: a staggered cursed villager is locked, kneels, and is freed in one move (both backends)', async ({
+  page,
+  testQuery,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  const problems = [];
+  await boot(page, 'sandbox', testQuery, problems);
+  // Chapter 2's moves (the sandbox has every move).
+  await page.evaluate(() => {
+    window.__hk.teleport([0, 0.05, 30.5]);
+    window.__hk.encounter('sandbox_mixed');
+  });
+  await page.waitForFunction(
+    () => window.__hk.enemies().some((e) => e.archetype === 'brawler' && e.state !== 'spawn'),
+    null,
+    {
+      timeout: 10_000,
+    },
+  );
+  // Stagger the brawler as a perfect tangkis would, right in front of Bayu, and put the wisps out of the way.
+  await page.evaluate(() => {
+    const d = window.__hk.engine.director;
+    for (const e of d.enemies) {
+      if (e.archetype === 'brawler') {
+        e.position.x = 0;
+        e.position.z = 32;
+        e.stagger(3, d);
+      } else e.defeat(d);
+    }
+    window.__hk.engine.traversal.facing = 0;
+  });
+  await page.waitForFunction(() => window.__hk.engine.combat.kuncianTarget !== null, null, { timeout: 5000 });
+  await expect(page.locator('.hk-hud__kuncian')).not.toHaveClass(/is-hidden/);
+  await page.screenshot({ path: testInfo.outputPath('20-kuncian-prompt.png') });
+  await page.evaluate(() => {
+    window.__hk.button('context', true);
+    setTimeout(() => window.__hk.button('context', false), 60);
+  });
+  await page.waitForFunction(() => window.__hk.engine.combat.state === 'kuncian', null, { timeout: 3000 });
+  await page.waitForTimeout(450);
+  expect(await page.evaluate(() => window.__hk.enemies().find((e) => e.archetype === 'brawler').state)).toBe(
+    'locked',
+  );
+  await page.evaluate(() => window.__hk.view([2.4, 1.6, 30.6], [0, 0.9, 31.6]));
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: testInfo.outputPath('21-kuncian-lock.png') });
+  await page.evaluate(() => window.__hk.view(null));
+  await page.waitForFunction(() => window.__hk.engine.combat.state === 'idle', null, { timeout: 5000 });
+  const brawler = await page.evaluate(() => window.__hk.enemies().find((e) => e.archetype === 'brawler'));
+  expect(brawler?.state ?? 'defeated').toBe('defeated');
+  expect(problems).toEqual([]);
+  expect(await page.evaluate(() => window.__hk.errors())).toEqual([]);
+});

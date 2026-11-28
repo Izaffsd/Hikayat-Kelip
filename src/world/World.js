@@ -2,6 +2,7 @@ import { Group, Vector3 } from 'three/webgpu';
 import { data, loadData } from '../core/Data.js';
 import { DayNight } from './DayNight.js';
 import { Fireflies } from './Fireflies.js';
+import { InkPools } from './InkPools.js';
 import { Rice } from './Rice.js';
 import { LevelBuilder } from './LevelBuilder.js';
 import { Rain } from './Rain.js';
@@ -58,6 +59,8 @@ export class World {
     this.courses = {};
     /** @type {Ropes|null} */
     this.ropes = null;
+    /** @type {InkPools|null} Kelam's ink, raised and drained by the story */
+    this.inkPools = null;
     this.deadlyWater = true;
   }
 
@@ -106,6 +109,10 @@ export class World {
     const { root, lights } = this.builder.buildPlacements(pieces, region.placements);
     this.root.add(root);
     this.builder.addBoxes(region.boxes ?? []);
+    if (region.inkPools?.length) {
+      this.inkPools = new InkPools({ defs: region.inkPools });
+      this.root.add(this.inkPools.group);
+    }
     if (region.ropes?.swings?.length) {
       this.ropes = new Ropes({ def: region.ropes, tuning: data('tuning/player').rope.free });
       this.root.add(this.ropes.mesh);
@@ -203,6 +210,7 @@ export class World {
     }
     this.rice?.update(camera.position);
     this.ropes?.update(dt);
+    this.inkPools?.update(dt);
   }
 
   /** Frees GPU resources and colliders; releases the kit GLBs. */
@@ -213,6 +221,7 @@ export class World {
     this.terrain?.dispose();
     this.rice?.dispose();
     this.ropes?.dispose();
+    this.inkPools?.dispose();
     this.fireflies?.dispose();
     this.rain?.dispose();
     this.dayNight?.dispose();

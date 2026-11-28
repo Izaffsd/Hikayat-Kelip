@@ -1,20 +1,5 @@
 import { EV } from '../core/events.js';
-
-/** Readable labels for keyboard codes. */
-const KEY_LABELS = {
-  Space: 'Space',
-  ShiftLeft: 'Shift',
-  ControlLeft: 'Ctrl',
-  Mouse0: 'LMB',
-  Mouse1: 'MMB',
-  Mouse2: 'RMB',
-  ArrowUp: '↑',
-  ArrowDown: '↓',
-  ArrowLeft: '←',
-  ArrowRight: '→',
-  Escape: 'Esc',
-  Tab: 'Tab',
-};
+import { inputLabel } from './inputLabel.js';
 
 /** Seconds the objective stays up after a Kelip call. */
 const OBJECTIVE_SECONDS = 4.5;
@@ -169,11 +154,7 @@ export class StoryUi {
 
   /** The key, button or touch control for an action on the device in use. */
   _label(action) {
-    const device = this.input.device;
-    if (device === 'touch') return this.i18n.t(`touch.${action}`);
-    const code = this.input.bindingsFor(device === 'gamepad' ? 'gamepad' : 'keyboard', action)[0] ?? action;
-    if (device === 'gamepad') return code;
-    return KEY_LABELS[code] ?? code.replace(/^Key/, '').replace(/^Digit/, '');
+    return inputLabel(this.input, this.i18n, action);
   }
 
   _setSkip(progress) {

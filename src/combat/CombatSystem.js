@@ -11,8 +11,10 @@ const DEG = Math.PI / 180;
  * heavy (breaks guards), the counter after a perfect langkah (Buah Bayang opening), langkah (a directional step
  * with invulnerable frames; perfect when started within the window before impact → slow motion and an opening),
  * tangkis (guard; perfect when pressed within the window before impact → the attacker staggers; later → block with
- * chip damage), hit stun, and the Semangat finisher. While an action runs, Traversal is in its `combat` state and
- * this system moves the character (lunges and steps never leave the ground). Health regenerates out of combat.
+ * chip damage), hit stun, the Semangat finisher, and the kuncian (the context button on a staggered Cursed villager
+ * within reach: Bayu steps to the villager's side and locks the arm; the villager is freed at once, a boss loses a
+ * share of its corruption). While an action runs, Traversal is in its `combat` state and this system moves the
+ * character (lunges and steps never leave the ground). Health regenerates out of combat.
  */
 export class CombatSystem {
   /**
@@ -30,7 +32,7 @@ export class CombatSystem {
   constructor({ traversal, character, input, time, bus, data, abilities, director, settings }) {
     Object.assign(this, { traversal, input, time, bus, data, abilities, director, settings });
     this.cc = character;
-    /** @type {'idle'|'attack'|'finisher'|'dodge'|'guard'|'hit'} */
+    /** @type {'idle'|'attack'|'finisher'|'dodge'|'guard'|'hit'|'kuncian'} */
     this.state = 'idle';
     /** Ticks into the current action. */
     this.t = 0;
@@ -54,6 +56,10 @@ export class CombatSystem {
     this._counterUntil = -1;
     this._slowMoLeft = 0;
     this._knock = { x: 0, z: 0 };
+    /** Seconds a net still holds Bayu. */
+    this._snareLeft = 0;
+    /** The kuncian in progress: the enemy held, where Bayu steps from and to. */
+    this._kuncian = { enemy: null, fromX: 0, fromZ: 0, toX: 0, toZ: 0, stepped: 0 };
     this._feet = { x: 0, y: 0, z: 0 };
     this._centre = { x: 0, y: 0, z: 0 };
     /** Camera shake requests (trauma 0..1), read and cleared by the engine. */
@@ -63,6 +69,13 @@ export class CombatSystem {
   /** Whether any threat is near enough to count as a fight. */
   get inCombat() {
     return this.director.threats(this._currentFeet(), this.data.lockOn.combatRange) > 0;
+  }
+
+  /** The enemy a kuncian would take now (a staggered Cursed villager within reach), for the prompt; or null. */
+  get kuncianTarget() {
+    if (!this.abilities.has('kuncian') || this.state === 'kuncian' || this.state === 'hit') return null;
+    if (this.traversal.state !== 'ground' && this.traversal.state !== 'combat') return null;
+    return this.director.lockable(this._currentFeet(), this.data.kuncian.range);
   }
 
   /** Whether the current dodge ticks are invulnerable. */
@@ -84,6 +97,10 @@ export class CombatSystem {
   fixedUpdate(dt, intent) {
     this._updateLock(intent);
     this._regen(dt);
+    if (this._snareLeft > 0) {
+      this._snareLeft -= dt;
+      if (this._snareLeft <= 0) this._freeOfNet();
+    }
     if (this._invulnerable > 0) this._invulnerable--;
     if (this._dodgeCooldown > 0) this._dodgeCooldown--;
     switch (this.state) {
@@ -105,6 +122,9 @@ export class CombatSystem {
       case 'hit':
         this._hitTick(dt);
         break;
+      case 'kuncian':
+        this._kuncianTick();
+        break;
       default:
         break;
     }
@@ -115,9 +135,14 @@ export class CombatSystem {
    * @param {number} realDt
    */
   frameUpdate(realDt) {
-    if (this._slowMoLeft <= 0) return;
-    this._slowMoLeft -= realDt;
-    if (this._slowMoLeft <= 0) this.time.setScale('langkah', 1);
+    if (this._slowMoLeft > 0) {
+      this._slowMoLeft -= realDt;
+      if (this._slowMoLeft <= 0) this.time.setScale('langkah', 1);
+    }
+    if (this._kuncianSlowMo > 0) {
+      this._kuncianSlowMo -= realDt;
+      if (this._kuncianSlowMo <= 0) this.time.setScale('kuncian', 1);
+    }
   }
 
   /**
@@ -160,6 +185,28 @@ export class CombatSystem {
     return 'hit';
   }
 
+  /** Whether a net holds Bayu. */
+  get snared() {
+    return this._snareLeft > 0;
+  }
+
+  /**
+   * A thrown net catches Bayu: he moves at `slow` of his speed for `seconds` (langkah presses shake it off sooner).
+   * @param {number} seconds
+   * @param {number} slow
+   */
+  snare(seconds, slow) {
+    this._snareLeft = Math.max(this._snareLeft, seconds);
+    this.traversal.speedScale = slow;
+    this.bus.emit(EV.PLAYER_SNARED, { snared: true, seconds });
+  }
+
+  _freeOfNet() {
+    this._snareLeft = 0;
+    this.traversal.speedScale = 1;
+    this.bus.emit(EV.PLAYER_SNARED, { snared: false, seconds: 0 });
+  }
+
   /** Full health and empty actions (encounter restart, respawn). */
   reset() {
     this.health = this.data.health.max;
@@ -170,6 +217,9 @@ export class CombatSystem {
     this._invulnerable = 0;
     this._slowMoLeft = 0;
     this.time.setScale('langkah', 1);
+    this.time.setScale('kuncian', 1);
+    this._kuncian.enemy = null;
+    if (this._snareLeft > 0) this._freeOfNet();
     this.bus.emit(EV.PLAYER_HEALTH, { health: this.health, max: this.data.health.max });
     this.bus.emit(EV.LOCK_CHANGED, { id: null });
   }
@@ -181,6 +231,7 @@ export class CombatSystem {
     const input = this.input;
     const buffer = this.traversal._bufferTicks;
     const has = (move) => this.abilities.has(move);
+    if (this._tryKuncian()) return;
     if (
       has('finisher') &&
       this.semangat >= this.data.semangat.finisherCost &&
@@ -189,6 +240,14 @@ export class CombatSystem {
     ) {
       input.consume('kelip');
       this._startFinisher();
+      return;
+    }
+    // In a net, langkah shakes at it instead of stepping.
+    if (this._snareLeft > 0 && input.pressedWithin('langkah', buffer)) {
+      input.consume('langkah');
+      this._snareLeft -= this.data.snare.shakeOff;
+      this.bus.emit(EV.PLAYER_SNARED, { snared: true, seconds: Math.max(0, this._snareLeft), shake: true });
+      if (this._snareLeft <= 0) this._freeOfNet();
       return;
     }
     // Langkah while sprinting out of a fight is the slide (Traversal); otherwise it is a step.
@@ -317,6 +376,8 @@ export class CombatSystem {
   _attackTick(dt, intent) {
     const m = this.move;
     this.t++;
+    // A stagger mid-combo: the kuncian cuts in once the swing has landed.
+    if (this.t > m.startup + m.active && this._tryKuncian()) return;
     if (this.t > 2) {
       if (m.next && this.input.pressed('strike')) {
         this.input.consume('strike');
@@ -371,6 +432,8 @@ export class CombatSystem {
   _guardTick() {
     const g = this.data.tangkis;
     this.t++;
+    // Straight from a perfect tangkis into the lock.
+    if (this._tryKuncian()) return;
     if (this.target) this._face(null, Math.PI);
     if (this._recovering > 0) {
       if (--this._recovering === 0) this._end();
@@ -387,6 +450,81 @@ export class CombatSystem {
     k.x *= decay;
     k.z *= decay;
     if (this.t >= this.data.health.hitStunTicks) this._end();
+  }
+
+  /**
+   * The context button with a lockable enemy in reach starts the kuncian.
+   * @returns {boolean}
+   */
+  _tryKuncian() {
+    if (!this.abilities.has('kuncian')) return false;
+    if (!this.input.pressedWithin('context', this.traversal._bufferTicks)) return false;
+    const enemy = this.director.lockable(this._currentFeet(), this.data.kuncian.range);
+    if (!enemy) return false;
+    this.input.consume('context');
+    this._startKuncian(enemy);
+    return true;
+  }
+
+  /**
+   * Takes the arm: the villager turns its right side to Bayu and kneels; Bayu steps to stand off that side, facing it.
+   * @param {import('../ai/Enemy.js').Enemy} enemy
+   */
+  _startKuncian(enemy) {
+    const k = this.data.kuncian;
+    const feet = this._currentFeet();
+    const p = enemy.position;
+    let dx = feet.x - p.x;
+    let dz = feet.z - p.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-3) {
+      dx = Math.sin(this.traversal.facing + Math.PI);
+      dz = Math.cos(this.traversal.facing + Math.PI);
+    } else {
+      dx /= len;
+      dz /= len;
+    }
+    const lock = this._kuncian;
+    lock.enemy = enemy;
+    lock.fromX = feet.x;
+    lock.fromZ = feet.z;
+    lock.toX = p.x + dx * k.standOff;
+    lock.toZ = p.z + dz * k.standOff;
+    lock.stepped = 0;
+    this._begin('kuncian');
+    this._invulnerable = k.approachTicks + k.lockTicks + k.releaseTicks + 1;
+    this.traversal.facing = Math.atan2(-dx, -dz);
+    // A character's right is (−cos ψ, sin ψ): the villager's right side faces Bayu.
+    this.director.lock(enemy, Math.atan2(dz, -dx));
+    const seconds = (k.approachTicks + k.lockTicks + k.releaseTicks) / 60;
+    this.bus.emit(EV.COMBAT_ACTION, { action: 'kuncian', move: 'kuncian', clip: k.clip, seconds });
+  }
+
+  _kuncianTick() {
+    const k = this.data.kuncian;
+    const lock = this._kuncian;
+    this.t++;
+    if (this.t <= k.approachTicks) {
+      const u = this.t / k.approachTicks;
+      const eased = 1 - (1 - u) ** 2;
+      const x = lock.fromX + (lock.toX - lock.fromX) * eased;
+      const z = lock.fromZ + (lock.toZ - lock.fromZ) * eased;
+      const feet = this._currentFeet();
+      this._moveSafely(x - feet.x, z - feet.z);
+    }
+    if (this.t === k.approachTicks) {
+      // The lock lands: a beat of stillness and slow time.
+      this.time.hitStop(k.hitStop);
+      this.trauma = Math.max(this.trauma, k.shake);
+      this.time.setScale('kuncian', k.slowMoScale);
+      this._kuncianSlowMo = k.slowMoSeconds;
+      this._addSemangat(k.semangat);
+    }
+    if (this.t === k.approachTicks + k.lockTicks && lock.enemy) {
+      this.director.releaseLock(lock.enemy, k.bossDamage);
+      lock.enemy = null;
+    }
+    if (this.t >= k.approachTicks + k.lockTicks + k.releaseTicks) this._end();
   }
 
   /**

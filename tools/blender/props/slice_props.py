@@ -59,13 +59,23 @@ def build_materials() -> None:
     )
     skin.use_backface_culling = False
     MATERIALS["wau_skin"] = skin
+    MATERIALS["cloth_tan"] = hk.textured_material(
+        "props_cloth_tan", hk.image_from_array("props_cloth_tan", textures.weave(seed=84, strips=8, base="#b9a27a"))
+    )
+    net = hk.textured_material(
+        "props_net", hk.image_from_array("props_net", textures.net(seed=85, cells=10, base="#8a7a58"), alpha=True),
+        alpha_clip=True,
+    )
+    net.use_backface_culling = False
+    MATERIALS["net"] = net
     MATERIALS["flame"] = hk.emissive_material("props_flame", (1.0, 0.62, 0.25), 6.0)
     # The Pelita Air's panels: teal "water" glass; the runtime raises emission when it is relit.
     MATERIALS["glass_air"] = hk.emissive_material("props_pelita_air_glass", (0.35, 0.85, 0.82), 2.5)
     kit.UV_SCALE.update({"dark_wood": 1.0, "bamboo": 1.0, "leather": 0.5, "cloth_red": 0.5, "page_edge": 0.3})
     kit.GRAIN.update({"dark_wood": "u", "bamboo": "u"})
     kit.GRAIN_BOXES.update({"dark_wood"})
-    kit.NO_AO.update({"wau_skin", "page", "page_torn", "glass_air"})
+    kit.NO_AO.update({"wau_skin", "page", "page_torn", "glass_air", "net"})
+    kit.UV_SCALE.update({"cloth_tan": 0.4, "net": 0.35})
 
 
 def lathe(piece, material, profile, segments=12, z_offset=0.0):
@@ -237,7 +247,47 @@ def lore_scroll(coll):
     return p.finish(coll, jitter=0.0005, seed=71, hk_prop="lore_scroll", hk_collectible="lore")
 
 
-BUILDERS = [tongkat, wau_bulan, hikayat_closed, hikayat_open, page_torn, pelita_air, peti, lore_scroll]
+def lembing(coll):
+    """A hunter's blunted bamboo spear (Chapter 2's Cursed hunters): 1.7 m of bamboo with nodes, the point bound into
+    a padded cloth ball (CULTURE: never a blade, no injury). Held like the tongkat: origin at the grip, the padded end
+    up the +Z axis (the game's +Y), so in flight it is turned along its velocity."""
+    p = Piece("lembing")
+    p.cyl("bamboo", (0, 0, -0.62), (0, 0, 0.98), 0.022, segments=7, radius_end=0.019)
+    for k in range(4):
+        z = -0.4 + k * 0.38
+        p.cyl("beam", (0, 0, z - 0.012), (0, 0, z + 0.012), 0.025, segments=7)  # nodes of the culm
+    lathe(p, "cloth_tan", [(0.0, 0.96), (0.03, 0.97), (0.048, 1.0), (0.052, 1.04), (0.045, 1.08), (0.028, 1.11),
+                           (0.0, 1.12)], segments=10)
+    p.cyl("cloth_tan", (0, 0, 0.9), (0, 0, 0.97), 0.026, segments=7)  # binding below the pad
+    return p.finish(coll, jitter=0.001, seed=81, hk_prop="lembing", hk_attach="hand", hk_grip="0,0,0")
+
+
+def jala(coll):
+    """A thrown fishing net (jala), open as it flies: a shallow cone 1.8 m across with a weighted rim and a short
+    hand line from its crown. Origin at the crown, the net hanging down and out (the game's −Y)."""
+    p = Piece("jala")
+    rings = []
+    segments = 16
+    for r, z in ((0.0, 0.0), (0.3, -0.06), (0.6, -0.15), (0.9, -0.28)):
+        rings.append([p.bm.verts.new((math.cos(a) * r, math.sin(a) * r, z))
+                      for a in (k / segments * math.tau for k in range(segments))])
+    mi = p.mi("net")
+    for lower, upper in zip(rings[1:], rings[:-1]):
+        for k in range(segments):
+            face = p.bm.faces.new((upper[k], upper[(k + 1) % segments], lower[(k + 1) % segments], lower[k]))
+            face.material_index = mi
+    rim = [(math.cos(a) * 0.9, math.sin(a) * 0.9, -0.28) for a in (k / 24 * math.tau for k in range(25))]
+    hk.add_tube(p.bm, [Vector(v) for v in rim], [0.012] * len(rim), segments=4, material=p.mi("cloth_tan"),
+                cap_start=False)
+    for k in range(10):  # lead weights on the rim
+        a = k / 10 * math.tau
+        x, y = math.cos(a) * 0.9, math.sin(a) * 0.9
+        p.cyl("beam", (x, y, -0.31), (x, y, -0.25), 0.022, segments=6)
+    p.cyl("cloth_tan", (0, 0, 0.0), (0, 0, 0.35), 0.01, segments=4)  # the hand line
+    return p.finish(coll, hk_prop="jala")
+
+
+BUILDERS = [tongkat, wau_bulan, hikayat_closed, hikayat_open, page_torn, pelita_air, peti, lore_scroll, lembing, jala]
 
 
 def main() -> None:

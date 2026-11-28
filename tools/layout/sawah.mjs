@@ -47,8 +47,17 @@ const WEST_PADDIES = {
 const FLOOD_PADDY = { x: 112, z: 52, rx: 30, rz: 22, base: 0.5, h: 0.5, step: STEP, bank: 1.2, top: 0.9 };
 
 /** The rope poles: tiang_buluh scaled up (a thick buluh betong, ~8 m), its hk_anchor, the line's sag, the gap left
- * under a hanging rope's end. */
-const POLE = { scale: 1.35, anchor: 5.95, sag: 0.3, clearance: 2.9 };
+ * under a hanging rope's end, and the swing's hold (data/tuning/player.json rope: hands 1.98 m above the feet, the
+ * lowest grip 0.2 m above the rope's end). */
+const POLE = { scale: 1.35, anchor: 5.95, sag: 0.3, clearance: 2.9, hands: 1.98, endMargin: 0.2 };
+
+/**
+ * 2.2 Bendang Berbisik: Kelam's ink rises out of the paddy water on the west paddies' outer two terrace rings (0.7 and
+ * 1.7 m), INK.depth over each, as the water would lie; the bunds and banks stay dry and the upper rings (2.7, 3.7)
+ * are an island. Ring 1's pool ends at its outer bank (INK.ring1 of the field's radii). Ropes cross it, their swings
+ * kept INK.clear above the ink.
+ */
+const INK = { depth: 0.12, clear: 0.5, ring1: 0.655 };
 
 /**
  * The kite festival race (2.1, GDD "kite festival race through the harvest"): from the festival's launch tower out
@@ -196,7 +205,7 @@ export function sawah() {
   // --- The west paddies (2.2): pairs of tall bamboo poles across the terrace banks, a line strung between each pair
   //     and a swing rope hanging from its middle (Traversal `swing`). The rope ends ~2.9 m above the ground, so a
   //     running jump reaches it and the feet clear the paddy at the bottom of the arc.
-  const ropeRig = (x, z, yawDeg, gap = 7) => {
+  const ropeRig = (x, z, yawDeg, { gap = 7, above = null } = {}) => {
     const a = (yawDeg * Math.PI) / 180;
     const dx = (Math.sin(a) * gap) / 2;
     const dz = (Math.cos(a) * gap) / 2;
@@ -208,13 +217,42 @@ export function sawah() {
       return [px, groundAt(px, pz) + POLE.anchor * POLE.scale, pz];
     });
     const anchor = [x, Math.min(ends[0][1], ends[1][1]) - POLE.sag, z];
-    L.rope(anchor, anchor[1] - groundAt(x, z) - POLE.clearance, ends);
+    let length = anchor[1] - groundAt(x, z) - POLE.clearance;
+    // Over the ink, the lowest swing keeps the feet clear of it.
+    if (above !== null) length = Math.min(length, anchor[1] - above - POLE.hands + POLE.endMargin);
+    L.rope(anchor, length, ends);
   };
-  ropeRig(-46.5, -70, 0); // across the outer bank, swung east–west
-  ropeRig(-36, -64, 0); // the next bank up
-  ropeRig(-15, -89.5, 90); // the south bank, swung north–south
-  ropeRig(-15, -50.5, 90); // the north bank
-  L.marker('ropes', [-41, groundAt(-41, -70) + 0.2, -70], -90);
+  // Three rigs carry Bayu from the dry west edge to the island, one more off its east side (swung east–west).
+  const ringInk = (ground) => ({ above: ground + INK.depth + INK.clear });
+  // The first hangs 1.5 m inside the ink's edge: a running jump from the dry bank meets it near the top of the jump.
+  ropeRig(-55.5, -70, 0, ringInk(VALLEY)); // over the outer ring (0.7 m)
+  ropeRig(-47, -70, 0, ringInk(VALLEY));
+  ropeRig(-38.5, -70, 0, ringInk(VALLEY + STEP)); // over the second ring (1.7 m), a swing short of the island
+  ropeRig(10.5, -70, 0, ringInk(VALLEY + STEP)); // across the channel between the island and the hill
+  L.marker('ropes', [-60, groundAt(-60, -70) + 0.2, -70], 90);
+  for (const [ring, scale] of [
+    [0, 1],
+    [1, INK.ring1],
+  ]) {
+    const ground = WEST_PADDIES.base + ring * STEP;
+    L.inkPool({
+      x: WEST_PADDIES.x,
+      z: WEST_PADDIES.z,
+      rx: WEST_PADDIES.rx * scale,
+      rz: WEST_PADDIES.rz * scale,
+      top: ground + INK.depth,
+      floor: ground - 0.15,
+    });
+  }
+  // 2.2: the night watch at the dry west edge, the ink's edge, the island, the fight on the field's crown.
+  L.marker('night_watch', [-64, groundAt(-64, -70) + 0.2, -70], 90);
+  L.marker('pakmail_watch', [-65.5, groundAt(-65.5, -67.5) + 0.05, -67.5], 110);
+  L.trigger('s_ink_edge', [-59, groundAt(-59, -70) + 1, -70], { r: 3.5 });
+  // Anywhere on the island counts (a glide off the last rope can carry far across it).
+  L.trigger('s_island', [-15, 4.5, -70], { h: [19, 2.6, 8.5] });
+  L.marker('island', [-32.5, groundAt(-32.5, -70) + 0.2, -70], 90);
+  L.marker('crown_west', [-23, groundAt(-23, -70) + 0.2, -70], 90);
+  L.marker('hunter_ground', [-12, groundAt(-12, -70) + 0.2, -70], -90);
   put('pondok_sawah', -20, -56, 160);
   put('pondok_sawah', 4, -86, 20);
   put('pintu_air', -40, -48, 0);

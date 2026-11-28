@@ -57,7 +57,8 @@
         { "file": "villager_woman.glb", "group": "characters", "textureSize": 512 },
         { "file": "villager_woman_b.glb", "group": "characters", "textureSize": 512 },
         { "file": "villager_child.glb", "group": "characters", "textureSize": 512 },
-        { "file": "pakmail.glb", "group": "characters", "textureSize": 1024 }
+        { "file": "pakmail.glb", "group": "characters", "textureSize": 1024 },
+        { "file": "villager_hunter.glb", "group": "characters", "textureSize": 512 }
       ]
     }
   ]

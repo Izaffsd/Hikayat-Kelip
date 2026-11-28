@@ -1,5 +1,5 @@
 {
-  "comment": "Cursed villagers and Cursed Adi on the universal rig (TECHNICAL §5.4): cursed locomotion, staggers from the core pack, and the freed beat (dazed, a nod of thanks, walking away). Attacks, hits and the dash play on the action layer from enemy events.",
+  "comment": "Cursed villagers and Cursed Adi on the universal rig (TECHNICAL §5.4): cursed locomotion, staggers from the core pack, kneeling in Bayu's kuncian, and the freed beat (dazed, a nod of thanks, walking away). Attacks, hits and the dash play on the action layer from enemy events.",
   "fade": 0.18,
   "actionFade": 0.1,
   "initialState": "ground",
@@ -10,6 +10,7 @@
   "states": {
     "ground": { "fade": 0.16 },
     "stagger": { "clip": "hit_knockback", "fade": 0.08, "timeScale": 0.7 },
+    "locked": { "clip": "kneel_locked", "fade": 0.16 },
     "freed": { "clip": "idle", "fade": 0.7 },
     "thanks": { "clip": "yes", "fade": 0.3, "then": "flee" },
     "flee": { "clip": "walk", "fade": 0.4 }

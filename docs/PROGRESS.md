@@ -8,10 +8,10 @@ Setup done except the items that need Izaf (2026-10-16). The project lives at `D
   private, which needs him (github.com → Settings → General → Danger Zone → Change visibility, or say "login" for a
   fresh `gh auth login --web`). **Vercel is connected:** production is https://hikayat-kelip.vercel.app (every push to
   `main` deploys; GitHub shows the Vercel status per commit).
-- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1, M2 done.
-  M2 done. **Resume with M3 (kuncian, the Cursed hunter; 2.2 Bendang Berbisik):** the lock after a stagger that
-  frees a Cursed villager in one move (GDD), the hunter (nets and blunted spears from range: close in, langkah), Kelam
-  ink flooding the lower paddies at night, crossed by the rope swings. Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
+- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1, M2, M3 done.
+  M3 done. **Resume with M4 (buah combos; 2.3 Bayang Belang):** the eight named buah as data, two learned per
+  chapter from Tok Wan's pages (Chapter 2's first buah), and 2.3: chase Tok Belang, who seems to attack the
+  scarecrows on the hill's east flank (he is chasing Kelam wisps), the official legend on page 2 comes in M5. Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
   langkah/tangkis clips (library clips stand in), the repo's visibility, fewer shader variants if the iPhone's Boot
   line asks for it. Any `BUG:`/`FEEL:` from Izaf comes first.
 - **Visual tests:** run `npm run chrome:test` once, then `npx playwright test`: every test is a tab in that one window
@@ -334,6 +334,26 @@ the Pelita and its page → browser tests on both backends → commit and push (
     penalties, ghost states, free ropes); browser tests: the rope swing (catch, a 4.4 m arc, leap into a glide),
     all of 2.1 with a fair-player bot (every hoop, 31.6 s, beats Adi by 6.5 s, the Wau Bulan achievement), the trial
     (gold, a ghost that glides), and the region views with the towers, hoops and rope rigs on both backends.
+- **M3 done (2026-11-29)** (D-057 … D-061): kuncian, the Cursed hunter, 2.2 Bendang Berbisik.
+  - **Kuncian:** the context button on a staggered Cursed villager in reach (a world prompt with the key; the touch
+    context button turns into a lock): Bayu steps to the villager's side, locks the straight arm while they kneel
+    (new paired poses), hit-stop and slow time, the ink drains and they stand up free; a boss loses 30 % of its
+    corruption. A perfect langkah now also opens the attacker. Lock sound; achievement Kuncian Pertama.
+  - **The Cursed hunter:** keeps his distance, backs away, throws blunted spears and weighted nets (director
+    projectiles judged by the same tangkis/langkah windows; a net slows Bayu until langkah shakes it off), shoves
+    only when cornered; light poise. New `villager_hunter` model, `lembing` and `jala` props; throws on the beat of
+    the tell; a net drapes over Bayu while it holds him.
+  - **Kelam's ink** (`world/InkPools.js`): pools the story floods and drains, lying 12 cm over the paddy rings;
+    touching it is a respawn, never onto ink; the fireflies go out with it.
+  - **2.2:** the night watch at the west paddies, Kelam's whisper (a new synthesised sound), the ink rises, three
+    ropes carry Bayu to the field's crown (the swing now keeps to its plane and catches a rope from above its
+    anchor), the farmhands fight as Cursed hunters with wisps, kuncian frees them, Pak Hamid's account, a roar from
+    the hill. 2.1 hands over to 2.2 through a fade.
+  - **Verified:** 191 unit tests (kuncian: parry → lock → freed, the side Bayu stands, langkah opening, bosses,
+    Chapter 1 without it; hunter: range, retreat, spear hit, deflect, step through, net snare and shake-off,
+    stagger and kuncian); browser tests: the kuncian in the sandbox on both backends (prompt, the kneeling lock,
+    freed), all of 2.2 by a bot (the ink respawn, the three-rope crossing in ~11 s with no falls, both hunters
+    freed by kuncian, the achievement), the rope chain to the next rope, and 2.1 and the trial as before.
 
 ## Setup checklist status
 

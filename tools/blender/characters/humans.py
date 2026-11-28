@@ -147,6 +147,27 @@ CHARACTERS = {
             "terendak": textures.weave(seed=294, strips=24, base="#cfae6a"),
         },
     },
+    "villager_hunter": {
+        # A paddy hunter out at night (Chapter 2's Cursed hunters, under Kelam's ink at runtime): lean, a singlet,
+        # trousers rolled for the water, a short kain at the hips and a dark terendak, a different shape from the
+        # brawler at a glance.
+        "sex": "male", "height": 1.7, "radial": LEAN, "head_scale": 1.0, "teen": False, "skin": SAWO_GELAP,
+        "hair": ["Hair_Buzzed"], "hair_colour": BLACK_HAIR, "budget": 5000, "lod": 2000,
+        "garments": [
+            ("legs", {"name": "seluar", "to": "calf", "cloth": "seluar"}),
+            ("top", {"name": "singlet", "sleeve": None, "collar": False, "bottom": -0.09, "cloth": "singlet"}),
+            ("wrap", {"name": "kain_ikat", "top": -0.03, "bottom": -0.24, "clearance": 0.04, "flare": 0.04,
+                      "cloth": "kain"}),
+            ("terendak", {"name": "terendak", "cloth": "terendak"}),
+        ],
+        "cloth": {
+            "singlet": plain(296, "#6f7350"),
+            "seluar": plain(297, "#2e2c28"),
+            "kain": textures.plaid(seed=298, base="#5a2a24", threads=128, stripes=[
+                (0.0, 0.14, "#34160f"), (0.3, 0.03, "#c9b07a"), (0.6, 0.14, "#34160f")]),
+            "terendak": textures.weave(seed=299, strips=24, base="#a8874e"),
+        },
+    },
     "villager_man": {
         "sex": "male", "height": 1.68, "radial": EVERYDAY, "head_scale": 1.0, "teen": False, "skin": SAWO_GELAP,
         "hair": ["Hair_SimpleParted"], "hair_colour": (0.2, 0.16, 0.13), "budget": 5000, "lod": 2000,

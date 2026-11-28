@@ -108,7 +108,7 @@
       }
     },
     "sawah": {
-      "banks": [],
+      "banks": ["tiger"],
       "ambience": {
         "golden": {
           "amb_rice": -3,

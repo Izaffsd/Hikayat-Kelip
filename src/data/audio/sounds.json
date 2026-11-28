@@ -1,5 +1,5 @@
 {
-  "comment": "Runtime sound map (TECHNICAL §10; src/audio/AudioDirector.js). `voices`: the one-shot voice limit and positional falloff (inverse distance, culled past maxDistance). `foley`: footsteps paced by distance and landings by impact speed (Foley.js). `events`: bus event → sounds. A rule plays `sound` when every `if` field matches the payload (a value, a list of values, or { \"min\": n }); `at` places it in the world ('enemy' = the payload's enemy id, 'tiger', 'kelip'); `gain` dB; `rate` a number or [min, max]; `delay` seconds; `priority` (voice stealing); `duck` lowers the music by that many dB for the sound's length.",
+  "comment": "Runtime sound map (TECHNICAL §10; src/audio/AudioDirector.js). `voices`: the one-shot voice limit and positional falloff (inverse distance, culled past maxDistance). `foley`: footsteps paced by distance and landings by impact speed (Foley.js). `events`: bus event → sounds. A rule plays `sound` when every `if` field matches the payload (a value, a list of values, or { \"min\": n }); `at` places it in the world ('enemy' = the payload's enemy id, 'owner' = the enemy that threw it, 'payload' = the payload's x, y, z, 'tiger', 'kelip'); `gain` dB; `rate` a number or [min, max]; `delay` seconds; `priority` (voice stealing); `duck` lowers the music by that many dB for the sound's length.",
   "voices": { "max": 24, "maxDistance": 45, "refDistance": 3, "rolloff": 1 },
   "foley": {
     "minSpeed": 0.8,
@@ -42,7 +42,11 @@
     "player:ledge": [{ "sound": "climb", "if": { "grabbed": true }, "gain": -5 }],
     "player:slide": [{ "sound": "slide", "if": { "started": true }, "gain": -2 }],
     "player:wallrun": [{ "sound": "jump", "if": { "started": true }, "gain": -8, "rate": 1.1 }],
-    "player:fell": [{ "sound": "splash", "if": { "reason": "water" } }],
+    "player:fell": [
+      { "sound": "splash", "if": { "reason": "water" } },
+      { "sound": "splash", "if": { "reason": "kelam" }, "rate": 0.62, "gain": -3 },
+      { "sound": "kelam_rise", "if": { "reason": "kelam" }, "gain": -8, "rate": 1.4 }
+    ],
     "player:rope": [
       { "sound": "rope_grab", "if": { "held": true }, "gain": -3, "rate": [0.94, 1.06], "priority": 2 },
       { "sound": "whoosh_light", "if": { "held": false }, "gain": -8, "rate": 0.85 }
@@ -71,6 +75,44 @@
       { "sound": "hit_heavy", "at": "enemy", "if": { "damage": { "min": 20 } }, "priority": 2 }
     ],
     "enemy:staggered": [{ "sound": "block_hand", "at": "enemy", "gain": -2 }],
+    "combat:projectile": [
+      {
+        "sound": "whoosh_light",
+        "if": { "stage": "thrown", "kind": "spear" },
+        "at": "owner",
+        "rate": 1.25,
+        "priority": 2
+      },
+      {
+        "sound": "whoosh_heavy",
+        "if": { "stage": "thrown", "kind": "net" },
+        "at": "owner",
+        "rate": 0.8,
+        "gain": -3,
+        "priority": 2
+      },
+      {
+        "sound": "block_staff",
+        "if": { "stage": "landed", "kind": "spear" },
+        "at": "payload",
+        "gain": -8,
+        "rate": 0.8
+      },
+      {
+        "sound": "rope_grab",
+        "if": { "stage": "landed", "kind": "net" },
+        "at": "payload",
+        "gain": -10,
+        "rate": 0.85
+      }
+    ],
+    "player:snared": [
+      { "sound": "rope_grab", "if": { "snared": true }, "gain": -2, "rate": [0.85, 1.0], "priority": 2 }
+    ],
+    "combat:kuncian": [
+      { "sound": "kuncian_lock", "if": { "stage": "lock" }, "priority": 3, "delay": 0.15 },
+      { "sound": "block_hand", "if": { "stage": "lock" }, "gain": -6, "priority": 2, "delay": 0.15 }
+    ],
     "enemy:defeated": [
       { "sound": "wisp_dissolve", "at": "enemy", "if": { "kind": "wisp" }, "priority": 2 },
       { "sound": "freed", "if": { "kind": ["cursed", "boss"] }, "priority": 3, "duck": -6 }

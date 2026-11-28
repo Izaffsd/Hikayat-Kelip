@@ -66,10 +66,13 @@ export class Ropes {
   }
 
   /**
-   * The free rope nearest to a point (Bayu's hands), within `radius`.
+   * The free rope nearest to a point (Bayu's hands), within `radius`. The reach runs a little past the top of the
+   * rope (`tuning.topReach` m above the anchor, the line it hangs from), so a leap that sails high over the rope
+   * still takes it (GDD: assist, don't punish).
    * @param {{ x: number, y: number, z: number }} p
    * @param {number} radius
    * @returns {{ index: number, distance: number, grip: number }|null} `grip`: distance from the anchor along the rope
+   *   (0 when caught at or above the top)
    */
   nearest(p, radius) {
     const hit = this.hit;
@@ -82,7 +85,11 @@ export class Ropes {
       const dy = r.ey - r.ay;
       const dz = r.ez - r.az;
       const len2 = dx * dx + dy * dy + dz * dz || 1;
-      const t = Math.min(1, Math.max(0, ((p.x - r.ax) * dx + (p.y - r.ay) * dy + (p.z - r.az) * dz) / len2));
+      const above = -(this.tuning.topReach ?? 0) / r.length;
+      const t = Math.min(
+        1,
+        Math.max(above, ((p.x - r.ax) * dx + (p.y - r.ay) * dy + (p.z - r.az) * dz) / len2),
+      );
       const cx = r.ax + dx * t - p.x;
       const cy = r.ay + dy * t - p.y;
       const cz = r.az + dz * t - p.z;
@@ -90,7 +97,7 @@ export class Ropes {
       if (d < hit.distance) {
         hit.index = i;
         hit.distance = d;
-        hit.grip = t * r.length;
+        hit.grip = Math.max(0, t) * r.length;
       }
     }
     return hit.index >= 0 ? hit : null;

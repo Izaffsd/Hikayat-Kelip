@@ -64,6 +64,12 @@ export const EV = Object.freeze({
   PLAYER_PARRY: 'player:parry',
   /** { perfect: boolean } — langkah avoided a strike (perfect = slow motion and an opening) */
   PLAYER_DODGE: 'player:dodge',
+  /** { id, stage: 'lock'|'freed'|'released', archetype, kind } — Bayu's kuncian took an enemy, then ended */
+  KUNCIAN: 'combat:kuncian',
+  /** { id, kind: 'spear'|'net', stage: 'thrown'|'landed'|'hit'|'blocked'|'deflected'|'gone', owner? } — a thrown weapon */
+  PROJECTILE: 'combat:projectile',
+  /** { snared: boolean, seconds: number, shake?: boolean } — a net caught Bayu (or let go of him) */
+  PLAYER_SNARED: 'player:snared',
   /** { move: string } — a strike, heavy, counter or finisher started */
   PLAYER_ATTACK: 'player:attack',
   /** { action: 'attack'|'finisher'|'dodge'|'guard'|'hit', move: string, clip: string, seconds: number } (animation) */

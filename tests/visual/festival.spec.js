@@ -24,7 +24,7 @@ async function stand(page, [x, z], yaw) {
   await page.waitForTimeout(400);
 }
 
-test('rope swing: a running jump catches the rope, pumping builds the arc, a leap opens the wau', async ({
+test('rope swing: a running jump catches the rope, pumping builds the arc, a leap glides on to the next rope', async ({
   page,
   testQuery,
 }, testInfo) => {
@@ -33,9 +33,10 @@ test('rope swing: a running jump catches the rope, pumping builds the arc, a lea
   const problems = [];
   watch(page, problems);
   await boot(page, ['scene=sawah', testQuery]);
-  const rope = await page.evaluate(() => window.__hk.ropes().ropes[0]);
-  // East of the first rope, facing west across the terrace bank.
-  await stand(page, [rope.anchor[0] + 8.5, rope.anchor[2]], -Math.PI / 2);
+  const ropes = await page.evaluate(() => window.__hk.ropes().ropes);
+  const [first, second] = ropes;
+  // On the dry ground west of the field, facing east along the 2.2 crossing (no ink in free roam).
+  await stand(page, [first.anchor[0] - 5, first.anchor[2]], Math.PI / 2);
   const run = await page.evaluate(
     (ax) =>
       new Promise((resolve) => {
@@ -47,55 +48,57 @@ test('rope swing: a running jump catches the rope, pumping builds the arc, a lea
         let high = -Infinity;
         let released = false;
         let jumped = false;
-        let shot = false;
+        let next = -1;
+        let left = false;
         const step = () => {
           const now = performance.now() - t0;
           const p = hk.player();
+          const held = hk.ropes().held;
           seen.add(p.state);
-          if (p.state === 'swing') {
+          if (p.state === 'swing' && !released) {
             caught ??= now;
             low = Math.min(low, p.y);
             high = Math.max(high, p.y);
-            if (!shot && now - caught > 1500 && p.speed > 8) {
-              shot = true;
-              window.__hkShot = true;
-            }
           }
           if (caught === null) {
-            hk.drive({ x: -1, z: 0, magnitude: 1, sprintHeld: true });
-            if (p.x < ax + 3.9 && !jumped) {
+            hk.drive({ x: 1, z: 0, magnitude: 1, sprintHeld: true });
+            if (p.x > ax - 2.2 && !jumped) {
               jumped = true;
               hk.button('jump', true);
               setTimeout(() => hk.button('jump', false), 220);
             }
           } else if (!released) {
-            hk.drive({ x: -1, z: 0, magnitude: 1 }); // pump along the swing
-            // Let go at the far end of a big swing, still holding jump: the wau opens on the way down.
-            if (now - caught > 4000 && p.x < ax - 3 && p.vy > -0.5) {
+            hk.drive({ x: 1, z: 0, magnitude: 1 }); // pump along the swing
+            // Let go on the way forward from a big swing, holding jump: the wau opens on the way down.
+            if (now - caught > 4000 && p.x > ax + 1.5 && hk.engine.traversal.swing.vx > 3) {
               hk.button('jump', true);
               released = true;
             }
-          } else hk.drive({ x: -1, z: 0, magnitude: 0.3 });
-          if ((released && p.state === 'ground') || now > 15_000) {
+          } else hk.drive({ x: 1, z: 0, magnitude: 0.5 });
+          if (released && p.state !== 'swing') left = true;
+          if (left && p.state === 'swing') next = held; // caught the next rope out of the glide
+          if ((released && (p.state === 'ground' || next >= 0)) || now > 15_000) {
             hk.drive(null);
             hk.button('jump', false);
-            resolve({ caught, arc: high - low, states: [...seen], x: p.x, released });
+            resolve({ caught, arc: high - low, states: [...seen], x: p.x, released, next });
             return;
           }
           requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
       }),
-    rope.anchor[0],
+    first.anchor[0],
   );
   console.info(`[${testInfo.project.name}] rope: ${JSON.stringify(run)}`);
   expect(run.caught).not.toBeNull();
   expect(run.arc).toBeGreaterThan(2.5); // pumping built a real arc
   expect(run.released).toBe(true);
-  expect(run.states).toContain('glide'); // the swing carried into a glide
-  expect(run.x).toBeLessThan(rope.anchor[0] - 6); // and the leap carried him on across the bank
-  expect(await page.evaluate(() => window.__hk.ropes().held)).toBe(-1);
+  // The leap carries him on to the next rope (2.2's crossing; straight there, or through a glide when he lets go
+  // lower), or at least a glide well on across the bank.
+  expect(run.next === 1 || (run.states.includes('glide') && run.x > first.anchor[0] + 5)).toBe(true);
+  if (run.next === 1) expect(Math.abs(run.x - second.anchor[0])).toBeLessThan(5);
   expect(problems).toEqual([]);
+  expect(await page.evaluate(() => window.__hk.errors())).toEqual([]);
 });
 
 test('2.1: Pak Mail gives Tok Wan’s wau, the lesson through two hoops, and the kite race against Adi', async ({
@@ -155,6 +158,7 @@ test('2.1: Pak Mail gives Tok Wan’s wau, the lesson through two hoops, and the
   await page.waitForFunction(() => window.__hk.story().completed.includes('2.1'), null, { timeout: 30_000 });
   expect((await page.evaluate(() => window.__hk.savedDoc())).progression.achievements.wau_bulan).toBeTruthy();
   expect(problems).toEqual([]);
+  expect(await page.evaluate(() => window.__hk.errors())).toEqual([]);
 });
 
 test('Gelung Sawah trial: the hoops on the clock, a medal, and a ghost that glides the best run', async ({
@@ -196,4 +200,5 @@ test('Gelung Sawah trial: the hoops on the clock, a medal, and a ghost that glid
   await page.screenshot({ path: testInfo.outputPath('64-ghost-glides.png') });
   await page.evaluate(() => window.__hk.engine.trials.exit());
   expect(problems).toEqual([]);
+  expect(await page.evaluate(() => window.__hk.errors())).toEqual([]);
 });

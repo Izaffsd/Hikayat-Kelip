@@ -143,6 +143,55 @@
   border-color: var(--color-primary);
 }
 
+/* Kuncian prompt over a staggered villager in reach: the context key and the move's name. */
+.hk-hud__kuncian {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-round);
+  border: 2px solid var(--color-accent);
+  background: var(--color-scrim);
+  color: var(--color-text);
+  font: 700 var(--text-label) var(--font-ui);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  animation: hk-kuncian-pulse 0.9s var(--ease-out) infinite alternate;
+}
+
+.hk-hud__kuncian.is-hidden {
+  opacity: 0;
+  animation: none;
+}
+
+.hk-hud__kuncian-key {
+  min-width: 1.6em;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-primary);
+  text-align: center;
+}
+
+@keyframes hk-kuncian-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(0 0 0 / 0);
+  }
+  to {
+    box-shadow: 0 0 12px 2px var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-hud__kuncian {
+    animation: none;
+  }
+}
+
 /* Story layer: subtitles, objective, prompts, hold-to-skip, letterbox. Never blocks input. */
 #ui-root > .hk-story {
   position: fixed;

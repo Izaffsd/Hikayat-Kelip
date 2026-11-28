@@ -1,0 +1,83 @@
+{
+  "comment": "2.2, Bendang Berbisik (GDD: cross the paddies at night by rope swing; learn kuncian on Cursed hunters; develop). That night Pak Mail and Bayu go out to the west paddies, where his farmhands were on water watch. Kelam whispers the village's old story (the tiger stole the rice) and its ink floods the outer terraces; the ropes carry Bayu to the field's crown, where the farmhands, Cursed, throw nets and blunted spears. Freed with kuncian, one says the voice sent them to catch the white tiger; a roar answers from the hill (2.3 follows Tok Belang). The ink drains (and the fireflies it put out return) when the whispers stop.",
+  "id": "2.2",
+  "chapter": "2",
+  "region": "sawah",
+  "abilities": "chapter2",
+  "avatar": "bayu",
+  "setup": [
+    { "light": "night" },
+    { "music": "night" },
+    { "flag": "kelip_awake" },
+    { "npc": "pakmail", "do": "place", "at": "marker:pakmail_watch" }
+  ],
+  "start": [{ "teleport": "marker:night_watch" }, { "wait": 0.8 }, { "fade": false }],
+  "steps": [
+    {
+      "id": "whispers",
+      "objective": "objective.2.2.whispers",
+      "guide": "trigger:s_ink_edge",
+      "until": { "trigger": "s_ink_edge" },
+      "on": {
+        "start": [
+          { "npc": "pakmail", "do": "hold", "state": "talk" },
+          { "say": ["k2.pakmail.watch", "k2.bayu.whisper"] },
+          { "sound": "kelam_whisper", "gain": -4 }
+        ],
+        "done": [
+          { "npc": "pakmail", "do": "hold" },
+          { "sting": "sting_kelam" },
+          { "ink": 1, "seconds": 5 },
+          { "darken": [1, 0], "seconds": 5 },
+          { "sound": "kelam_whisper", "gain": -2 },
+          { "say": ["k2.whisper.1", "k2.bayu.ink", "k2.pakmail.ropes"] }
+        ]
+      }
+    },
+    {
+      "id": "ropes",
+      "checkpoint": true,
+      "objective": "objective.2.2.ropes",
+      "guide": "marker:island",
+      "until": { "trigger": "s_island" },
+      "on": {
+        "resume": [{ "ink": 1 }, { "darken": [1, 0], "seconds": 0 }],
+        "start": [{ "prompt": "jump", "text": "prompt.release" }],
+        "done": [{ "prompt": null }]
+      }
+    },
+    {
+      "id": "hunters",
+      "checkpoint": true,
+      "objective": "objective.2.2.hunters",
+      "guide": "marker:hunter_ground",
+      "until": { "encounter": "sawah_hunters" },
+      "on": {
+        "resume": [{ "ink": 1 }, { "darken": [1, 0], "seconds": 0 }],
+        "start": [
+          { "say": "k2.bayu.hunters" },
+          { "encounter": "sawah_hunters" },
+          { "prompt": "context", "text": "prompt.kuncian" }
+        ],
+        "done": [{ "prompt": null }]
+      }
+    },
+    {
+      "id": "roar",
+      "objective": "objective.2.2.hunters",
+      "until": { "all": [{ "seconds": 4 }, { "dialogue": "done" }] },
+      "on": {
+        "start": [
+          { "say": "k2.hamid.freed" },
+          { "waitFor": "dialogue" },
+          { "sound": "tiger_roar", "at": "marker:scarecrows", "gain": 2, "ref": 30 },
+          { "wait": 1.2 },
+          { "say": "k2.bayu.tiger" },
+          { "ink": 0, "seconds": 6 },
+          { "relight": 6 }
+        ]
+      }
+    }
+  ],
+  "end": [{ "autosave": true }]
+}

@@ -3,7 +3,9 @@
   "speakers": {
     "bayu": { "bm": "Bayu", "en": "Bayu" },
     "pakmail": { "bm": "Pak Mail", "en": "Pak Mail" },
-    "adi": { "bm": "Adi", "en": "Adi" }
+    "adi": { "bm": "Adi", "en": "Adi" },
+    "hamid": { "bm": "Pak Hamid", "en": "Pak Hamid" },
+    "bisikan": { "bm": "Bisikan", "en": "A whisper" }
   },
   "lines": {
     "k2.bayu.arrive": {
@@ -85,6 +87,46 @@
       "speaker": "pakmail",
       "bm": "Angin percayakan kau hari ni, Bayu. Wan mesti bangga.",
       "en": "The wind trusted you today, Bayu. Wan would be proud."
+    },
+    "k2.pakmail.watch": {
+      "speaker": "pakmail",
+      "bm": "Hamid dengan Usop sepatutnya jaga air malam ni. Dah lewat, tak balik-balik.",
+      "en": "Hamid and Usop were on water watch tonight. It's late, and they haven't come back."
+    },
+    "k2.bayu.whisper": {
+      "speaker": "bayu",
+      "bm": "Pak Mail... dengar tu? Macam orang berbisik.",
+      "en": "Pak Mail... hear that? Like someone whispering."
+    },
+    "k2.whisper.1": {
+      "speaker": "bisikan",
+      "bm": "...harimau tu... dia yang curi... tangkap dia...",
+      "en": "...the tiger... it was the tiger who stole... catch it..."
+    },
+    "k2.bayu.ink": {
+      "speaker": "bayu",
+      "bm": "Dakwat Kelam! Sawah ni dah tenggelam.",
+      "en": "Kelam's ink! The paddies are drowning in it."
+    },
+    "k2.pakmail.ropes": {
+      "speaker": "pakmail",
+      "bm": "Tali tu! Berayun, Bayu. Jangan sentuh dakwat tu.",
+      "en": "The ropes! Swing across, Bayu. Don't touch that ink."
+    },
+    "k2.bayu.hunters": {
+      "speaker": "bayu",
+      "bm": "Itu... Pak Hamid? Matanya hitam, macam Adi dulu.",
+      "en": "That's... Pak Hamid? His eyes are black, like Adi's were."
+    },
+    "k2.hamid.freed": {
+      "speaker": "hamid",
+      "bm": "Bayu...? Suara tu kata harimau putih nak curi padi kami. Kami bawa jala nak tangkap dia.",
+      "en": "Bayu...? The voice said the white tiger was coming for our rice. We brought nets to catch it."
+    },
+    "k2.bayu.tiger": {
+      "speaker": "bayu",
+      "bm": "Tok Belang... dia pun ada di sini?",
+      "en": "Tok Belang... is he here too?"
     },
     "k2.bayu.finish": {
       "speaker": "bayu",

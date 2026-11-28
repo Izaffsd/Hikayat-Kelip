@@ -185,6 +185,8 @@
         "hoop_pass": { "synth": "hoopChime", "seeds": [1], "gain": -4 },
         "hoop_miss": { "synth": "hoopMiss", "seeds": [1], "gain": -6 },
         "cheer": { "synth": "festivalCheer", "seeds": [1], "gain": -5 },
+        "kuncian_lock": { "synth": "kuncianLock", "seeds": [1, 2], "gain": -3 },
+        "kelam_whisper": { "synth": "kelamWhisper", "seeds": [1, 2], "gain": -4 },
         "rope_grab": {
           "synth": "ropeGrab",
           "seeds": [1, 2, 3],

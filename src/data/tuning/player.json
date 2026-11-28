@@ -136,12 +136,14 @@
     "drag": 0.18,
     "maxAngleDeg": 78,
     "turnDeg": 80,
+    "planeDamp": 4,
+    "planeSpring": 6,
     "catchKeep": 0.9,
     "jumpUp": 5.2,
     "jumpForward": 1.6,
     "regrab": 0.3,
     "sameRope": 0.9,
     "bump": 0.3,
-    "free": { "gravity": 14, "damping": 0.45, "radius": 0.042, "colour": "#7a5c3a" }
+    "free": { "gravity": 14, "damping": 0.45, "radius": 0.042, "colour": "#7a5c3a", "topReach": 0.8 }
   }
 }

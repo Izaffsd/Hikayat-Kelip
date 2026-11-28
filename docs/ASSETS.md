@@ -74,7 +74,10 @@ weights are inherited from the body shells rather than transferred; `cursed_*` a
 with the runtime overlay. **Built 2026-10-18 (Phase 4 M2):** `pakmail` (10 k / 4 k, heavy build, faded work shirt
 with rolled sleeves, trousers rolled to mid-calf, kain tied at the hips, a woven terendak from the new `g_terendak`
 builder, D-055); his jadian form comes with the Chapter 2 boss (M5). Festival-goers reuse the villager models.
-Not built yet: `tokwan` (P1), `pakleman`, `embun` (P1).
+Props (M3, `props_slice`): `lembing`, a blunted bamboo spear with a padded cloth tip, and `jala`, a cast net open in flight with a weighted rim (the hunter's throws; the net also drapes over Bayu while it holds him).
+
+**Built 2026-11-29 (Phase 4 M3):** `villager_hunter` (5 k / 2 k: lean, singlet, rolled trousers, short kain, dark
+terendak; Chapter 2's Cursed hunters under the runtime ink). Not built yet: `tokwan` (P1), `pakleman`, `embun` (P1).
 
 ## 3. Non-human characters
 
@@ -95,7 +98,7 @@ Not built yet: `tokwan` (P1), `pakleman`, `embun` (P1).
 | --- | --- | --- | --- |
 | Locomotion (idle → sprint, turns, starts/stops), jump/fall/land, climb/mantle/ledge, slide, swim, interact, emotes, hit reactions | Quaternius Universal Animation Library 1 & 2 (CC0) | Imported as-is on the universal rig; trimmed and renamed by script; per-character clip subsets | P0 |
 | Parkour extras (vault, wall-run, pole swing) | UAL2 parkour clips; edited where missing | Key-pose edits in Blender scripts | P0 (wall-run), P1 (vault, pole) |
-| Authored traversal poses: ledge hang, wau glide hold (Phase 3), rope hang (Phase 4 M2: both hands on the rope above the head, the left knee drawn up) | No library clip | `tools/blender/anim/poses.py` aims bones from the rest pose; baked into `anim_core` as short breathing loops | P0: built |
+| Authored poses: ledge hang, wau glide hold (Phase 3), rope hang (Phase 4 M2: both hands on the rope above the head, the left knee drawn up), the kuncian pair (M3: `kuncian_lock`, a low stance gripping the held arm; `kneel_locked`, kneeling with the arm straight; a hip drop keeps grounded poses on the floor) | No library clip | `tools/blender/anim/poses.py` aims bones from the rest pose; baked into `anim_core` as short breathing loops | P0: built |
 | Silat set: langkah steps (4 dirs + perfect), tangkis (high/mid/low + perfect deflect), kuncian (paired attacker/victim), standoff stance, bunga flourish (performance only, no ritual), tongkat and keris strings, the 8 buah | UAL2 melee clips as the base | Edited on the same rig: new key poses layered by script, timing tuned to the combat data | P0 (strike, langkah, tangkis, kuncian basics), P1 (buah) |
 | Tok Belang gaits | Code | Procedural (TECHNICAL §5.4) | P0 |
 | Mixamo extras (only if a needed motion is missing) | Mixamo (royalty-free in games; Izaf downloads with his Adobe ID on request) | Retargeted onto the universal rig in Blender; shipped only inside character GLBs, never as raw files | as needed |

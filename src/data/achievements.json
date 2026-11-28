@@ -5,6 +5,10 @@
     "lebih_laju": { "title": "achievement.lebih_laju.title", "body": "achievement.lebih_laju.body" },
     "pelita_air": { "title": "achievement.pelita_air.title", "body": "achievement.pelita_air.body" },
     "emas_pertama": { "title": "achievement.emas_pertama.title", "body": "achievement.emas_pertama.body" },
-    "wau_bulan": { "title": "achievement.wau_bulan.title", "body": "achievement.wau_bulan.body" }
+    "wau_bulan": { "title": "achievement.wau_bulan.title", "body": "achievement.wau_bulan.body" },
+    "kuncian_pertama": {
+      "title": "achievement.kuncian_pertama.title",
+      "body": "achievement.kuncian_pertama.body"
+    }
   }
 }

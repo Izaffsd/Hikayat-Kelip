@@ -1,5 +1,5 @@
 {
-  "comment": "Silat combat data (TECHNICAL §6). Move times are fixed ticks at 60 Hz; *Seconds values are seconds. Hit shapes are a sphere `forward` m ahead of the feet at `height`, radius `radius`. comboFrom/comboUntil: ticks into the move when a buffered strike chains into `next`.",
+  "comment": "Silat combat data (TECHNICAL §6). Move times are fixed ticks at 60 Hz; *Seconds values are seconds. Hit shapes are a sphere `forward` m ahead of the feet at `height`, radius `radius`. comboFrom/comboUntil: ticks into the move when a buffered strike chains into `next`. kuncian: the lock on a staggered Cursed villager within `range` (Bayu steps to `standOff` m from its side over `approachTicks`, holds for `lockTicks`, recovers for `releaseTicks`); a boss loses `bossDamage` of its corruption.",
   "player": {
     "moves": {
       "strike_1": {
@@ -125,6 +125,21 @@
     "hitStop": 0.1,
     "shake": 0.25
   },
+  "kuncian": {
+    "clip": "kuncian_lock",
+    "range": 2.6,
+    "standOff": 0.95,
+    "approachTicks": 10,
+    "lockTicks": 54,
+    "releaseTicks": 18,
+    "bossDamage": 0.3,
+    "semangat": 25,
+    "hitStop": 0.12,
+    "shake": 0.3,
+    "slowMoScale": 0.55,
+    "slowMoSeconds": 0.45
+  },
+  "snare": { "shakeOff": 0.45 },
   "perfectSeconds": { "cerita": 0.25, "normal": 0.15, "pendekar": 0.1 },
   "touchBonusSeconds": 0.05,
   "widerParryBonusSeconds": 0.08,

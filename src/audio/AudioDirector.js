@@ -213,12 +213,11 @@ export class AudioDirector {
   _fire(rules, payload) {
     for (const rule of rules) {
       if (rule.if && !matches(rule.if, payload)) continue;
-      const at =
-        rule.at === 'enemy'
-          ? this.locate.enemy(payload.id)
-          : rule.at === 'kelip'
-            ? this.locate.kelip()
-            : null;
+      let at = null;
+      if (rule.at === 'enemy') at = this.locate.enemy(payload.id);
+      else if (rule.at === 'owner') at = this.locate.enemy(payload.owner);
+      else if (rule.at === 'kelip') at = this.locate.kelip();
+      else if (rule.at === 'payload' && payload.x !== undefined) at = payload;
       const rate = Array.isArray(rule.rate)
         ? rule.rate[0] + (rule.rate[1] - rule.rate[0]) * this.random()
         : (rule.rate ?? 1);
