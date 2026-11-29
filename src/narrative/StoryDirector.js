@@ -287,6 +287,8 @@ export class StoryDirector {
         if (seconds > 0) dayNight.blendTo(name, seconds);
         else dayNight.set(name);
       },
+      /** Rain or not: `{ "weather": "storm" }` / `{ "weather": "clear" }`. */
+      weather: (kind) => engine.world?.setWeather(kind),
       water: (level, seconds) => {
         const world = engine.world;
         if (!world) return;

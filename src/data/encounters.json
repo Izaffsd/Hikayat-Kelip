@@ -57,6 +57,34 @@
       { "archetype": "wisp", "x": 136.6, "z": -38.5 }
     ]
   },
+  "sawah_pakmail": {
+    "region": "sawah",
+    "trigger": null,
+    "arena": { "cx": 112, "cz": 52, "hx": 13, "hz": 9, "y": 0.5 },
+    "start": [101, 0.6, 52],
+    "spawns": [{ "archetype": "pakmail", "x": 118, "z": 52 }],
+    "herd": {
+      "spots": [
+        [106, 46],
+        [110, 57],
+        [115, 48],
+        [119, 56],
+        [123, 50]
+      ],
+      "radius": 0.7,
+      "length": 0.95,
+      "speed": 8.5,
+      "walk": 1.1,
+      "telegraph": 1.7,
+      "interval": [9, 13],
+      "firstDelay": 3.5,
+      "fromPhase": 1,
+      "damage": 16,
+      "knockback": 8,
+      "stagger": 2.6,
+      "margin": 1.5
+    }
+  },
   "sandbox_mixed": {
     "region": "sandbox",
     "trigger": null,

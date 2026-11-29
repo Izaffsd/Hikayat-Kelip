@@ -141,5 +141,5 @@
       }
     }
   ],
-  "end": [{ "autosave": true }]
+  "end": [{ "autosave": true }, { "fade": true }, { "wait": 0.6 }, { "next": "2.4" }]
 }

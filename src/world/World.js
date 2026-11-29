@@ -180,6 +180,23 @@ export class World {
   }
 
   /**
+   * Starts or stops the rain (a mission's storm; a region's own weather is set at load).
+   * @param {'storm'|'clear'} kind
+   */
+  setWeather(kind) {
+    const storm = kind === 'storm';
+    if (storm && !this.rain) {
+      this.rain = new Rain({ count: Math.round(this.preset.fireflies * 0.3) });
+      this.root.add(this.rain.mesh);
+    } else if (!storm && this.rain) {
+      this.rain.mesh.removeFromParent();
+      this.rain.dispose();
+      this.rain = null;
+    }
+    if (this.water) this.water.uniforms.rain.value = storm ? 1 : 0;
+  }
+
+  /**
    * Tags of the kit piece a collider belongs to.
    * @param {any} collider
    * @returns {string[]}

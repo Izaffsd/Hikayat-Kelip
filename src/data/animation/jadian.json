@@ -1,0 +1,18 @@
+{
+  "comment": "Pak Mail as a harimau jadian (Chapter 2 boss) on the universal rig: he prowls crouched (the library crouch clips), leaps with the authored jadian_leap pose and roars with jadian_roar; staggers, the kuncian's kneel and the freed beat as the other Cursed. Claw swipes and the pounce's wind-up play on the action layer from enemy events.",
+  "fade": 0.18,
+  "actionFade": 0.1,
+  "initialState": "ground",
+  "locomotion": [
+    { "clip": "crouch_idle", "at": 0 },
+    { "clip": "crouch_walk", "at": 1.4, "nativeSpeed": 1.3, "minTimeScale": 0.8, "maxTimeScale": 2.6 }
+  ],
+  "states": {
+    "ground": { "fade": 0.16 },
+    "stagger": { "clip": "hit_knockback", "fade": 0.08, "timeScale": 0.7 },
+    "locked": { "clip": "kneel_locked", "fade": 0.16 },
+    "freed": { "clip": "idle", "fade": 0.7 },
+    "thanks": { "clip": "yes", "fade": 0.3, "then": "flee" },
+    "flee": { "clip": "walk", "fade": 0.4 }
+  }
+}

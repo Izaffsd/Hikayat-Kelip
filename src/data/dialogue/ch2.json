@@ -212,6 +212,86 @@
       "speaker": "bayu",
       "bm": "Kelip... apa yang sedang berlaku pada kampung ni?",
       "en": "Kelip... what's happening to this village?"
+    },
+    "k2.bayu.storm1": {
+      "speaker": "bayu",
+      "bm": "Ribut... dan rumah Pak Mail kosong.",
+      "en": "A storm... and Pak Mail's house is empty."
+    },
+    "k2.bayu.storm2": {
+      "speaker": "bayu",
+      "bm": "Kerbau-kerbau dia — semuanya lari ke bendang tepi sungai!",
+      "en": "His buffalo — they've all run to the paddy by the river!"
+    },
+    "k2.pakmail.turn1": {
+      "speaker": "pakmail",
+      "bm": "Rimau tu takkan ambil padi aku lagi... takkan...",
+      "en": "That tiger won't take my rice again... never again..."
+    },
+    "k2.whisper.2": {
+      "speaker": "bisikan",
+      "bm": "...dia yang bawa banjir... kalau kau takut harimau... jadilah harimau...",
+      "en": "...it brought the flood... if you fear the tiger... become the tiger..."
+    },
+    "k2.bayu.turn": {
+      "speaker": "bayu",
+      "bm": "Pak Mail! Jangan dengar suara tu!",
+      "en": "Pak Mail! Don't listen to that voice!"
+    },
+    "k2.bayu.fight": {
+      "speaker": "bayu",
+      "bm": "Pak Mail masih ada dalam tu. Aku kena kunci dia!",
+      "en": "Pak Mail's still in there. I have to lock him!"
+    },
+    "k2.bayu.kerbau": {
+      "speaker": "bayu",
+      "bm": "Kerbau-kerbau tu... dia tak boleh terkam melalui mereka.",
+      "en": "The buffalo... he can't pounce through them."
+    },
+    "k2.bayu.flood": {
+      "speaker": "bayu",
+      "bm": "Air naik! Bendang ni dah jadi sungai!",
+      "en": "The water's rising! The paddy's turning into a river!"
+    },
+    "k2.bayu.herd": {
+      "speaker": "bayu",
+      "bm": "Kerbau-kerbau tu panik — jangan berdiri dalam laluan mereka!",
+      "en": "The buffalo are panicking — don't stand in their way!"
+    },
+    "k2.bayu.shadows": {
+      "speaker": "bayu",
+      "bm": "Bayang Kelam datang bila dia mengaum!",
+      "en": "Kelam's shadows answer his roar!"
+    },
+    "k2.pakmail.freed1": {
+      "speaker": "pakmail",
+      "bm": "Bayu...? Pak Cik... Pak Cik dengar suara tu. Dia kata, kalau Pak Cik takut harimau, Pak Cik kena jadi harimau.",
+      "en": "Bayu...? I... I heard that voice. It said if I feared the tiger, I had to become one."
+    },
+    "k2.bayu.freed": {
+      "speaker": "bayu",
+      "bm": "Dah habis, Pak Mail. Suara tu dah pergi.",
+      "en": "It's over, Pak Mail. The voice is gone."
+    },
+    "k2.pakmail.freed2": {
+      "speaker": "pakmail",
+      "bm": "Kerbau-kerbau Pak Cik... mereka lindungi kau. Pelita atas bukit tu, Bayu — pergi, nyalakan dia.",
+      "en": "My buffalo... they protected you. The Pelita on the hill, Bayu — go, light it."
+    },
+    "k2.bayu.relit": {
+      "speaker": "bayu",
+      "bm": "Pelita Bumi... menyala semula.",
+      "en": "The Pelita Bumi... alight again."
+    },
+    "page.2": {
+      "speaker": "tokwan",
+      "bm": "Empat puluh tahun dahulu, pada malam ribut, harimau putih turun dari gunung. Banjir datang mengikut jejaknya. Orang muda kampung menghalaunya ke Puncak Seri, dan kampung pun selamat.",
+      "en": "Forty years ago, on a night of storm, the white tiger came down from the mountain. The flood came in its tracks. The young men of the village drove it up to Puncak Seri, and the village was saved."
+    },
+    "k2.bayu.page2": {
+      "speaker": "bayu",
+      "bm": "Halaman kedua... cerita yang semua orang tahu. Tapi harimau yang aku nampak malam tadi... dia lindungi bendang ni.",
+      "en": "The second page... the story everyone knows. But the tiger I saw last night... he was protecting these fields."
     }
   }
 }

@@ -186,6 +186,10 @@
   "achievement.kuncian_pertama.body": "Bebaskan orang kampung yang dirasuk dengan kuncian",
   "achievement.buah_pertama.title": "Buah Pertama",
   "achievement.buah_pertama.body": "Gunakan buah yang dipelajari daripada halaman hikayat Tok Wan.",
+  "achievement.pelita_bumi.title": "Pelita Bumi",
+  "achievement.pelita_bumi.body": "Nyalakan semula Pelita di puncak bendang bertingkat.",
+  "achievement.perisai_kerbau.title": "Perisai Bertanduk",
+  "achievement.perisai_kerbau.body": "Biar seekor kerbau menahan terkaman Pak Mail.",
   "race.won": "Kau kalahkan Adi!",
   "race.lost": "Adi sampai dulu",
   "race.newBest": "{time} · rekod baru",
@@ -227,5 +231,9 @@
   "objective.2.3.chase": "Kejar Tok Belang",
   "objective.2.3.page": "Serang dari wau: Buah Angin",
   "objective.2.3.swarm": "Hapuskan bayang-bayang di orang-orang sawah lama",
-  "enemy.hunter": "Pemburu dirasuk Kelam"
+  "objective.2.4.find": "Cari Pak Mail dalam ribut",
+  "objective.2.4.free": "Bebaskan Pak Mail",
+  "objective.2.4.climb": "Daki ke Pelita Bumi",
+  "enemy.hunter": "Pemburu dirasuk Kelam",
+  "enemy.pakmail": "Pak Mail, dicengkam Kelam"
 }

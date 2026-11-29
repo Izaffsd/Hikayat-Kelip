@@ -188,6 +188,10 @@
         "kuncian_lock": { "synth": "kuncianLock", "seeds": [1, 2], "gain": -3 },
         "angin_dive": { "synth": "anginDive", "seeds": [1, 2], "gain": -5 },
         "angin_impact": { "synth": "anginImpact", "seeds": [1, 2], "gain": -2 },
+        "jadian_roar": { "synth": "jadianRoar", "seeds": [1, 2], "gain": -2 },
+        "jadian_snarl": { "synth": "jadianSnarl", "seeds": [1, 2, 3], "gain": -5 },
+        "kerbau_bellow": { "synth": "kerbauBellow", "seeds": [1, 2, 3], "gain": -4 },
+        "stampede": { "synth": "stampede", "seeds": [1], "gain": -3 },
         "kelam_whisper": { "synth": "kelamWhisper", "seeds": [1, 2], "gain": -4 },
         "rope_grab": {
           "synth": "ropeGrab",

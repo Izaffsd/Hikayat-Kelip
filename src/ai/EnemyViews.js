@@ -1,8 +1,17 @@
-import { BufferAttribute, Group, Quaternion, Vector3 } from 'three/webgpu';
+import {
+  BufferAttribute,
+  ConeGeometry,
+  Group,
+  Mesh,
+  MeshStandardNodeMaterial,
+  Quaternion,
+  Vector3,
+} from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { EV } from '../core/events.js';
 import { Avatar } from '../player/Avatar.js';
 import { inkMaterial, wispMaterial } from '../render/inkMaterial.js';
+import { KerbauActor } from './KerbauActor.js';
 
 const UP = new Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
@@ -46,9 +55,29 @@ export class EnemyViews {
    * @param {import('../render/MoteBurst.js').MoteBurst} options.motes
    * @param {() => ({ scene: import('three').Object3D }|null)} [options.props] props/props_slice (spear, net)
    * @param {{ bone: string, position: number[], rotationDeg: number[] }} [options.grip] how a hand holds a pole
+   * @param {Record<string, object>} [options.profiles] other animation profiles by name (an archetype's `profile`)
+   * @param {object} [options.kerbau] data/tuning/kerbau.json (the herd)
    */
-  constructor({ scene, bus, director, models, clips, profile, motes, props = () => null, grip = null }) {
-    Object.assign(this, { scene, bus, director, models, clips, profile, motes, props, grip });
+  constructor({
+    scene,
+    bus,
+    director,
+    models,
+    clips,
+    profile,
+    motes,
+    props = () => null,
+    grip = null,
+    profiles = {},
+    kerbau = null,
+  }) {
+    Object.assign(this, { scene, bus, director, models, clips, profile, motes, props, grip, profiles });
+    this.kerbauTuning = kerbau;
+    /** @type {KerbauActor[]} the encounter's herd, by kerbau id */
+    this.herd = [];
+    /** Ink claws (one geometry and material for every clawed hand). */
+    this._clawGeometry = null;
+    this._clawMaterial = null;
     /** @type {Map<number, import('three').Object3D>} thrown weapons by projectile id */
     this.thrown = new Map();
     /** The net over Bayu while it holds him. */
@@ -71,6 +100,9 @@ export class EnemyViews {
       bus.on(EV.PROJECTILE, (event) => this._projectile(event)),
       bus.on(EV.PLAYER_SNARED, ({ snared }) => this._snared(snared)),
       bus.on(EV.ENEMY_REMOVED, ({ id }) => this._removed(id)),
+      bus.on(EV.HERD, ({ stage }) =>
+        stage === 'spawn' ? this._spawnHerd() : stage === 'gone' && this._clearHerd(),
+      ),
     ];
   }
 
@@ -85,6 +117,11 @@ export class EnemyViews {
   update(dt, alpha, camera, now, player = null) {
     this._updateThrown(dt, alpha, now);
     this._updateSnare(dt, player);
+    const herd = this.director.herd;
+    if (herd) {
+      for (let i = 0; i < this.herd.length; i++)
+        this.herd[i].update(dt, herd.kerbau[i], alpha, herd.arena.y, camera);
+    }
     for (const [id, view] of this.views) {
       const e = view.enemy;
       const x = e.prev.x + (e.position.x - e.prev.x) * alpha;
@@ -114,6 +151,26 @@ export class EnemyViews {
         if (held && e.state !== 'stagger' && e.state !== 'locked' && e.state !== 'defeated') {
           avatar.animator.setState('ground');
         }
+        // A pouncer: the leap pose from take-off to landing; a boss's roar as it enters a phase.
+        const leaping = e.airborne;
+        if (leaping && !view.leaping && this.clips.get('jadian_leap')) {
+          const dash = e._phase().dash;
+          avatar.animator.playAction('jadian_leap', {
+            duration: e.dashTotal / dash.speed,
+            fadeIn: 0.08,
+            fadeOut: 0.12,
+          });
+        }
+        view.leaping = leaping;
+        const roaring = e.state === 'roar';
+        if (roaring && !view.roaring && this.clips.get('jadian_roar')) {
+          avatar.animator.playAction('jadian_roar', {
+            duration: e.def.roarSeconds,
+            fadeIn: 0.15,
+            fadeOut: 0.25,
+          });
+        }
+        view.roaring = roaring;
         // In the lock the ink begins to give way; freeing finishes it.
         if (e.state === 'locked') view.ink.value = Math.max(0.45, view.ink.value - dt * 0.6);
         if (e.state === 'defeated') this._freeing(view, e);
@@ -139,6 +196,7 @@ export class EnemyViews {
 
   /** Removes every view (encounter restart, region change). */
   clear() {
+    this._clearHerd();
     for (const id of [...this.views.keys()]) this._dispose(this.views.get(id));
     this.views.clear();
     for (const object of this.thrown.values()) object.removeFromParent();
@@ -180,14 +238,22 @@ export class EnemyViews {
       this.views.set(id, { kind: 'wisp', enemy, group, root, fade, flash: 0 });
       return;
     }
-    const model = this.models[MODELS[archetype] ?? 'villager_man'];
-    const avatar = new Avatar({ gltf: model, clips: this.clips, profile: this.profile, name: `enemy:${id}` });
+    const def = enemy.def;
+    const model = this.models[def.model ?? MODELS[archetype] ?? 'villager_man'];
+    const profile = this.profiles[def.profile] ?? this.profile;
+    const avatar = new Avatar({ gltf: model, clips: this.clips, profile, name: `enemy:${id}` });
     const ink = uniform(1);
     const tell = uniform(0);
     for (const mesh of [...avatar.mainMeshes, ...avatar.lodMeshes])
-      mesh.material = inkMaterial(mesh.material, ink, tell);
+      mesh.material = inkMaterial(mesh.material, ink, tell, { stripes: !!def.stripes });
     avatar.addTo(this.scene);
-    const view = { kind: 'human', enemy, avatar, ink, tell, freedStage: 0, spear: null };
+    const view = { kind: 'human', enemy, avatar, ink, tell, freedStage: 0, spear: null, claws: null };
+    // Kelam's tiger curse grows ink claws from the fingers.
+    if (def.stripes) {
+      view.claws = [this._claws(), this._claws()];
+      avatar.attach(view.claws[0], 'hand_l');
+      avatar.attach(view.claws[1], 'hand_r');
+    }
     if (enemy.ranged && this.grip) {
       // Hunters carry a spear in the right hand, held like the tongkat.
       const spear = this._prop('lembing');
@@ -203,6 +269,46 @@ export class EnemyViews {
       }
     }
     this.views.set(id, view);
+  }
+
+  /** Four curved ink claws past the fingertips (a hand bone's +Y runs along the fingers). */
+  _claws() {
+    if (!this._clawGeometry) {
+      this._clawGeometry = new ConeGeometry(0.016, 0.13, 5).translate(0, 0.065, 0);
+      this._clawMaterial = new MeshStandardNodeMaterial({
+        color: 0x08060c,
+        roughness: 0.3,
+        emissive: 0x2a1048,
+        emissiveIntensity: 0.6,
+      });
+    }
+    const group = new Group();
+    for (let i = 0; i < 4; i++) {
+      const claw = new Mesh(this._clawGeometry, this._clawMaterial);
+      claw.position.set(-0.03 + i * 0.02, 0.14, 0.015);
+      claw.rotation.x = 0.5;
+      claw.frustumCulled = false;
+      group.add(claw);
+    }
+    return group;
+  }
+
+  /** The encounter's herd appears (one actor per kerbau). */
+  _spawnHerd() {
+    this._clearHerd();
+    const herd = this.director.herd;
+    const model = this.models.kerbau;
+    if (!herd || !model || !this.kerbauTuning) return;
+    herd.kerbau.forEach((k, i) =>
+      this.herd.push(
+        new KerbauActor({ gltf: model, parent: this.scene, tuning: this.kerbauTuning, seed: i + 1 }),
+      ),
+    );
+  }
+
+  _clearHerd() {
+    for (const actor of this.herd) actor.dispose();
+    this.herd.length = 0;
   }
 
   /** A clone of a props_slice piece by its hk_prop name, or null. */
@@ -298,6 +404,8 @@ export class EnemyViews {
     }
     if (kind === 'dash') {
       const dash = enemy._phase().dash;
+      // A pounce coils in the crouch (the leap pose plays from take-off).
+      if (dash.leap) return;
       const total = seconds + dash.distance / dash.speed;
       const clip = this.clips.get('shield_dash_rm');
       if (clip)

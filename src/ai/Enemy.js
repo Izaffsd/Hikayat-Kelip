@@ -5,7 +5,9 @@ import { approachAngle, wrapAngle } from '../player/Traversal.js';
  * decks; wisps hover above it), which keeps them readable and off the water. Every attack has a telegraphed wind-up
  * and needs an attack token from the director, so only a few threats attack at once.
  *
- * States: `spawn` → `approach` → `circle` ⇄ (`windup` → `attack` → `recover`), `dashWindup` → `dash` (Adi, phase 2),
+ * States: `spawn` → `approach` → `circle` ⇄ (`windup` → `attack` → `recover`), `dashWindup` → `dash` (Adi, phase 2;
+ * Pak Mail's pounce: aimed at the player, a leap that only strikes on the way down, stopped dead — and staggered — by
+ * a buffalo standing in its way, in pairs in his last phase), `roar` (a boss entering a phase),
  * `aim` → `throw` (the hunter's spear or net: it keeps its range, backs away from a close player and only shoves
  * when cornered),
  * `hit` (stun), `stagger` (after a perfect tangkis, a perfect langkah or broken poise: open to punishment and, for
@@ -59,6 +61,9 @@ export class Enemy {
     this.attackResolved = true;
     this.flurryLeft = 0;
     this.dashLeft = 0;
+    /** Length of the current dash, and pounces left in a chain after this one. */
+    this.dashTotal = 0;
+    this.chainLeft = 0;
     this.dashDirX = 0;
     this.dashDirZ = 0;
     this.knockX = 0;
@@ -66,6 +71,8 @@ export class Enemy {
     this._staggerTime = 0;
     /** Set when a boss crosses into its next phase (the director announces it, then clears it). */
     this.phaseChanged = false;
+    /** Corruption (or health) the last hit took. */
+    this.lastDamage = 0;
     /** False once a defeated enemy has finished dissolving / walking off. */
     this.alive = true;
   }
@@ -80,15 +87,50 @@ export class Enemy {
     return this.state === 'stagger' && this.kind !== 'wisp' && this.def.kuncian !== false;
   }
 
-  /** Whether it is in a damaging phase this tick (the director resolves it once). */
+  /** Whether it is in a damaging phase this tick (the director resolves it once). A leap strikes on the way down. */
   get striking() {
-    return (this.state === 'attack' || this.state === 'dash') && !this.attackResolved;
+    if (this.attackResolved) return false;
+    if (this.state === 'attack') return true;
+    if (this.state !== 'dash') return false;
+    const dash = this._phase().dash;
+    return !dash.leap || this.dashProgress >= (dash.strikeFrom ?? 0);
+  }
+
+  /** How far through the current dash it is (0..1). */
+  get dashProgress() {
+    return this.dashTotal > 0 ? 1 - this.dashLeft / this.dashTotal : 0;
+  }
+
+  /** Whether it is off the ground (mid-leap). */
+  get airborne() {
+    return this.state === 'dash' && !!this._phase().dash.leap;
+  }
+
+  /**
+   * Roars (a boss entering a phase): a held beat before it fights on.
+   * @param {number} seconds
+   * @param {{ releaseToken(enemy: Enemy): void }} director
+   */
+  roar(seconds, director) {
+    if (this.state === 'defeated' || this.state === 'locked') return;
+    director.releaseToken(this);
+    this.attackResolved = true;
+    this.flurryLeft = 0;
+    this.chainLeft = 0;
+    this.position.y = this.arena.y + this.hover;
+    this._staggerTime = seconds;
+    this._enter('roar');
   }
 
   /** Damage and reach of the current strike. */
   get strike() {
     if (this.state === 'dash') return { damage: this._phase().dash.damage, reach: this.radius + 0.6 };
     return { damage: this.attackDef.damage, reach: this.attackDef.reach };
+  }
+
+  /** Seconds the pounce/dash wind-up lasts. */
+  get dashWindup() {
+    return this._phase().dash.windup;
   }
 
   /** The thrown weapon being aimed (its data), or null. */
@@ -124,7 +166,13 @@ export class Enemy {
 
     switch (this.state) {
       case 'spawn':
-        if (this.stateTime >= 0.6) this._enter('approach');
+        if (this.stateTime >= 0.6) {
+          if (def.introRoar) {
+            // A boss announces itself before it comes for you.
+            this._staggerTime = def.roarSeconds;
+            this._enter('roar');
+          } else this._enter('approach');
+        }
         break;
       case 'approach': {
         this._turn(toPlayer, dt, 8);
@@ -150,9 +198,10 @@ export class Enemy {
         const dash = this._phase().dash;
         const r = this.ranged;
         const inRange = r && dist >= r.minRange && dist <= r.maxRange;
-        // A thrower only swings when the player is right on it.
-        const melee = !r || dist <= this.attackDef.reach + 0.6;
-        if (dash && this.dashCooldown <= 0 && dist > 3.5 && director.requestToken(this)) {
+        // A thrower only swings when the player is right on it; a pouncer only claws when he is close.
+        const melee = r ? dist <= this.attackDef.reach + 0.6 : dist <= (def.meleeRange ?? Infinity);
+        if (dash && this.dashCooldown <= 0 && dist > (dash.minRange ?? 3.5) && director.requestToken(this)) {
+          this.chainLeft = (dash.chain ?? 1) - 1;
           this._enter('dashWindup');
         } else if (inRange && this.rangedCooldown <= 0 && director.requestToken(this)) {
           this.throwKind = this._pickThrow();
@@ -210,29 +259,59 @@ export class Enemy {
           this._enter('circle');
         }
         break;
-      case 'dashWindup':
+      case 'dashWindup': {
+        const dash = this._phase().dash;
         this._turn(toPlayer, dt, 12);
-        if (this.stateTime >= this._phase().dash.windup) {
+        if (this.stateTime >= this.dashWindup) {
           this.dashDirX = Math.sin(this.facing);
           this.dashDirZ = Math.cos(this.facing);
-          this.dashLeft = this._phase().dash.distance;
+          // An aimed pounce lands just past where the player stands now.
+          this.dashLeft = dash.aimed
+            ? Math.min(dash.distance, Math.max(dash.minDistance ?? 0, dist + (dash.overshoot ?? 0)))
+            : dash.distance;
+          this.dashTotal = this.dashLeft;
           this.attackResolved = false;
           this._enter('dash');
         }
         break;
+      }
       case 'dash': {
         const dash = this._phase().dash;
         const step = Math.min(dash.speed * dt, this.dashLeft);
         const moved = this._step(this.dashDirX * step, this.dashDirZ * step);
         this.dashLeft -= step;
+        const base = this.arena.y + this.hover;
+        if (dash.leap) {
+          const u = this.dashProgress;
+          this.position.y = base + dash.leap * 4 * u * (1 - u);
+        }
+        // A buffalo standing in the way stops it dead, and it staggers (GDD: the herd as a shield).
+        if (dash.blockedStagger && director.obstacle?.(this)) {
+          this.position.y = base;
+          this.chainLeft = 0;
+          this.dashCooldown = this._roll(dash.cooldown);
+          this.stagger(dash.blockedStagger, director);
+          break;
+        }
         if (this.dashLeft <= 1e-3 || moved < step * 0.5) {
+          this.position.y = base;
           this.attackResolved = true;
+          if (this.chainLeft > 0) {
+            // The next pounce of a chain: a shorter wind-up, still telegraphed.
+            this.chainLeft--;
+            this._enter('dashWindup');
+            this.stateTime = dash.windup - (dash.chainWindup ?? dash.windup);
+            break;
+          }
           this.dashCooldown = this._roll(dash.cooldown);
           this._enter('recover');
           this.stateTime = -0.2; // a longer opening after the big lunge
         }
         break;
       }
+      case 'roar':
+        if (this.stateTime >= this._staggerTime) this._enter('circle');
+        break;
       case 'hit':
         if (this.stateTime >= def.hitStunSeconds) this._enter('circle');
         break;
@@ -263,7 +342,9 @@ export class Enemy {
    */
   takeHit(hit, director) {
     if (!this.hittable) return null;
-    this.vitality = Math.max(0, this.vitality - hit.damage);
+    // Some bosses give way mostly to the kuncian: strikes wear their corruption down at a share of their damage.
+    this.lastDamage = hit.damage * (this.def.strikeScale ?? 1);
+    this.vitality = Math.max(0, this.vitality - this.lastDamage);
     this.knockX = hit.dirX * hit.knockback * 3;
     this.knockZ = hit.dirZ * hit.knockback * 3;
     if (this.vitality <= 0) {
@@ -273,18 +354,19 @@ export class Enemy {
     this._checkPhase();
     if (this.def.poiseMax > 0) {
       this.poise -= hit.poise;
-      if (this.poise <= 0 || hit.guardBreak) {
+      if (this.poise <= 0 || (hit.guardBreak && !this.def.armor)) {
         this.stagger(this.def.staggerSeconds, director);
         return 'stagger';
       }
     }
-    // Cursed fighters keep their heavy swing through light hits (poise); wisps and idle enemies flinch.
+    // Cursed fighters keep their heavy swing through light hits (poise); wisps and idle enemies flinch. An armoured
+    // boss never flinches: only breaking its poise (or a perfect tangkis or langkah) opens it.
     const committed =
       this.state === 'windup' ||
       this.state === 'attack' ||
       this.state === 'dashWindup' ||
       this.state === 'dash';
-    if (this.def.poiseMax === 0 || !committed) {
+    if (!this.def.armor && (this.def.poiseMax === 0 || !committed)) {
       director.releaseToken(this);
       this.attackResolved = true;
       this._enter('hit');
@@ -301,6 +383,8 @@ export class Enemy {
     director.releaseToken(this);
     this.attackResolved = true;
     this.flurryLeft = 0;
+    this.chainLeft = 0;
+    this.position.y = this.arena.y + this.hover;
     this._staggerTime = seconds;
     this._enter('stagger');
   }
@@ -314,6 +398,8 @@ export class Enemy {
     director.releaseToken(this);
     this.attackResolved = true;
     this.flurryLeft = 0;
+    this.chainLeft = 0;
+    this.position.y = this.arena.y + this.hover;
     this.knockX = this.knockZ = 0;
     this.facing = yaw;
     this._enter('locked');
@@ -332,7 +418,7 @@ export class Enemy {
       this.defeat(director);
       return 'freed';
     }
-    this.vitality = Math.max(0, this.vitality - this.vitalityMax * bossDamage);
+    this.vitality = Math.max(0, this.vitality - this.vitalityMax * (this.def.kuncianDamage ?? bossDamage));
     if (this.vitality <= 0) {
       this.defeat(director);
       return 'freed';
@@ -349,6 +435,7 @@ export class Enemy {
   defeat(director) {
     director.releaseToken(this);
     this.attackResolved = true;
+    this.position.y = this.arena.y + this.hover;
     this._enter('defeated');
   }
 

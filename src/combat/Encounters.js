@@ -45,7 +45,7 @@ export class Encounters {
     const def = this.defs.find((d) => d.id === id);
     if (!def) throw new Error(`Encounters: "${id}" is not in this region`);
     this.active = def;
-    this.director.start({ id: def.id, arena: def.arena, spawns: def.spawns });
+    this.director.start({ id: def.id, arena: def.arena, spawns: def.spawns, herd: def.herd ?? null });
   }
 
   /**
@@ -85,6 +85,6 @@ export class Encounters {
     const [x, y, z] = def.start;
     this.combat.reset();
     this.traversal.respawnAt({ x, y, z });
-    this.director.start({ id: def.id, arena: def.arena, spawns: def.spawns });
+    this.director.start({ id: def.id, arena: def.arena, spawns: def.spawns, herd: def.herd ?? null });
   }
 }

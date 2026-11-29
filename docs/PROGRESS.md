@@ -8,11 +8,10 @@ Setup done except the items that need Izaf (2026-10-16). The project lives at `D
   private, which needs him (github.com → Settings → General → Danger Zone → Change visibility, or say "login" for a
   fresh `gh auth login --web`). **Vercel is connected:** production is https://hikayat-kelip.vercel.app (every push to
   `main` deploys; GitHub shows the Vercel status per commit).
-- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1–M4 done.
-  **Resume with M5 (2.4 Pelita Bumi):** Pak Mail as a harimau jadian boss in three phases in the flooding paddy by
-  the river (`marker:arena`, the flood paddy), the buffalo herd as hazard and shield, then the climb to relight the
-  Pelita Bumi on the crown and page 2 (the official legend). 2.3 ends with Kelam's ink on his hands and no `next`
-  yet. Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
+- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1–M5 done: Chapter 2 is complete (2.1–2.4, page 2).
+  **Resume with M6 (Chapter 3, Hutan Larangan):** the forbidden forest region — kit (buttress roots, Bunian arches),
+  layout, light, grading, music stems and ambience — and Embun; 2.4 ends with page 2 and no `next` yet (the hand-over
+  to Chapter 3 comes with the region). Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
   langkah/tangkis clips (library clips stand in), the repo's visibility, fewer shader variants if the iPhone's Boot
   line asks for it. Any `BUG:`/`FEEL:` from Izaf comes first.
 - **Visual tests:** run `npm run chrome:test` once, then `npx playwright test`: every test is a tab in that one window
@@ -378,6 +377,26 @@ the Pelita and its page → browser tests on both backends → commit and push (
     all of 2.3 by a bot (the climb in ~13 s, the chase in ~16 s with no falls and all four pounces, the reveal with
     the tiger in place, the page card, a dive that hits three wisps, the swarm cleared, Pak Mail, the save with
     Buah Angin and the achievement), Buah Angin in free roam on both backends, and 2.2's hand-over.
+- **M5 done (2026-11-29)** (D-067 … D-069): 2.4 Pelita Bumi — Pak Mail, the herd, page 2. Chapter 2 complete.
+  - **The kerbau:** an original water-buffalo model (`tools/blender/characters/kerbau.py`, 4.2k triangles, crescent
+    horns, slate hide with pale stockings and throat chevrons) on the quadruped rig, animated in code
+    (`ai/KerbauActor.js`: walk, gallop, grazing, the warning paw and head toss, blowing after a run).
+  - **The herd** (`ai/Herd.js`, an encounter's `herd`): grazing kerbau are shields that stop a pounce dead (the boss
+    staggers); from the boss's second phase they stampede across the paddy in rows after a pawing, bellowing warning,
+    trampling Bayu (a langkah out of the row escapes) and staggering the boss.
+  - **Pak Mail, harimau jadian:** ink in broken tiger bands and ink claws on his own model, crouched prowl, an aimed
+    pounce that arcs and strikes on the way down, claws up close, a roar at each phase (and as he appears), three
+    wisps at his last phase and pounces in pairs; armoured, so openings decide the fight. Authored `jadian_leap` and
+    `jadian_roar` poses; synthesised roar, snarl, bellow and stampede.
+  - **2.4:** the storm (rain can start and stop: `weather`), the empty house, Kelam's whisper turns him (cutscene),
+    the fight with the flood at two thirds, the freeing scene as the flood goes down, the climb, the Pelita Bumi
+    relit and page 2: the village's official legend. 2.3 hands over to 2.4 through a fade.
+  - **Verified:** 215 unit tests (the aimed pounce strikes only on the way down; a kerbau in its path stops it and
+    staggers him, lockable; a stampede warns, tramples Bayu in its row, staggers the boss in another; a langkah out
+    of the row escapes; phase 3's roar and three wisps; the herd wakes at phase 2; story data for 2.4); browser:
+    all of 2.4 by a bot (storm and rain, the turning cutscene, both phase changes, a stampede, freed, the flood gone,
+    the climb in ~15 s, the relight, page 2 and the achievement in the save), and the jadian, the herd, a pounce in
+    the air and a stampede on both backends.
 
 ## Setup checklist status
 

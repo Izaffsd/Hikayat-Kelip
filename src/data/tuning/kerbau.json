@@ -1,0 +1,25 @@
+{
+  "comment": "The kerbau's procedural animation on the quadruped rig (shared bone names with Tok Belang; no clips, like the tiger). Angles in radians (positive bends a leg back at the joint and lowers the neck and head), speeds in m/s, strides in metres per gait cycle. `walkOffsets`/`gallopOffsets`: each leg's phase in the cycle. `graze`: head down to the grass with a slow chew; `warn`: before a stampede, head low and tossing, one foreleg scraping the ground; `settle`: blowing hard after the run.",
+  "modelYaw": 0,
+  "scale": 1.0,
+  "lodDistance": 18,
+  "turnRate": 5,
+  "gait": {
+    "walkStride": 1.5,
+    "gallopStride": 3.4,
+    "gallopFrom": 4,
+    "walkOffsets": { "hind_l": 0, "fore_l": 0.25, "hind_r": 0.5, "fore_r": 0.75 },
+    "gallopOffsets": { "hind_l": 0, "hind_r": 0.12, "fore_l": 0.5, "fore_r": 0.62 },
+    "swing": { "fore": 0.36, "hind": 0.4 },
+    "gallopSwing": { "fore": 0.62, "hind": 0.66 },
+    "knee": { "fore": 0.5, "hind": 0.5 },
+    "bob": 0.04,
+    "gallopBob": 0.12,
+    "spineFlex": 0.08
+  },
+  "graze": { "neck": 0.55, "head": 0.35, "chew": 0.05, "chewRate": 1.6 },
+  "warn": { "neck": 0.28, "head": 0.3, "toss": 0.12, "tossRate": 2.2, "scrape": 0.45, "scrapeRate": 2.6 },
+  "run": { "neck": 0.18, "head": 0.12 },
+  "settle": { "breath": 0.03, "breathRate": 2.4 },
+  "tail": { "swish": 0.35, "swishRate": 1.1, "warnRate": 3.2 }
+}

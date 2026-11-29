@@ -17,6 +17,11 @@
       "outputs": [{ "file": "tokbelang.glb", "group": "characters", "textureSize": 1024 }]
     },
     {
+      "id": "kerbau",
+      "script": "tools/blender/characters/kerbau.py",
+      "outputs": [{ "file": "kerbau.glb", "group": "characters", "textureSize": 512 }]
+    },
+    {
       "id": "spirits",
       "script": "tools/blender/characters/spirits.py",
       "outputs": [

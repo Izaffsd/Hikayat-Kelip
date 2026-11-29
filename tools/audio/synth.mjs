@@ -1040,6 +1040,91 @@ function anginImpact(seed) {
   return reverb(out, 0.22);
 }
 
+/** Pak Mail as a harimau jadian roars: a man's throat pushed into a beast's, higher and rawer than the tiger. */
+function jadianRoar(seed) {
+  return bigCatVoice(seed, {
+    seconds: 1.8,
+    f0: [105, 185, 88],
+    noise: 0.62,
+    attack: 0.12,
+    release: 0.55,
+    pulse: 0,
+  });
+}
+
+/** The jadian's snarl as it coils for a pounce. */
+function jadianSnarl(seed) {
+  return bigCatVoice(seed, {
+    seconds: 0.8,
+    f0: [88, 118, 80],
+    noise: 0.85,
+    attack: 0.05,
+    release: 0.3,
+    pulse: 11,
+  });
+}
+
+/**
+ * A kerbau bellows: a low pulsed voice through nasal resonances, pitch climbing then sagging, with a breathy edge.
+ */
+function kerbauBellow(seed) {
+  const random = rng(seed);
+  const seconds = 1.4;
+  const n = Math.round(seconds * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const formants = [
+    [330, 4, 1],
+    [980, 5, 0.6],
+    [2150, 6, 0.22],
+  ].map(([f, q, g]) => ({ filter: new Biquad('bandpass', f * (0.95 + random() * 0.1), q), gain: g }));
+  const f0 = 82 + random() * 14;
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const u = t / seconds;
+    const f =
+      f0 *
+      (1 + 0.35 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 0.15 * u) *
+      (1 + 0.01 * Math.sin(2 * Math.PI * 5 * t));
+    phase += f / SAMPLE_RATE;
+    const source = ((phase % 1) * 2 - 1) * 0.9 + pink() * 0.35;
+    let v = 0;
+    for (const formant of formants) v += formant.filter.process(source) * formant.gain;
+    out[i] = v * Math.min(1, t / 0.15) * Math.min(1, (seconds - t) / 0.45) * 2.4;
+  }
+  return reverb(out, 0.2);
+}
+
+/** The herd stampedes: a swelling rumble of many heavy hooves on wet ground, passing. */
+function stampede(seed) {
+  const random = rng(seed);
+  const seconds = 2.8;
+  const n = Math.round(seconds * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const rumble = new Biquad('lowpass', 120, 0.8);
+  const swell = (t) => Math.sin(Math.PI * Math.min(1, t / seconds)) ** 0.7;
+  // Hoof falls: about 22 a second, each a deep thud with a wet slap.
+  for (let k = 0; k < seconds * 22; k++) {
+    const at = random() * seconds;
+    const start = Math.round(at * SAMPLE_RATE);
+    const f = 48 + random() * 20;
+    const gain = 0.5 + random() * 0.5;
+    const slap = new Biquad('bandpass', 700 + random() * 500, 2);
+    for (let i = start; i < Math.min(n, start + Math.round(0.18 * SAMPLE_RATE)); i++) {
+      const t = (i - start) / SAMPLE_RATE;
+      out[i] +=
+        (Math.sin(2 * Math.PI * f * t) * env(t, 0.004, 0.05) +
+          slap.process(pink()) * env(t, 0.002, 0.025) * 0.8) *
+        gain *
+        swell(at);
+    }
+  }
+  for (let i = 0; i < n; i++) out[i] += rumble.process(pink()) * 1.8 * swell(i / SAMPLE_RATE);
+  return reverb(out, 0.25);
+}
+
 /** Registry of generators by name: (seed) => Float32Array. */
 export const GENERATORS = Object.freeze({
   nightInsects,
@@ -1077,6 +1162,10 @@ export const GENERATORS = Object.freeze({
   kelamWhisper,
   anginDive,
   anginImpact,
+  jadianRoar,
+  jadianSnarl,
+  kerbauBellow,
+  stampede,
 });
 
 /** Generators that produce seamless loops (exact length; the pipeline must not trim, fade or filter them). */

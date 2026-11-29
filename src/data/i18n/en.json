@@ -186,6 +186,10 @@
   "achievement.kuncian_pertama.body": "Free a Cursed villager with a kuncian",
   "achievement.buah_pertama.title": "The First Buah",
   "achievement.buah_pertama.body": "Use a buah learned from a page of Tok Wan’s hikayat.",
+  "achievement.pelita_bumi.title": "Pelita Bumi",
+  "achievement.pelita_bumi.body": "Relight the Pelita on the crown of the terraces.",
+  "achievement.perisai_kerbau.title": "Shield of Horns",
+  "achievement.perisai_kerbau.body": "Let a kerbau take Pak Mail's pounce.",
   "race.won": "You beat Adi!",
   "race.lost": "Adi got there first",
   "race.newBest": "{time} · new best",
@@ -227,5 +231,9 @@
   "objective.2.3.chase": "Chase Tok Belang",
   "objective.2.3.page": "Strike from the wau: Buah Angin",
   "objective.2.3.swarm": "Clear the shadows from the old scarecrow",
-  "enemy.hunter": "Hunter gripped by Kelam"
+  "objective.2.4.find": "Find Pak Mail in the storm",
+  "objective.2.4.free": "Free Pak Mail",
+  "objective.2.4.climb": "Climb to the Pelita Bumi",
+  "enemy.hunter": "Hunter gripped by Kelam",
+  "enemy.pakmail": "Pak Mail, gripped by Kelam"
 }

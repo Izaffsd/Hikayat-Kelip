@@ -1,16 +1,19 @@
 import { sphereHitsCapsule, inFront } from '../combat/hit.js';
 import { EV } from '../core/events.js';
 import { Enemy } from './Enemy.js';
+import { Herd } from './Herd.js';
 
 const STRIKE_HALF_ANGLE = (65 * Math.PI) / 180;
 
 /**
- * Runs encounters (TECHNICAL §6.3, §8): spawns the enemies of an encounter on its arena, hands out attack tokens
+ * Runs encounters (TECHNICAL Â§6.3, Â§8): spawns the enemies of an encounter on its arena, hands out attack tokens
  * (only N enemies wind up or strike at once, so fights stay readable on a phone), resolves each enemy strike once
  * against the player through the combat system (which decides perfect tangkis, block, perfect langkah, dodge or
  * hit), flies thrown weapons (the hunter's blunted spears and nets: an arc to where the player was, judged by the
  * same tangkis and langkah windows; a net that lands snares him), lets the player's swings hit enemies, holds and
- * frees enemies in a kuncian, keeps enemies apart and off the player, and reports when the encounter is cleared.
+ * frees enemies in a kuncian, keeps enemies apart and off the player, runs a boss's phases (its roar, the shadows it
+ * calls) and an encounter's buffalo herd (`ai/Herd.js`: a shield for pounces, a stampede that tramples), and reports
+ * when the encounter is cleared.
  * Plain data and maths: it runs headless in the unit tests.
  */
 export class EnemyDirector {
@@ -58,13 +61,23 @@ export class EnemyDirector {
   /**
    * Starts an encounter.
    * @param {{ id: string, arena: { cx: number, cz: number, hx: number, hz: number, y: number },
-   *   spawns: Array<{ archetype: string, x: number, z: number }> }} encounter
+   *   spawns: Array<{ archetype: string, x: number, z: number }>, herd?: object|null }} encounter (herd: ai/Herd.js)
    */
   start(encounter) {
     this.stop();
     this.encounter = encounter;
     this._cleared = false;
     for (const spawn of encounter.spawns) this.spawn(spawn.archetype, spawn.x, spawn.z);
+    this.herd = encounter.herd
+      ? new Herd({
+          def: encounter.herd,
+          arena: encounter.arena,
+          rng: this.rng,
+          bus: this.bus,
+          events: { herd: EV.HERD, hit: EV.HERD_HIT },
+        })
+      : null;
+    if (this.herd) this.bus.emit(EV.HERD, { stage: 'spawn', count: this.herd.kerbau.length });
     this.bus.emit(EV.ENCOUNTER_STARTED, { id: encounter.id });
   }
 
@@ -99,6 +112,8 @@ export class EnemyDirector {
     this.projectiles.length = 0;
     this.enemies.length = 0;
     this._lastState.clear();
+    if (this.herd) this.bus.emit(EV.HERD, { stage: 'gone' });
+    this.herd = null;
     this.encounter = null;
   }
 
@@ -146,6 +161,7 @@ export class EnemyDirector {
       if (enemy.striking) this._resolveStrike(enemy, player);
     }
     this._updateProjectiles(dt, player);
+    this.herd?.update(dt, player, this.enemies, this);
     this._separate(feet, player.radius);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
@@ -208,17 +224,14 @@ export class EnemyDirector {
       hits++;
       this.bus.emit(EV.ENEMY_HIT, {
         id: enemy.id,
-        damage: move.damage,
+        damage: enemy.lastDamage,
         vitality: enemy.vitality,
         max: enemy.vitalityMax,
       });
       if (result === 'stagger') this.bus.emit(EV.ENEMY_STAGGERED, { id: enemy.id, reason: 'poise' });
       if (result === 'defeated')
         this.bus.emit(EV.ENEMY_DEFEATED, { id: enemy.id, archetype: enemy.archetype, kind: enemy.kind });
-      if (enemy.phaseChanged) {
-        enemy.phaseChanged = false;
-        this.bus.emit(EV.ENEMY_PHASE, { id: enemy.id, phase: enemy.phaseIndex });
-      }
+      if (enemy.phaseChanged) this._phaseChanged(enemy);
     }
     return hits;
   }
@@ -305,7 +318,7 @@ export class EnemyDirector {
     if (enemy.kind === 'boss') {
       this.bus.emit(EV.ENEMY_HIT, {
         id: enemy.id,
-        damage: enemy.vitalityMax * bossDamage,
+        damage: enemy.vitalityMax * (enemy.def.kuncianDamage ?? bossDamage),
         vitality: enemy.vitality,
         max: enemy.vitalityMax,
       });
@@ -317,10 +330,7 @@ export class EnemyDirector {
         kind: enemy.kind,
         how: 'kuncian',
       });
-    } else if (enemy.phaseChanged) {
-      enemy.phaseChanged = false;
-      this.bus.emit(EV.ENEMY_PHASE, { id: enemy.id, phase: enemy.phaseIndex });
-    }
+    } else if (enemy.phaseChanged) this._phaseChanged(enemy);
     this.bus.emit(EV.KUNCIAN, { id: enemy.id, stage: result, archetype: enemy.archetype, kind: enemy.kind });
     return result;
   }
@@ -441,6 +451,43 @@ export class EnemyDirector {
     this.bus.emit(EV.PROJECTILE, { id: p.id, kind: p.kind, stage, x: p.x, y: p.y, z: p.z });
   }
 
+  /**
+   * Whether a dashing enemy has run into one of the herd's standing kerbau (it stops dead and staggers).
+   * @param {Enemy} enemy
+   * @returns {boolean}
+   */
+  obstacle(enemy) {
+    const kerbau = this.herd?.blocking(enemy.position.x, enemy.position.z, enemy.radius);
+    if (!kerbau) return false;
+    this.bus.emit(EV.ENEMY_BLOCKED, { id: enemy.id, kerbau: kerbau.id });
+    return true;
+  }
+
+  /** A boss entered a phase: announce it, roar, call the phase's shadows, wake the herd. */
+  _phaseChanged(enemy) {
+    enemy.phaseChanged = false;
+    this.bus.emit(EV.ENEMY_PHASE, { id: enemy.id, phase: enemy.phaseIndex });
+    const phase = enemy._phase();
+    if (enemy.def.roarSeconds) enemy.roar(enemy.def.roarSeconds, this);
+    const summon = phase.summon;
+    if (summon && this.encounter) {
+      const a = this.encounter.arena;
+      for (let i = 0; i < summon.count; i++) {
+        const angle = (i / summon.count) * Math.PI * 2 + this.rng();
+        const x = Math.min(
+          a.cx + a.hx - 1,
+          Math.max(a.cx - a.hx + 1, enemy.position.x + Math.sin(angle) * summon.radius),
+        );
+        const z = Math.min(
+          a.cz + a.hz - 1,
+          Math.max(a.cz - a.hz + 1, enemy.position.z + Math.cos(angle) * summon.radius),
+        );
+        this.spawn(summon.archetype, x, z);
+      }
+    }
+    this.herd?.onPhase(enemy.phaseIndex);
+  }
+
   _announce(enemy) {
     const last = this._lastState.get(enemy.id);
     if (last === enemy.state) return;
@@ -455,13 +502,17 @@ export class EnemyDirector {
       return;
     }
     if (enemy.state === 'windup' || enemy.state === 'dashWindup') {
-      const seconds = enemy.state === 'dashWindup' ? enemy._phase().dash.windup : enemy.attackDef.windup;
+      const seconds =
+        enemy.state === 'dashWindup' ? enemy.dashWindup - enemy.stateTime : enemy.attackDef.windup;
       this.bus.emit(EV.ENEMY_TELEGRAPH, {
         id: enemy.id,
         kind: enemy.state === 'dashWindup' ? 'dash' : 'strike',
         seconds,
+        archetype: enemy.archetype,
       });
+      return;
     }
+    if (enemy.state === 'roar') this.bus.emit(EV.ENEMY_ROAR, { id: enemy.id, archetype: enemy.archetype });
   }
 
   _separate(feet, playerRadius) {

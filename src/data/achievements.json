@@ -10,6 +10,11 @@
       "title": "achievement.kuncian_pertama.title",
       "body": "achievement.kuncian_pertama.body"
     },
-    "buah_pertama": { "title": "achievement.buah_pertama.title", "body": "achievement.buah_pertama.body" }
+    "buah_pertama": { "title": "achievement.buah_pertama.title", "body": "achievement.buah_pertama.body" },
+    "pelita_bumi": { "title": "achievement.pelita_bumi.title", "body": "achievement.pelita_bumi.body" },
+    "perisai_kerbau": {
+      "title": "achievement.perisai_kerbau.title",
+      "body": "achievement.perisai_kerbau.body"
+    }
   }
 }

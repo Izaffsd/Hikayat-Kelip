@@ -1,0 +1,97 @@
+{
+  "comment": "2.4, Pelita Bumi (GDD: free Pak Mail in the flooding paddy; relight the terrace Pelita; test, boss; Chapter 2's story beat: the official legend on page 2). The next evening a storm rolls in; Pak Mail's house is empty and his herd has run to the paddy by the river, where Kelam's whisper turns his fear of the tiger into the tiger's shape (a harimau jadian, caused by Kelam only). The fight (data/encounters.json sawah_pakmail): his pounces, the herd as a shield; at two thirds the river floods the paddy and the herd stampedes; at a third his roar calls Kelam's shadows. Freed, he sends Bayu up to the Pelita Bumi; relit, it returns page 2: the village's official legend.",
+  "id": "2.4",
+  "chapter": "2",
+  "region": "sawah",
+  "abilities": "chapter2",
+  "avatar": "bayu",
+  "setup": [
+    { "light": "storm" },
+    { "weather": "storm" },
+    { "music": "danger" },
+    { "flag": "kelip_awake" },
+    { "npc": "pakmail", "do": "load" }
+  ],
+  "start": [{ "teleport": "marker:pelita_start" }, { "wait": 0.8 }, { "fade": false }],
+  "steps": [
+    {
+      "id": "storm",
+      "objective": "objective.2.4.find",
+      "guide": "trigger:s_flood_edge",
+      "until": { "trigger": "s_flood_edge" },
+      "on": {
+        "start": [
+          { "npc": "pakmail", "do": "place", "at": "marker:mail_paddy" },
+          { "npc": "pakmail", "do": "ink", "to": 0.4 },
+          { "say": ["k2.bayu.storm1", "k2.bayu.storm2"] }
+        ]
+      }
+    },
+    {
+      "id": "turn",
+      "until": { "cutscene": "k_pakmail_turns" },
+      "on": { "start": [{ "cutscene": "k_pakmail_turns" }] }
+    },
+    {
+      "id": "fight",
+      "checkpoint": true,
+      "objective": "objective.2.4.free",
+      "until": {
+        "any": [{ "event": "enemy:phase", "match": { "phase": 1 } }, { "encounter": "sawah_pakmail" }]
+      },
+      "on": {
+        "resume": [{ "water": 0 }, { "encounter": "sawah_pakmail" }],
+        "start": [
+          { "say": ["k2.bayu.fight", "k2.bayu.kerbau"] },
+          { "prompt": "context", "text": "prompt.kuncian" }
+        ],
+        "done": [{ "prompt": null }, { "water": 0.8, "seconds": 8 }, { "say": "k2.bayu.flood" }]
+      }
+    },
+    {
+      "id": "flood",
+      "objective": "objective.2.4.free",
+      "until": {
+        "any": [{ "event": "enemy:phase", "match": { "phase": 2 } }, { "encounter": "sawah_pakmail" }]
+      },
+      "on": {
+        "start": [{ "wait": 2.5 }, { "say": "k2.bayu.herd" }],
+        "done": [{ "say": "k2.bayu.shadows" }]
+      }
+    },
+    {
+      "id": "last",
+      "objective": "objective.2.4.free",
+      "until": { "encounter": "sawah_pakmail" }
+    },
+    {
+      "id": "freed",
+      "until": { "all": [{ "cutscene": "k_pakmail_freed" }, { "dialogue": "done" }] },
+      "on": { "start": [{ "cutscene": "k_pakmail_freed" }] }
+    },
+    {
+      "id": "climb",
+      "checkpoint": true,
+      "objective": "objective.2.4.climb",
+      "guide": "marker:pelita_bumi",
+      "until": { "interact": "pelita_bumi", "radius": 2.8 },
+      "on": {
+        "resume": [
+          { "water": 0 },
+          { "light": "dusk" },
+          { "weather": "clear" },
+          { "music": "story" },
+          { "npc": "pakmail", "do": "place", "at": "marker:mail_freed" }
+        ],
+        "start": [{ "prompt": "context", "text": "prompt.relight" }],
+        "done": [{ "prompt": null }, { "cutscene": "k_pelita_bumi" }]
+      }
+    },
+    {
+      "id": "page",
+      "until": { "all": [{ "cutscene": "k_pelita_bumi" }, { "seconds": 3 }, { "dialogue": "done" }] },
+      "on": { "start": [{ "wait": 1 }, { "say": "k2.bayu.page2" }] }
+    }
+  ],
+  "end": [{ "autosave": true }]
+}

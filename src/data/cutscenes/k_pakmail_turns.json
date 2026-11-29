@@ -1,0 +1,39 @@
+{
+  "comment": "2.4 (GDD: Pak Mail becomes a harimau jadian, Chapter 2 boss; CULTURE: caused by Kelam only). In the storm-flooded paddy Pak Mail stands among his frightened herd; Kelam's whisper turns his fear into the shape he fears — the ink covers him and he drops into a crouch. The fight starts as the camera returns (he roars). Under 10 s.",
+  "id": "k_pakmail_turns",
+  "duration": 9,
+  "shots": [
+    {
+      "t": 0,
+      "duration": 3.5,
+      "from": { "at": "marker:flood_view", "offset": [-3, 2.2, -2.5] },
+      "to": { "at": "marker:flood_view", "offset": [-2.2, 1.9, -1.6] },
+      "look": { "at": "marker:mail_paddy", "offset": [0, 1.2, 0] }
+    },
+    {
+      "t": 3.5,
+      "duration": 5.5,
+      "from": { "at": "marker:mail_paddy", "offset": [-3.6, 1.5, 1.6] },
+      "to": { "at": "marker:mail_paddy", "offset": [-2.7, 1.25, 1.1] },
+      "look": { "at": "marker:mail_paddy", "offset": [0, 1.3, 0] },
+      "lookTo": { "at": "marker:mail_paddy", "offset": [0, 0.9, 0] }
+    }
+  ],
+  "lines": [
+    { "t": 0.8, "id": "k2.pakmail.turn1" },
+    { "t": 3.4, "id": "k2.whisper.2" },
+    { "t": 6.6, "id": "k2.bayu.turn" }
+  ],
+  "events": [
+    { "t": 0, "teleport": "marker:flood_view" },
+    { "t": 0, "music": "danger" },
+    { "t": 0, "npc": "pakmail", "do": "place", "at": "marker:mail_paddy" },
+    { "t": 0, "npc": "pakmail", "do": "hold", "state": "talk" },
+    { "t": 2.6, "sound": "kelam_whisper", "gain": -3 },
+    { "t": 3.4, "npc": "pakmail", "do": "ink", "to": 1, "seconds": 3.5 },
+    { "t": 4.2, "npc": "pakmail", "do": "hold", "state": "cursedIdle" },
+    { "t": 6.2, "sound": "tiger_growl", "at": "marker:mail_paddy", "gain": -2, "ref": 12 },
+    { "t": 8.8, "npc": "pakmail", "do": "hide" },
+    { "t": 8.8, "encounter": "sawah_pakmail" }
+  ]
+}

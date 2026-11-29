@@ -106,6 +106,8 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Air pasang, air surut | High tide, ebbing tide | 1.3's flood over the boardwalks; the tide going out after Adi is freed | Everyday words for the tide in coastal kampung |
 | Buah Angin, Akar, Bayang, Harimau, Air, Bulan, Kelip, Wan | Wind, root, shadow, tiger, water, moon, firefly; Wan is Tok Wan's own name | The eight buah, each a page of Tok Wan's hikayat with a short note in his voice (D-062) | Names from the GDD; nature images as silat schools often use them, with our own notes and moves; no real school's syllabus, oath or ilmu |
 | Bawa bala | "Brings misfortune" | Pak Mail on the white tiger (2.3), the village's old story speaking through him | Everyday folk phrase; the game shows it is the buried story talking, and the tiger is no omen |
+| Kerbau | Water buffalo | Pak Mail's herd in 2.4: grazing shields that stop his pounce, then a panicked stampede in the flood | Modelled with the dark slate hide, pale stockings and throat chevrons of Asian water buffalo; never harmed: a stampede only knocks people down |
+| Harimau jadian (depiction) | Were-tiger of folklore | Pak Mail under Kelam's whisper: crouched, ink in broken tiger bands, ink claws, a man's roar; still wearing his terendak | Kelam turns fear of the tiger into the tiger's shape ("jadilah harimau"); no ritual, charm or ilmu; freed by a kuncian and shown with dignity afterwards |
 
 ## 4. Language guide
 

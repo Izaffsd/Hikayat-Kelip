@@ -55,6 +55,7 @@ const ACTIONS = new Set([
   'ink',
   'buah',
   'topple',
+  'weather',
 ]);
 const TIGER_COMMANDS = new Set(['load', 'chase', 'standoff', 'roar', 'hide', 'run', 'pounce']);
 const NPC_COMMANDS = new Set(['load', 'place', 'run', 'flee', 'hold', 'face', 'ink', 'hide']);

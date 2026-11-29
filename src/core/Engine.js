@@ -57,6 +57,7 @@ const ENEMY_MODELS = {
   brawler: 'characters/villager_man',
   hunter: 'characters/villager_hunter',
   adi: 'characters/adi',
+  pakmail: 'characters/pakmail',
 };
 
 /** Milliseconds for the screen to go dark before a region is swapped (the fade's fast duration, rounded up). */
@@ -97,13 +98,20 @@ const CUTSCENE_SWALLOW = [
  * Manifest keys of the enemy models a region's encounters use (the prologue needs just the wisp).
  * @param {Record<string, any>} defs data/encounters.json
  * @param {string} regionId
+ * @param {Record<string, any>} archetypes data/combat/enemies.json
  * @returns {Set<string>}
  */
-function enemyModelKeys(defs, regionId) {
+function enemyModelKeys(defs, regionId, archetypes) {
   const keys = new Set();
   for (const [id, def] of Object.entries(defs)) {
     if (id === 'comment' || def.region !== regionId) continue;
-    for (const spawn of def.spawns) keys.add(ENEMY_MODELS[spawn.archetype]);
+    for (const spawn of def.spawns) {
+      keys.add(ENEMY_MODELS[spawn.archetype]);
+      // Shadows a boss calls in a phase.
+      for (const phase of archetypes[spawn.archetype]?.phases ?? [])
+        if (phase.summon) keys.add(ENEMY_MODELS[phase.summon.archetype]);
+    }
+    if (def.herd) keys.add('characters/kerbau');
   }
   return keys;
 }
@@ -196,7 +204,7 @@ export class Engine {
     this._storyStart = this.storyContent ? this._storyStartPoint(query) : null;
     this.sceneId = query.get('scene') ?? this._storyStart?.region ?? 'prologue';
     const encounterDefs = data('encounters');
-    const enemyKeys = enemyModelKeys(encounterDefs, this.sceneId);
+    const enemyKeys = enemyModelKeys(encounterDefs, this.sceneId, data('combat/enemies'));
     const manifest = data('generated/assets').assets;
     // The player's model: the mission's (young Wan in the prologue), else Bayu.
     const playerModel = this._storyStart?.avatar ?? 'bayu';
@@ -321,6 +329,8 @@ export class Engine {
       models: this._enemyModels(enemyKeys, byKey),
       clips: this.clips,
       profile: data('animation/cursed'),
+      profiles: { jadian: data('animation/jadian') },
+      kerbau: data('tuning/kerbau'),
       motes: this.motes,
       props: () => this.props,
       grip: data('animation/human').tongkat,
@@ -337,6 +347,7 @@ export class Engine {
       radius: this.character.radius,
       receiveStrike: (enemy) => this.combat.receiveStrike(enemy),
       snare: (seconds, slow) => this.combat.snare(seconds, slow),
+      receiveImpact: (from, damage, dirX, dirZ) => this.combat.receiveImpact(from, damage, dirX, dirZ),
     };
     this._guardAnim = false;
     this._diveAnim = false;
@@ -601,7 +612,7 @@ export class Engine {
     this.world.dispose();
     for (const url of this._enemyAssetUrls) this.assets.release(url);
     this.sceneId = id;
-    const enemyKeys = enemyModelKeys(data('encounters'), id);
+    const enemyKeys = enemyModelKeys(data('encounters'), id, data('combat/enemies'));
     const enemyEntries = [...enemyKeys].map((key) => manifest[key]);
     this._enemyAssetUrls = enemyEntries.map((entry) => entry.url);
     this.world = this._newWorld();
@@ -803,6 +814,7 @@ export class Engine {
       if (stage === 'freed') this.achievements.unlock('kuncian_pertama');
     });
     this.bus.on(EV.BUAH_USED, () => this.achievements.unlock('buah_pertama'));
+    this.bus.on(EV.ENEMY_BLOCKED, () => this.achievements.unlock('perisai_kerbau'));
     this.bus.on(EV.TRIAL_FINISHED, ({ medal }) => {
       this.bus.emit(EV.PROMPT, { action: null, text: null });
       if (medal === 'gold') this.achievements.unlock('emas_pertama');

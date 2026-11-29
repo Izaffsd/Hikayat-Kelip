@@ -60,7 +60,7 @@ body (Data Transfer), paint/bake a painterly atlas, split LODs, export one GLB p
 | `adi` | Adi, Bayu's rival | Teen male | T-shirt over shorts and a tied kain, cap worn backwards; cocky posture | locomotion, race, emotes | P0 |
 | `adi_cursed` | Cursed Adi (boss 1.4) | `adi` + overlay | Ink veins, half-tiger stripes painted in ink, amber eyes; reads as cursed, never gory | boss set (2 phases), kuncian victim | P0 |
 | `maksom` | Mak Som, Bayu's mother | Regular female | Baju kurung, kain batik with original pattern, everyday tudung (attire, never a cosmetic item) | idle, cook/serve at stall, talk, wave | P0 |
-| `pakmail` / `pakmail_jadian` | Pak Mail, farmer / Ch2 boss | Regular male (heavy) | Farmer clothes, terendak hat; jadian form: bulkier, hunched, ink stripes and claws, stylized | farm idle; boss set (3 phases) | P1 |
+| `pakmail` / `pakmail_jadian` | Pak Mail, farmer / Ch2 boss | Regular male (heavy) | Farmer clothes, terendak hat; jadian form: the same model at runtime with Kelam's ink in tiger bands and ink claws, crouched (D-068) | farm idle; boss set (3 phases) | P1: built (M5) |
 | `pakleman` | Pak Leman, boatwright | Regular male, elderly | Work apron, rolled sleeves, carving tools | idle, carve, talk | P1 |
 | `embun` | Embun, keeper of the Bunian | Regular female (tall) | Layered leaf-and-mist garments, pale shimmer shader, floats slightly; elegant, unsettling, never a deity | idle, gesture, judge | P1 |
 | `villager_*` | Villagers (adults, elders, children) | Regular / Teen bases | 6 outfits × palette variants; children use the Teen base scaled 0.8 for background roles | locomotion, chores, crowd, flee/thank | P0 (Kampung set) |
@@ -89,7 +89,7 @@ terendak; Chapter 2's Cursed hunters under the runtime ink). Not built yet: `tok
 | `wisp` | Shadow wisp | Ink blob mesh + tendril strips, procedural motion | P0 |
 | `beast_*` | Possessed beast (buffalo/boar) | Base animal + Kelam overlay | P1 |
 | `kelam_colossus` | Harbour colossus (boss 4.4) | Blender script: segmented ink body, lantern weak points, crane-climb attach points | P1 |
-| `kerbau` | Water buffalo herd | Quaternius animal pack (CC0) bull/cow adapted into kerbau (back-curved horns, slate skin) | P1 |
+| `kerbau` | Water buffalo herd | Original: `tools/blender/characters/kerbau.py` (metaballs on the quadruped rig, crescent horns, baked markings; D-067), animated in code | P1: built (M5) |
 | `kingfisher`, `crab`, `fish`, `tembakul` (mudskipper), `cat` | Guide and ambient animals | Small bpy models + procedural motion; Quaternius CC0 animals where a fitting one exists | P0 (kingfisher, crabs, fish), P1 others |
 
 ## 4. Animation
@@ -98,7 +98,7 @@ terendak; Chapter 2's Cursed hunters under the runtime ink). Not built yet: `tok
 | --- | --- | --- | --- |
 | Locomotion (idle → sprint, turns, starts/stops), jump/fall/land, climb/mantle/ledge, slide, swim, interact, emotes, hit reactions | Quaternius Universal Animation Library 1 & 2 (CC0) | Imported as-is on the universal rig; trimmed and renamed by script; per-character clip subsets | P0 |
 | Parkour extras (vault, wall-run, pole swing) | UAL2 parkour clips; edited where missing | Key-pose edits in Blender scripts | P0 (wall-run), P1 (vault, pole) |
-| Authored poses: ledge hang, wau glide hold (Phase 3), rope hang (Phase 4 M2: both hands on the rope above the head, the left knee drawn up), the kuncian pair (M3: `kuncian_lock`, a low stance gripping the held arm; `kneel_locked`, kneeling with the arm straight; a hip drop keeps grounded poses on the floor), the Buah Angin dive (M4: `angin_dive`, the tongkat raised overhead in both hands, a knee tucked) | No library clip | `tools/blender/anim/poses.py` aims bones from the rest pose; baked into `anim_core` as short breathing loops | P0: built |
+| Authored poses: ledge hang, wau glide hold (Phase 3), rope hang (Phase 4 M2: both hands on the rope above the head, the left knee drawn up), the kuncian pair (M3: `kuncian_lock`, a low stance gripping the held arm; `kneel_locked`, kneeling with the arm straight; a hip drop keeps grounded poses on the floor), the Buah Angin dive (M4: `angin_dive`, the tongkat raised overhead in both hands, a knee tucked), the harimau jadian (M5: `jadian_leap`, `jadian_roar`) | No library clip | `tools/blender/anim/poses.py` aims bones from the rest pose; baked into `anim_core` as short breathing loops | P0: built |
 | Silat set: langkah steps (4 dirs + perfect), tangkis (high/mid/low + perfect deflect), kuncian (paired attacker/victim), standoff stance, bunga flourish (performance only, no ritual), tongkat and keris strings, the 8 buah | UAL2 melee clips as the base | Edited on the same rig: new key poses layered by script, timing tuned to the combat data | P0 (strike, langkah, tangkis, kuncian basics), P1 (buah) |
 | Tok Belang gaits | Code | Procedural (TECHNICAL §5.4) | P0 |
 | Mixamo extras (only if a needed motion is missing) | Mixamo (royalty-free in games; Izaf downloads with his Adobe ID on request) | Retargeted onto the universal rig in Blender; shipped only inside character GLBs, never as raw files | as needed |

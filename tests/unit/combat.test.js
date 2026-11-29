@@ -116,6 +116,7 @@ async function makeLab({
     radius: cc.radius,
     receiveStrike: (enemy) => combat.receiveStrike(enemy),
     snare: (seconds, slow) => combat.snare(seconds, slow),
+    receiveImpact: (from, damage, dirX, dirZ) => combat.receiveImpact(from, damage, dirX, dirZ),
   };
   const lab = {
     physics,
@@ -834,5 +835,143 @@ describe('buah (combos from the hikayat)', () => {
       expect(lab.combat.state).toBe('idle');
       expect(lab.traversal.state).toBe('glide');
     });
+  });
+});
+
+describe('Pak Mail, the harimau jadian, and his herd', () => {
+  const ARENA2 = { cx: 0, cz: 0, hx: 14, hz: 10, y: 0 };
+  const HERD = {
+    spots: [],
+    radius: 0.7,
+    length: 0.95,
+    speed: 8.5,
+    walk: 1.1,
+    telegraph: 1.0,
+    interval: [9, 13],
+    firstDelay: 3,
+    fromPhase: 1,
+    damage: 16,
+    knockback: 8,
+    stagger: 2.6,
+    margin: 1.5,
+  };
+
+  /** Pak Mail `distance` m in front (+Z), with a herd at `spots`; waits out his spawn beat. */
+  function boss(lab, distance = 8, spots = []) {
+    lab.director.start({
+      id: 'test',
+      arena: ARENA2,
+      spawns: [{ archetype: 'pakmail', x: 0, z: distance }],
+      herd: { ...HERD, spots },
+    });
+    lab.traversal.facing = 0;
+    const mail = lab.director.enemies[0];
+    lab.until(() => mail.state !== 'spawn' && mail.state !== 'approach', 120);
+    return mail;
+  }
+
+  it('pounces at range: aimed at Bayu, up in an arc, striking only on the way down', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab);
+    expect(lab.until(() => mail.state === 'dash', 400)).toBe(true);
+    const peak = { y: 0, struckEarly: false };
+    lab.until(() => {
+      peak.y = Math.max(peak.y, mail.position.y);
+      if (mail.dashProgress < 0.55 && lab.count(EV.PLAYER_HIT) > 0) peak.struckEarly = true;
+      return mail.state !== 'dash';
+    }, 120);
+    expect(peak.y).toBeGreaterThan(1.0);
+    expect(peak.struckEarly).toBe(false);
+    expect(lab.count(EV.PLAYER_HIT)).toBe(1);
+    expect(lab.last(EV.PLAYER_HIT).damage).toBe(18);
+    expect(mail.position.y).toBe(ARENA2.y);
+  });
+
+  it('a kerbau standing between them stops the pounce dead, and he staggers (open to a kuncian)', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab, 9, [[0, 4.5]]);
+    // Keep the kerbau grazing for the test.
+    lab.director.herd.kerbau[0].t = -100;
+    const blocked = [];
+    lab.director.bus.on(EV.ENEMY_BLOCKED, (e) => blocked.push(e));
+    // As he winds up, the kerbau is standing halfway between them, across his line.
+    expect(lab.until(() => mail.state === 'dashWindup', 400)).toBe(true);
+    const k = lab.director.herd.kerbau[0];
+    k.x = mail.position.x / 2;
+    k.z = mail.position.z / 2;
+    k.heading = Math.atan2(mail.position.x, mail.position.z) + Math.PI / 2;
+    const half = { x: k.x, z: k.z };
+    lab.until(() => mail.state !== 'dashWindup' && mail.state !== 'dash', 200);
+    expect(blocked).toHaveLength(1);
+    expect(mail.state).toBe('stagger');
+    expect(mail.lockable).toBe(true);
+    expect(lab.count(EV.PLAYER_HIT)).toBe(0);
+    // Stopped on his side of the kerbau.
+    expect(Math.hypot(mail.position.x, mail.position.z)).toBeGreaterThan(Math.hypot(half.x, half.z));
+  });
+
+  it('a stampede warns, then a running kerbau tramples Bayu in its row and staggers the boss in another', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab, 6, [
+      [-10, 0],
+      [-10, 5],
+    ]);
+    mail.cooldown = 99;
+    mail.dashCooldown = 99;
+    const herd = lab.director.herd;
+    const stages = [];
+    lab.director.bus.on(EV.HERD, (e) => stages.push(e.stage));
+    herd.stampede(1);
+    expect(herd.kerbau.every((k) => k.state === 'warn')).toBe(true);
+    // Hold Pak Mail in the second row, just ahead of its kerbau.
+    lab.until(() => herd.kerbau[0].state === 'run', 120);
+    let stateWhenHit = null;
+    for (let i = 0; i < 300 && herd.kerbau[0].state === 'run'; i++) {
+      lab.tick(1, () => {
+        if (!stateWhenHit && lab.count(EV.HERD_HIT, { target: 'enemy' })) stateWhenHit = mail.state;
+        if (stateWhenHit) return;
+        mail.position.x = herd.kerbau[1].x + 2.2;
+        mail.position.z = 5;
+      });
+    }
+    expect(stages).toEqual(expect.arrayContaining(['warn', 'run']));
+    expect(lab.count(EV.HERD_HIT, { target: 'player' })).toBe(1);
+    expect(lab.count(EV.PLAYER_HIT)).toBe(1);
+    expect(lab.count(EV.HERD_HIT, { target: 'enemy' })).toBe(1);
+    expect(stateWhenHit).toBe('stagger');
+    lab.until(() => herd.stage === 'calm', 400);
+    expect(stages).toContain('settle');
+  });
+
+  it('a langkah out of the row lets the kerbau thunder past', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab, 9, [[-10, 0]]);
+    mail.cooldown = 99;
+    mail.dashCooldown = 99;
+    const k = lab.director.herd.kerbau[0];
+    lab.director.herd.stampede(1);
+    lab.until(() => k.state === 'run' && k.x > -2.4, 300);
+    lab.stick(0, -1);
+    lab.press('langkah');
+    lab.stick(0, 0);
+    lab.until(() => k.x > 3 || k.state !== 'run', 120);
+    expect(lab.count(EV.PLAYER_HIT)).toBe(0);
+  });
+
+  it('below a third of his corruption he roars and calls three of Kelam’s shadows; the herd wakes from phase 2', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab, 6, [[-8, 6]]);
+    expect(lab.director.herd.active).toBe(false);
+    mail.vitality = mail.vitalityMax * 0.6;
+    mail.takeHit({ damage: 1, poise: 0, knockback: 0, dirX: 0, dirZ: 1 }, lab.director);
+    lab.director._phaseChanged(mail);
+    expect(lab.director.herd.active).toBe(true);
+    expect(mail.state).toBe('roar');
+    mail.vitality = mail.vitalityMax * 0.3;
+    mail.takeHit({ damage: 1, poise: 0, knockback: 0, dirX: 0, dirZ: 1 }, lab.director);
+    lab.director._phaseChanged(mail);
+    expect(mail.phaseIndex).toBe(2);
+    expect(lab.director.enemies.filter((e) => e.archetype === 'wisp')).toHaveLength(3);
+    expect(lab.count(EV.ENEMY_PHASE)).toBe(2);
   });
 });

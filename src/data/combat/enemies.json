@@ -138,5 +138,123 @@
         "dash": { "windup": 0.7, "speed": 14, "distance": 9, "damage": 16, "cooldown": [3.0, 5.0] }
       }
     ]
+  },
+  "pakmail": {
+    "comment": "Pak Mail as a harimau jadian (Chapter 2 boss, 2.4): prowls crouched at range and pounces — aimed at Bayu when the wind-up ends, a leap that strikes only on the way down, stopped dead and staggered by a kerbau standing in the way. Claws up close. Phase 2 (below 66 %): the flood, the herd stampedes, quicker pounces. Phase 3 (below 33 %): his roar calls three of Kelam’s shadows and the pounces come in pairs. Armoured: light hits never make him flinch and a heavy strike does not stagger him outright; strikes take 30 % of their damage and each kuncian 20 % of his corruption, so the fight turns on the openings — a pounce stopped by a kerbau, a stampede, a perfect tangkis or langkah, or poise worn down. Freed at zero.",
+    "kind": "boss",
+    "model": "pakmail",
+    "profile": "jadian",
+    "stripes": true,
+    "corruption": 420,
+    "radius": 0.45,
+    "height": 1.7,
+    "speed": 4.4,
+    "orbit": 5.5,
+    "meleeRange": 2.6,
+    "poiseMax": 220,
+    "armor": true,
+    "strikeScale": 0.3,
+    "kuncianDamage": 0.2,
+    "hitStunSeconds": 0.3,
+    "staggerSeconds": 1.4,
+    "freeSeconds": 3,
+    "roarSeconds": 1.6,
+    "introRoar": true,
+    "phases": [
+      {
+        "until": 0.66,
+        "comment": "Prowls and pounces across the paddy; two claw swipes when Bayu is close.",
+        "attack": {
+          "windup": 0.55,
+          "active": 0.2,
+          "recover": 0.7,
+          "damage": 12,
+          "reach": 1.9,
+          "lunge": 4,
+          "cooldown": [1, 2],
+          "flurry": 2,
+          "flurryGap": 0.3
+        },
+        "dash": {
+          "windup": 0.8,
+          "speed": 13,
+          "distance": 11,
+          "minDistance": 4,
+          "minRange": 3.5,
+          "overshoot": 1,
+          "aimed": true,
+          "leap": 1.5,
+          "strikeFrom": 0.62,
+          "damage": 18,
+          "cooldown": [2.6, 4],
+          "blockedStagger": 2.4
+        }
+      },
+      {
+        "until": 0.33,
+        "comment": "The flood and the stampedes; quicker pounces.",
+        "attack": {
+          "windup": 0.5,
+          "active": 0.2,
+          "recover": 0.6,
+          "damage": 12,
+          "reach": 1.9,
+          "lunge": 4,
+          "cooldown": [0.9, 1.8],
+          "flurry": 2,
+          "flurryGap": 0.28
+        },
+        "dash": {
+          "windup": 0.7,
+          "speed": 14,
+          "distance": 11,
+          "minDistance": 4,
+          "minRange": 3.5,
+          "overshoot": 1,
+          "aimed": true,
+          "leap": 1.5,
+          "strikeFrom": 0.62,
+          "damage": 18,
+          "cooldown": [2.2, 3.4],
+          "blockedStagger": 2.4
+        }
+      },
+      {
+        "until": 0,
+        "comment": "Kelam’s shadows at his roar; pounces in pairs (the second after a shorter wind-up).",
+        "attack": {
+          "windup": 0.5,
+          "active": 0.2,
+          "recover": 0.6,
+          "damage": 12,
+          "reach": 1.9,
+          "lunge": 4,
+          "cooldown": [0.9, 1.8],
+          "flurry": 2,
+          "flurryGap": 0.28
+        },
+        "dash": {
+          "windup": 0.7,
+          "chain": 2,
+          "chainWindup": 0.45,
+          "speed": 14,
+          "distance": 11,
+          "minDistance": 4,
+          "minRange": 3.5,
+          "overshoot": 1,
+          "aimed": true,
+          "leap": 1.5,
+          "strikeFrom": 0.62,
+          "damage": 18,
+          "cooldown": [2.6, 3.6],
+          "blockedStagger": 2.4
+        },
+        "summon": {
+          "archetype": "wisp",
+          "count": 3,
+          "radius": 3
+        }
+      }
+    ]
   }
 }

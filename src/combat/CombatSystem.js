@@ -88,6 +88,7 @@ export class CombatSystem {
     this._kuncian = { enemy: null, fromX: 0, fromZ: 0, toX: 0, toZ: 0, stepped: 0 };
     this._feet = { x: 0, y: 0, z: 0 };
     this._centre = { x: 0, y: 0, z: 0 };
+    this._impactFrom = { x: 0, z: 0 };
     /** Camera shake requests (trauma 0..1), read and cleared by the engine. */
     this.trauma = 0;
   }
@@ -220,6 +221,29 @@ export class CombatSystem {
       return 'block';
     }
     this._damage(enemy.strike.damage, enemy.position, true);
+    return 'hit';
+  }
+
+  /**
+   * Something heavy runs into Bayu (a stampeding kerbau): a langkah's invulnerable step carries him through; otherwise
+   * it knocks him down the way it was going (no tangkis stops a buffalo).
+   * @param {{ x: number, z: number }} from
+   * @param {number} damage
+   * @param {number} dirX direction it was running
+   * @param {number} dirZ
+   * @returns {'dodge'|'hit'|null}
+   */
+  receiveImpact(from, damage, dirX, dirZ) {
+    if (this.state === 'dodge' && this.iFrames) {
+      this.bus.emit(EV.PLAYER_DODGE, { perfect: false });
+      return 'dodge';
+    }
+    if (this._invulnerable > 0) return null;
+    const feet = this._currentFeet();
+    // Knocked along the run, whichever side of the kerbau he was on.
+    this._impactFrom.x = feet.x - dirX;
+    this._impactFrom.z = feet.z - dirZ;
+    this._damage(damage, this._impactFrom, true);
     return 'hit';
   }
 

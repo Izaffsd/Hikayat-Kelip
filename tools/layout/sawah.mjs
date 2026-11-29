@@ -359,6 +359,7 @@ export function sawah() {
   put('titian_sawah', 140, 40, 30);
   L.marker('mail_house', [76, groundAt(76, 20) + 0.2, 20], 20);
   L.marker('arena', [FLOOD_PADDY.x, groundAt(FLOOD_PADDY.x, FLOOD_PADDY.z) + 0.2, FLOOD_PADDY.z], 0);
+  pelitaBumi(L);
 
   // --- Palms along the river, rain trees on the valley edges.
   for (let k = 0; k < 22; k++) {
@@ -578,4 +579,19 @@ function belangChase(L) {
   const meet = up[up.length - 1];
   L.marker('pakmail_meet', meet, yawTo(meet, old));
   L.path('pakmail_down', [...up].reverse().concat(home.slice(0, 3).reverse()));
+}
+
+/**
+ * 2.4 Pelita Bumi: the storm at Pak Mail's house, the flood paddy where he is fought (data/encounters.json
+ * `sawah_pakmail`: its floor is the field at FLOOD_PADDY.base, 0.5 m, inside a low bank), and the way up to the Pelita.
+ * @param {Layout} L
+ */
+function pelitaBumi(L) {
+  const paddy = [FLOOD_PADDY.x + 6, FLOOD_PADDY.base, FLOOD_PADDY.z];
+  L.marker('pelita_start', [80, groundAt(80, 14) + 0.2, 14], 45);
+  L.marker('mail_paddy', paddy, -90);
+  L.trigger('s_flood_edge', [100, groundAt(100, 50) + 1, 50], { r: 6 });
+  L.marker('flood_view', [99, groundAt(99, 52) + 0.2, 52], 90);
+  L.marker('mail_freed', [FLOOD_PADDY.x - 2, FLOOD_PADDY.base, FLOOD_PADDY.z], -90);
+  L.marker('bayu_freed', [FLOOD_PADDY.x - 4.2, FLOOD_PADDY.base + 0.05, FLOOD_PADDY.z], 90);
 }

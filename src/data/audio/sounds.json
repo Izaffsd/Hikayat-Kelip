@@ -82,6 +82,22 @@
       { "sound": "angin_dive", "if": { "stage": "start" }, "priority": 3 },
       { "sound": "angin_impact", "if": { "stage": "land" }, "priority": 3 }
     ],
+    "combat:herd": [
+      { "sound": "kerbau_bellow", "if": { "stage": "warn" }, "priority": 3 },
+      { "sound": "kerbau_bellow", "if": { "stage": "warn" }, "delay": 0.45, "rate": 0.88, "gain": -3 },
+      { "sound": "stampede", "if": { "stage": "run" }, "priority": 3 }
+    ],
+    "combat:herdHit": [
+      { "sound": "hit_heavy", "if": { "target": "player" }, "priority": 3 },
+      { "sound": "hit_heavy", "at": "enemy", "if": { "target": "enemy" }, "gain": -2 }
+    ],
+    "enemy:blocked": [
+      { "sound": "hit_heavy", "at": "enemy", "priority": 3 },
+      { "sound": "kerbau_bellow", "at": "enemy", "rate": 1.1, "gain": -4 }
+    ],
+    "enemy:roar": [
+      { "sound": "jadian_roar", "at": "enemy", "if": { "archetype": "pakmail" }, "priority": 3 }
+    ],
     "story:buah": [
       { "sound": "page_flip", "priority": 2 },
       { "sound": "kelip_twinkle", "delay": 0.25, "gain": -4 }
@@ -96,7 +112,15 @@
     ],
     "player:hit": [{ "sound": "hit_heavy", "gain": -4, "priority": 2 }],
     "player:defeated": [{ "sound": "body_fall", "priority": 2 }],
-    "enemy:telegraph": [{ "sound": "tell", "at": "enemy", "priority": 3 }],
+    "enemy:telegraph": [
+      { "sound": "tell", "at": "enemy", "priority": 3 },
+      {
+        "sound": "jadian_snarl",
+        "at": "enemy",
+        "if": { "archetype": "pakmail", "kind": "dash" },
+        "priority": 3
+      }
+    ],
     "enemy:hit": [
       { "sound": "hit_staff", "at": "enemy", "priority": 2, "rate": [0.94, 1.06] },
       { "sound": "hit_heavy", "at": "enemy", "if": { "damage": { "min": 20 } }, "priority": 2 }

@@ -81,6 +81,14 @@ export const EV = Object.freeze({
   BUAH_USED: 'combat:buah',
   /** { id: string } — a buah was learned from a page of the hikayat */
   BUAH_LEARNED: 'story:buah',
+  /** { stage: 'spawn'|'warn'|'run'|'settle'|'gone', dir?: number, count?: number } — the encounter's buffalo herd */
+  HERD: 'combat:herd',
+  /** { kerbau: number, target: 'player'|'enemy', id?: number, outcome?: string|null } — a stampeding kerbau trampled */
+  HERD_HIT: 'combat:herdHit',
+  /** { id: number, archetype: string } — a boss roars (entering a phase, or as it appears) */
+  ENEMY_ROAR: 'enemy:roar',
+  /** { id: number, kerbau: number } — a pouncing enemy ran into a standing kerbau (it staggers) */
+  ENEMY_BLOCKED: 'enemy:blocked',
   /** { index: number } — Tok Belang pounced at a chase stop (index) or at a point (-1) */
   TIGER_POUNCE: 'story:tigerPounce',
   /** { stage: 'start'|'land', target?: number|null, hits?: number, x?, y?, z? } — Buah Angin's dive from the air */
