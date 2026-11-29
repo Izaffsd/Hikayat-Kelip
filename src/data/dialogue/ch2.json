@@ -1,5 +1,5 @@
 {
-  "comment": "Chapter 2, Wau Bulan (GDD missions 2.1–2.4), Sawah Emas. Bayu calls his grandfather Atuk; Pak Mail calls him Wan, an old friend's name; Adi calls him Tok Wan. Pak Mail calls himself Pak Cik to Bayu. The wau's humming bow (busur) is the thread of 2.1: Atuk said a good wau flies because the wind trusts it. BM is the source; EN is a natural translation. Lines await Izaf's native-speaker read (CULTURE §4).",
+  "comment": "Chapter 2, Wau Bulan (GDD missions 2.1–2.4), Sawah Emas. Bayu calls his grandfather Atuk; Pak Mail calls him Wan, an old friend's name; Adi calls him Tok Wan. Pak Mail calls himself Pak Cik to Bayu. The wau's humming bow (busur) is the thread of 2.1: Atuk said a good wau flies because the wind trusts it. In 2.3 Pak Mail voices the village’s version (the white tiger brought the flood) as Kelam’s ink first shows on his hands. BM is the source; EN is a natural translation. Lines await Izaf's native-speaker read (CULTURE §4).",
   "speakers": {
     "bayu": { "bm": "Bayu", "en": "Bayu" },
     "pakmail": { "bm": "Pak Mail", "en": "Pak Mail" },
@@ -132,6 +132,86 @@
       "speaker": "bayu",
       "bm": "Dengar tu, Pak Mail. Dengung wau tu macam suara Atuk.",
       "en": "Listen, Pak Mail. The wau's hum sounds like Atuk's voice."
+    },
+    "k2.bayu.roar": {
+      "speaker": "bayu",
+      "bm": "Bunyi tu datang dari atas bukit. Kelip, ikut aku.",
+      "en": "That came from up the hill. Kelip, come on."
+    },
+    "k2.bayu.scarecrow": {
+      "speaker": "bayu",
+      "bm": "Tok Belang! Dia... dia serang orang-orang sawah?",
+      "en": "Tok Belang! Is he... is he attacking the scarecrows?"
+    },
+    "k2.bayu.chase": {
+      "speaker": "bayu",
+      "bm": "Tunggu! Kenapa kau rosakkan sawah Pak Mail?",
+      "en": "Wait! Why are you wrecking Pak Mail's fields?"
+    },
+    "k2.bayu.chase2": {
+      "speaker": "bayu",
+      "bm": "Laju sangat... macam dia tak nampak aku pun. Apa yang dia kejar?",
+      "en": "So fast... it's like he doesn't even see me. What is he chasing?"
+    },
+    "k2.bayu.reveal1": {
+      "speaker": "bayu",
+      "bm": "Ada sesuatu dalam orang-orang sawah tu!",
+      "en": "There's something inside that scarecrow!"
+    },
+    "k2.bayu.reveal2": {
+      "speaker": "bayu",
+      "bm": "Bayang Kelam... Dia bukan serang orang-orang sawah. Dia memburu Kelam!",
+      "en": "Kelam's shadows... He isn't attacking the scarecrows. He's hunting Kelam!"
+    },
+    "k2.bayu.reveal3": {
+      "speaker": "bayu",
+      "bm": "Dia pandang Kelip... kemudian pergi macam tu je.",
+      "en": "He looked at Kelip... and then he just left."
+    },
+    "k2.bayu.page": {
+      "speaker": "bayu",
+      "bm": "Hikayat Atuk... halaman ni bercahaya. Buah Angin?",
+      "en": "Atuk's hikayat... this page is glowing. Buah Angin?"
+    },
+    "k2.bayu.cleared": {
+      "speaker": "bayu",
+      "bm": "Kalau Tok Belang tak kejar benda-benda ni, sawah ni dah lama tenggelam dalam Kelam.",
+      "en": "If Tok Belang hadn't been chasing these things, the fields would be drowned in Kelam by now."
+    },
+    "k2.pakmail.hill1": {
+      "speaker": "pakmail",
+      "bm": "Bayu! Pak Cik dengar harimau mengaum dari rumah. Kau tak apa-apa?",
+      "en": "Bayu! I heard the tiger roar from the house. Are you all right?"
+    },
+    "k2.pakmail.hill2": {
+      "speaker": "pakmail",
+      "bm": "Tengok orang-orang sawah ni. Habis semua dia rosakkan.",
+      "en": "Look at these scarecrows. He's wrecked every one of them."
+    },
+    "k2.bayu.hill1": {
+      "speaker": "bayu",
+      "bm": "Bukan dia, Pak Mail. Saya nampak sendiri. Dia memburu bayang-bayang Kelam.",
+      "en": "It wasn't him, Pak Mail. I saw it myself. He was hunting Kelam's shadows."
+    },
+    "k2.pakmail.hill3": {
+      "speaker": "pakmail",
+      "bm": "Orang tua-tua dah cakap dari dulu. Rimau putih tu yang bawa banjir dulu. Dia bawa bala.",
+      "en": "The old folk have always said it. That white tiger brought the flood, back then. He brings misfortune."
+    },
+    "k2.bayu.hill2": {
+      "speaker": "bayu",
+      "bm": "Pak Mail... tangan Pak Cik...",
+      "en": "Pak Mail... your hands..."
+    },
+    "k2.pakmail.hill4": {
+      "speaker": "pakmail",
+      "bm": "Balik, Bayu. Esok Pak Cik sendiri yang jaga sawah ni.",
+      "en": "Go home, Bayu. Tomorrow I'll guard these fields myself."
+    },
+    "k2.bayu.end": {
+      "speaker": "bayu",
+      "bm": "Kelip... apa yang sedang berlaku pada kampung ni?",
+      "en": "Kelip... what's happening to this village?"
     }
   }
 }

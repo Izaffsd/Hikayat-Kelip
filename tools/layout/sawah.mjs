@@ -60,6 +60,38 @@ const POLE = { scale: 1.35, anchor: 5.95, sag: 0.3, clearance: 2.9, hands: 1.98,
 const INK = { depth: 0.12, clear: 0.5, ring1: 0.655 };
 
 /**
+ * 2.3 Bayang Belang on the hill's east flank. Terrace ring k is the paddy 1 m per ring above the valley (11 just under
+ * the crown, 1 at the foot); RING gives the elliptical distance of each paddy's middle (`d11` for ring 11, `step`
+ * apart). Angles θ are degrees round the hill: 0 east, negative toward the north-east (−z).
+ * The chase runs switchbacks down the flank, ring by ring, from just under the crown's north-east edge to ring 2 in
+ * the east, where the old scarecrow stands; four scarecrows stand by the way (`stops`: Tok Belang pounces at each).
+ * Bayu ends the chase on ring 5 straight up the slope from it, 3 m above: the jump and glide down onto the swarm
+ * teaches Buah Angin.
+ */
+const RING = { d11: 0.143, step: 0.0697, out: 0.021 };
+const BELANG = {
+  legs: [
+    [10, -62, -16],
+    [9, -13, -50],
+    [8, -53, -10],
+    [7, -6, -44],
+    [6, -47, -47],
+    [5, -44, -4],
+    [4, -2, -2],
+    [3, -5, -5],
+    [2, -8, -10],
+  ],
+  stops: [
+    [10, -48],
+    [9, -32],
+    [7, -26],
+    [5, -24],
+  ],
+  old: [2, 0],
+  view: [5, 0],
+};
+
+/**
  * The kite festival race (2.1, GDD "kite festival race through the harvest"): from the festival's launch tower out
  * over the paddies, up the terraces past the Pelita Bumi to the crown's tower, and the long glide home. Gates are
  * hoops hung from flying kites; their centres sit on the glide a racer flies at cruise (data/tuning/player.json
@@ -98,6 +130,35 @@ const TERRAIN = {
 };
 
 const groundAt = (x, z) => terrainHeight(TERRAIN, x, z);
+
+/** A point on the hill at angle θ (degrees) and elliptical distance d, on the ground. */
+const onHill = (theta, d) => {
+  const a = (theta * Math.PI) / 180;
+  const x = HILL.x + Math.cos(a) * HILL.rx * d;
+  const z = HILL.z + Math.sin(a) * HILL.rz * d;
+  return [x, groundAt(x, z), z];
+};
+/** The middle of terrace ring k's paddy (`out`: a share of a ring further out). */
+const ringD = (k, out = 0) => RING.d11 + (11 - k) * RING.step + out * RING.step;
+/** Yaw (degrees, the layout's convention: 0 = +Z) from one point toward another. */
+const yawTo = (a, b) => (Math.atan2(b[0] - a[0], b[2] - a[2]) * 180) / Math.PI;
+
+/**
+ * A path along terrace rings: each leg runs round ring k from θ0 to θ1, sampled about every 2 m; between legs the path
+ * steps straight down to the next ring (a leap for the tiger, PathMover `leapMinRise`).
+ * @param {number[][]} legs [k, θ0, θ1]
+ * @returns {number[][]}
+ */
+function terracePath(legs) {
+  const points = [];
+  for (const [k, from, to] of legs) {
+    const d = ringD(k);
+    const arc = (Math.abs(to - from) * Math.PI * HILL.rx * d) / 180;
+    const n = Math.max(1, Math.ceil(arc / 2));
+    for (let i = from === to ? n : 0; i <= n; i++) points.push(onHill(from + ((to - from) * i) / n, d));
+  }
+  return points;
+}
 
 /** Rice in the paddies (src/world/Rice.js): ripe gold at the tips over green stems. */
 const RICE = {
@@ -267,13 +328,25 @@ export function sawah() {
     [92, -70, 300],
   ])
     put('pondok_sawah', x, z, yaw);
-  for (let k = 0; k < 12; k++) {
-    const a = -0.9 + (k / 11) * 1.4;
-    const r = 34 + (k % 3) * 12;
-    const x = HILL.x + Math.cos(a) * r * 1.2;
-    const z = HILL.z + Math.sin(a) * r;
+  // Scarecrows across the east flank's paddies (2.3's own stand by its chase and are story props).
+  for (const [k, theta] of [
+    [10, -78],
+    [9, 8],
+    [8, 14],
+    [7, 18],
+    [6, -16],
+    [6, 26],
+    [4, -30],
+    [4, 22],
+    [3, -40],
+    [3, 32],
+    [2, -30],
+    [1, 12],
+  ]) {
+    const [x, , z] = onHill(theta, ringD(k, 0.25));
     put(k % 2 ? 'orang_orang_a' : 'orang_orang_b', x, z, random() * 360);
   }
+  belangChase(L);
   put('pelita_bumi', HILL.x, HILL.z, 0);
   L.marker('pelita_bumi', [HILL.x + 3, groundAt(HILL.x + 3, HILL.z) + 0.2, HILL.z], -90);
   L.marker('scarecrows', [HILL.x + 40, groundAt(HILL.x + 40, HILL.z - 4) + 0.2, HILL.z - 4], -90);
@@ -452,4 +525,57 @@ function festivalRace(L, put) {
   line.push([...home.p, 1]);
   line.push(at(finish), at(along(finish, cDir, 4)));
   L.path('race_adi_sawah', line);
+}
+
+/**
+ * 2.3 Bayang Belang: the way up from the west paddies, the crown's north-east edge where the tiger is first seen, the
+ * chase path with its scarecrow stops, the old scarecrow and the swarm's ground on ring 2, Bayu's view on ring 5, the
+ * tiger's way out north-east and Pak Mail's way up from his house (BELANG).
+ * @param {Layout} L
+ */
+function belangChase(L) {
+  L.marker('belang_start', [-10, groundAt(-10, -64) + 0.2, -64], 70);
+  const crown = onHill(-40, 0.085);
+  L.trigger('s_crown_east', [crown[0], crown[1] + 1, crown[2]], { r: 4 });
+  L.marker('crown_east', [crown[0], crown[1] + 0.2, crown[2]], 140);
+  const path = terracePath(BELANG.legs);
+  L.path('belang_chase', path);
+  BELANG.stops.forEach(([k, theta], i) => {
+    const p = onHill(theta, ringD(k, RING.out / RING.step));
+    L.marker(`sc_${i + 1}`, [p[0], p[1], p[2]], theta + 90);
+  });
+  const old = onHill(BELANG.old[1], ringD(BELANG.old[0]));
+  L.marker('sc_tua', old, 200);
+  const end = path[path.length - 1];
+  L.marker('belang_end', end, yawTo(end, old));
+  const view = onHill(BELANG.view[1], ringD(BELANG.view[0]));
+  // From the ring above the old scarecrow down to it: wherever Bayu is here once the tiger waits, the swarm comes out.
+  L.trigger('s_swarm_view', [(view[0] + old[0]) / 2 - 2, (view[1] + old[1]) / 2, old[2]], { h: [14, 4, 10] });
+  L.marker('swarm_view', [view[0], view[1] + 0.2, view[2]], 90);
+  // Down off the hill and away south along its dry eastern foot (the shore lies just east), into the night.
+  const exit = [onHill(-6, ringD(1)), onHill(-4, 1.08)];
+  for (const [x, z] of [
+    [158, -14],
+    [160, 8],
+    [154, 34],
+  ])
+    exit.push([x, groundAt(x, z), z]);
+  L.path('belang_exit', exit);
+  // Halfway: the chase reaches ring 7.
+  const mid = onHill(BELANG.legs[3][1], ringD(BELANG.legs[3][0]));
+  L.trigger('s_chase_mid', [mid[0], mid[1] + 1, mid[2]], { r: 4 });
+  // Pak Mail hurries up from the lane below his house, round the hill's foot to ring 2 beside the old scarecrow, and
+  // later walks home the same way.
+  const home = [
+    [82, 16],
+    [104, 8],
+    [128, -2],
+    [146, -16],
+  ].map(([x, z]) => [x, groundAt(x, z), z]);
+  const up = [home[3], onHill(12, 1.0), onHill(10, ringD(1)), onHill(8, ringD(2))];
+  L.path('pakmail_hill', up);
+  L.marker('pakmail_hill', up[0], -30);
+  const meet = up[up.length - 1];
+  L.marker('pakmail_meet', meet, yawTo(meet, old));
+  L.path('pakmail_down', [...up].reverse().concat(home.slice(0, 3).reverse()));
 }

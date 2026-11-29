@@ -54,10 +54,37 @@
     "player:attack": [
       {
         "sound": "whoosh_light",
-        "if": { "move": ["strike_1", "strike_2", "strike_3", "counter"] },
+        "if": {
+          "move": [
+            "strike_1",
+            "strike_2",
+            "strike_3",
+            "counter",
+            "akar_2",
+            "bayang_1",
+            "air_1",
+            "air_2",
+            "air_3",
+            "wan_1",
+            "wan_2"
+          ]
+        },
         "rate": [0.95, 1.08]
       },
-      { "sound": "whoosh_heavy", "if": { "move": ["heavy", "finisher"] } }
+      {
+        "sound": "whoosh_heavy",
+        "if": {
+          "move": ["heavy", "finisher", "akar_1", "bayang_2", "harimau", "bulan", "kelip_burst", "wan_3"]
+        }
+      }
+    ],
+    "player:dive": [
+      { "sound": "angin_dive", "if": { "stage": "start" }, "priority": 3 },
+      { "sound": "angin_impact", "if": { "stage": "land" }, "priority": 3 }
+    ],
+    "story:buah": [
+      { "sound": "page_flip", "priority": 2 },
+      { "sound": "kelip_twinkle", "delay": 0.25, "gain": -4 }
     ],
     "player:parry": [
       { "sound": "block_staff", "priority": 2 },

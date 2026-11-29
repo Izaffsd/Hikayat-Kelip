@@ -1,3 +1,4 @@
+import { Group, Mesh } from 'three/webgpu';
 import { NpcActor } from '../ai/NpcActor.js';
 import { TokBelang } from '../ai/TokBelang.js';
 import { data } from '../core/Data.js';
@@ -5,12 +6,16 @@ import { EV } from '../core/events.js';
 import { Tendrils } from '../render/Tendrils.js';
 
 const DEG = Math.PI / 180;
+/** How far a toppled prop leans (radians from upright): over on its side, the arms propping it up a little. */
+const TOPPLED = 1.42;
 
 /**
  * The story's cast in the current region (TECHNICAL §9): Tok Belang, the villagers (Adi, Mak Som), story props from
- * props/props_slice and Kelam's tendrils. Missions direct them through host actions (`tiger`, `npc`, `prop`,
- * `tendrils`); models load on first use (a `load` command starts the download without waiting), are compiled
- * before they appear, and are released when the region changes.
+ * props/props_slice or the region's kits (a scarecrow the tiger knocks down) and Kelam's tendrils. Missions direct
+ * them through host actions (`tiger`, `npc`, `prop`, `topple`, `tendrils`); models load on first use (a `load`
+ * command starts the download without waiting), are compiled before they appear, and are released when the region
+ * changes. When the tiger pounces at a chase stop, the prop standing there topples away from it and a wisp hiding in
+ * it bursts into motes (2.3: he is chasing Kelam's wisps, not the scarecrows).
  */
 export class StoryActors {
   /**
@@ -31,8 +36,13 @@ export class StoryActors {
     /** @type {TokBelang|null} */
     this.tiger = null;
     this._tigerLoad = null;
-    /** @type {Map<string, import('three').Object3D>} */
+    /**
+     * Placed props by `name@at`: a pivot on the ground (it tips over about it) holding the prop.
+     * @type {Map<string, Group>}
+     */
     this.props = new Map();
+    /** Props falling over: the pivot, seconds in, the fall's length. */
+    this._topples = [];
     /** @type {Tendrils|null} */
     this.tendrils = null;
     this._generation = 0;
@@ -50,8 +60,11 @@ export class StoryActors {
     }
     const tiger = await this._tigerActor();
     if (command === 'chase') {
-      tiger.chase(this._path(action.path), action.end ? this._markerPose(action.end) : null);
-    } else if (command === 'standoff') {
+      const stops = (action.stops ?? []).map((at) => this.point(at.includes(':') ? at : `marker:${at}`));
+      tiger.chase(this._path(action.path), action.end ? this._markerPose(action.end) : null, stops);
+    } else if (command === 'run') tiger.run(this._path(action.path));
+    else if (command === 'pounce') tiger.pounce(this.point(action.at));
+    else if (command === 'standoff') {
       const pose = this._markerPose(action.at);
       tiger.standoff(pose.position, pose.yaw);
     } else if (command === 'roar') tiger.roar();
@@ -99,25 +112,48 @@ export class StoryActors {
   }
 
   /**
-   * Sets a prop from props/props_slice (found by node name) at a point, facing the marker's way. Placing the same
-   * prop at the same point again does nothing, so mission setups can repeat it.
-   * @param {string} name e.g. 'hikayat_open'
+   * Sets a prop at a point, facing the marker's way: a node of props/props_slice, or else a piece of the region's
+   * kits (sharing the kit's geometry and materials). Placing the same prop at the same point again does nothing, so
+   * mission setups can repeat it.
+   * @param {string} name e.g. 'hikayat_open', 'orang_orang_a'
    * @param {string} at 'marker:x'
+   * @param {{ scale?: number }} [options]
    */
-  prop(name, at) {
+  prop(name, at, { scale = 1 } = {}) {
     const key = `${name}@${at}`;
     if (this.props.has(key)) return;
-    const source = this.engine.props?.scene.getObjectByName(name);
-    if (!source) throw new Error(`StoryActors: no prop "${name}"`);
-    const object = source.clone(true);
+    const object = this._propObject(name);
+    object.scale.setScalar(scale);
     const p = this.point(at);
-    object.position.set(p.x, p.y, p.z);
-    object.rotation.set(0, this._markerPoseOrNull(at)?.yaw ?? 0, 0);
-    object.traverse((node) => {
-      if (node.isMesh) node.frustumCulled = false;
-    });
-    this.engine.scene.add(object);
-    this.props.set(key, object);
+    const pivot = new Group();
+    pivot.name = `prop:${key}`;
+    pivot.position.set(p.x, p.y, p.z);
+    pivot.rotation.order = 'YXZ';
+    pivot.rotation.y = this._markerPoseOrNull(at)?.yaw ?? 0;
+    pivot.userData.at = at;
+    pivot.add(object);
+    this.engine.scene.add(pivot);
+    this.props.set(key, pivot);
+  }
+
+  /**
+   * Tips over the prop standing at a point, falling toward `yaw` (radians; default: the marker's right), over
+   * `seconds` (0: already down).
+   * @param {string} at 'marker:x'
+   * @param {{ seconds?: number, yaw?: number }} [options]
+   */
+  topple(at, { seconds = 0.7, yaw } = {}) {
+    for (const pivot of this.props.values()) {
+      if (pivot.userData.at !== at || pivot.userData.fallen) continue;
+      pivot.userData.fallen = true;
+      const facing = pivot.rotation.y;
+      const fall = yaw ?? facing - Math.PI / 2;
+      // Turn the pivot to the fall's direction and the prop inside back, so only the tip shows.
+      pivot.rotation.y = fall;
+      pivot.children[0].rotation.y += facing - fall;
+      if (seconds <= 0) pivot.rotation.x = TOPPLED;
+      else this._topples.push({ pivot, t: 0, seconds });
+    }
   }
 
   /**
@@ -143,6 +179,16 @@ export class StoryActors {
    * @param {{ x: number, y: number, z: number }} feet the player
    */
   update(dt, feet) {
+    for (let i = this._topples.length - 1; i >= 0; i--) {
+      const fall = this._topples[i];
+      fall.t += dt;
+      const u = Math.min(1, fall.t / fall.seconds);
+      // Slow to start, fast at the end (it falls), with a small bounce as it lands.
+      const bounce =
+        u >= 1 ? 0 : Math.max(0, Math.sin((u - 0.85) * Math.PI * 6.7)) * 0.06 * (u > 0.85 ? 1 : 0);
+      fall.pivot.rotation.x = TOPPLED * Math.min(1, u * u) - bounce;
+      if (u >= 1) this._topples.splice(i, 1);
+    }
     const camera = this.engine.camera;
     this.tiger?.update(dt, feet, camera);
     for (const npc of this.npcs.values()) npc.update(dt, feet, camera);
@@ -154,6 +200,7 @@ export class StoryActors {
     this._generation++;
     for (const object of this.props.values()) object.removeFromParent();
     this.props.clear();
+    this._topples.length = 0;
     this.tiger?.dispose();
     this.tiger = null;
     this._tigerLoad = null;
@@ -169,6 +216,50 @@ export class StoryActors {
 
   dispose() {
     this.clearRegion();
+  }
+
+  /** A prop's meshes: a clone of a props_slice node, or a kit piece's parts (shared geometry and materials). */
+  _propObject(name) {
+    const source = this.engine.props?.scene.getObjectByName(name);
+    let object;
+    if (source) object = source.clone(true);
+    else {
+      const piece = this.engine.world?.pieces?.get(name);
+      if (!piece) throw new Error(`StoryActors: no prop "${name}"`);
+      object = new Group();
+      for (const part of piece.parts) {
+        const mesh = new Mesh(part.geometry, part.material);
+        mesh.matrixAutoUpdate = false;
+        mesh.matrix.copy(part.matrix);
+        mesh.castShadow = true;
+        object.add(mesh);
+      }
+    }
+    object.name = name;
+    object.traverse((node) => {
+      if (node.isMesh) node.frustumCulled = false;
+    });
+    return object;
+  }
+
+  /**
+   * The tiger reached a chase stop: the prop there falls away from him and the wisp hiding in it bursts.
+   * @param {string} kind
+   * @param {number} index
+   * @param {{ x: number, y: number, z: number }} point
+   */
+  _tigerEvent(kind, index, point) {
+    if (kind !== 'pounce' || !point) return;
+    const tiger = this.tiger;
+    const away = tiger ? Math.atan2(point.x - tiger.position.x, point.z - tiger.position.z) : undefined;
+    for (const pivot of this.props.values()) {
+      const p = pivot.position;
+      if (Math.hypot(p.x - point.x, p.z - point.z) < 0.6) this.topple(pivot.userData.at, { yaw: away });
+    }
+    this.engine.motes.burst(point.x, point.y + 1.3, point.z);
+    const bus = this.engine.bus;
+    bus.emit(EV.SOUND, { id: 'wisp_dissolve', at: point, gain: -2, ref: 10, priority: 3 });
+    bus.emit(EV.TIGER_POUNCE, { index });
   }
 
   /** A character GLB by manifest key, loaded once per region (one reference held until `clearRegion`). */
@@ -199,6 +290,7 @@ export class StoryActors {
       const tiger = new TokBelang({ gltf, parent: this.engine.scene, tuning: data('tuning/tiger') });
       tiger.onSound = (id, gain) =>
         this.engine.bus.emit(EV.SOUND, { id, at: tiger.position, gain, ref: 8, priority: 3 });
+      tiger.onEvent = (kind, index, point) => this._tigerEvent(kind, index, point);
       if (!(await this._prepare(tiger.root, generation))) {
         tiger.dispose();
         return tiger;

@@ -83,6 +83,8 @@ export class World {
     for (const entry of kitEntries) {
       for (const [name, piece] of LevelBuilder.indexKit(loaded.get(entry.url))) pieces.set(name, piece);
     }
+    /** The kit pieces by name (story props are built from them). */
+    this.pieces = pieces;
 
     this.scene.add(this.root);
     this.sky = new Sky();

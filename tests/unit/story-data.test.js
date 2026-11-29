@@ -53,8 +53,10 @@ const ACTIONS = new Set([
   'sound',
   'course',
   'ink',
+  'buah',
+  'topple',
 ]);
-const TIGER_COMMANDS = new Set(['load', 'chase', 'standoff', 'roar', 'hide']);
+const TIGER_COMMANDS = new Set(['load', 'chase', 'standoff', 'roar', 'hide', 'run', 'pounce']);
 const NPC_COMMANDS = new Set(['load', 'place', 'run', 'flee', 'hold', 'face', 'ink', 'hide']);
 const NPC = data('tuning/npc');
 const MODELS = data('generated/assets').assets;
@@ -82,6 +84,8 @@ const ARGUMENTS = new Set([
   'gain',
   'ref',
   'award',
+  'scale',
+  'stops',
 ]);
 
 const content = await StoryDirector.loadData();
@@ -156,6 +160,7 @@ function checkAction(action, mission, region, where) {
     expect(encounters[value].region, `${where}: encounter ${value} region`).toBe(region.id);
   }
   if (key === 'next') expect(content.missions[value], `${where}: next ${value}`).toBeDefined();
+  if (key === 'buah') expect(data('combat/buah').buah[value], `${where}: buah ${value}`).toBeDefined();
   if (key === 'region') {
     expect(regions[value], `${where}: region ${value}`).toBeDefined();
     expect(Object.keys(regions[value].markers)).toContain(action.marker ?? 'spawn');
@@ -167,7 +172,12 @@ function checkAction(action, mission, region, where) {
     if (action.path) expect(region.paths[action.path], `${where}: path ${action.path}`).toBeDefined();
     if (action.end) expectPoint(region, action.end, where);
     if (action.at) expectPoint(region, action.at, where);
+    for (const stop of action.stops ?? []) expectPoint(region, stop, where);
+    if (value === 'chase' || value === 'run')
+      expect(action.path, `${where}: tiger ${value} needs a path`).toBeDefined();
+    if (value === 'pounce') expect(action.at, `${where}: tiger pounce needs a point`).toBeDefined();
   }
+  if (key === 'topple') expectPoint(region, value, where);
   if (key === 'pose') expect(data('animation/human').states[value], `${where}: pose ${value}`).toBeDefined();
   if (key === 'npc') {
     expect(NPC.models[value], `${where}: villager ${value}`).toBeDefined();
@@ -264,6 +274,8 @@ describe('story data', () => {
           if (c.cutscene) expect(scenes[c.cutscene], where).toBeDefined();
           if (c.interact) expectPoint(region, c.interact, where);
           if (c.event) expect(events, `${where}: event ${c.event}`).toContain(c.event);
+          if (c.tiger)
+            expect(['chase', 'toStandoff', 'standoff', 'pounce', 'run', 'hidden'], where).toContain(c.tiger);
         }
       }
       for (const [where, list] of actionLists(mission)) {

@@ -8,10 +8,11 @@ Setup done except the items that need Izaf (2026-10-16). The project lives at `D
   private, which needs him (github.com → Settings → General → Danger Zone → Change visibility, or say "login" for a
   fresh `gh auth login --web`). **Vercel is connected:** production is https://hikayat-kelip.vercel.app (every push to
   `main` deploys; GitHub shows the Vercel status per commit).
-- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1, M2, M3 done.
-  M3 done. **Resume with M4 (buah combos; 2.3 Bayang Belang):** the eight named buah as data, two learned per
-  chapter from Tok Wan's pages (Chapter 2's first buah), and 2.3: chase Tok Belang, who seems to attack the
-  scarecrows on the hill's east flank (he is chasing Kelam wisps), the official legend on page 2 comes in M5. Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
+- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1–M4 done.
+  **Resume with M5 (2.4 Pelita Bumi):** Pak Mail as a harimau jadian boss in three phases in the flooding paddy by
+  the river (`marker:arena`, the flood paddy), the buffalo herd as hazard and shield, then the climb to relight the
+  Pelita Bumi on the crown and page 2 (the official legend). 2.3 ends with Kelam's ink on his hands and no `next`
+  yet. Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
   langkah/tangkis clips (library clips stand in), the repo's visibility, fewer shader variants if the iPhone's Boot
   line asks for it. Any `BUG:`/`FEEL:` from Izaf comes first.
 - **Visual tests:** run `npm run chrome:test` once, then `npx playwright test`: every test is a tab in that one window
@@ -354,6 +355,29 @@ the Pelita and its page → browser tests on both backends → commit and push (
     stagger and kuncian); browser tests: the kuncian in the sandbox on both backends (prompt, the kneeling lock,
     freed), all of 2.2 by a bot (the ink respawn, the three-rope crossing in ~11 s with no falls, both hunters
     freed by kuncian, the achievement), the rope chain to the next rope, and 2.1 and the trial as before.
+- **M4 done (2026-11-29)** (D-062 … D-066): the buah, 2.3 Bayang Belang.
+  - **Buah** (`data/combat/buah.json`): all eight as branches of the move graph, open once learned (save schema 3:
+    `progression.buah`, migration and test): Angin (strike on the wau), Akar, Bayang, Harimau, Air, Bulan, Kelip,
+    Wan, each with its input, moves and where it is learned (two per chapter from Chapter 2; the later chapters tune
+    theirs). A page of the hikayat opens at the left when one is learned (name, Tok Wan's note, the inputs for the
+    device in use; it stays until the buah is used), the journal lists them, achievement Buah Pertama.
+  - **Buah Angin:** a swoop from the wau that keeps the glide's momentum and steers onto the threat below (over the
+    terraces in between), invulnerable, hits what it passes and lands with a ring; authored `angin_dive` pose,
+    pitched along the plunge, the library overhead swing on landing; a rush and an impact sound (synthesised).
+  - **Tok Belang:** chase stops where he pounces (crouch, leap, swipe; on the run when the player is on his tail),
+    `pounce` and `run` commands, a step condition waiting for him; story props from the region's kits that fall
+    over, and a hidden wisp bursting into motes where he strikes.
+  - **2.3:** up the terrace hill from the west paddies; from the crown's north-east edge Tok Belang leaps at a
+    scarecrow; the chase down the east flank's switchbacks past four scarecrows (137 m, eight leaps); a 9 s cutscene:
+    he knocks down the old scarecrow and Kelam's shadows pour out — he was hunting them; he looks at Kelip and
+    leaves; Buah Angin's page, the jump from the ring above onto the swarm; dawn; Pak Mail blames the tiger with the
+    village's old story as Kelam's ink shows on his hands. 2.2 hands over to 2.3 through a fade.
+  - **Verified:** 210 unit tests (every buah branch and its window, the dive onto a dummy, forward with no target,
+    after the wau and not long after, a swoop over three terrace steps onto a wisp; the tiger's stops, swipes on the
+    run, lone pounce and exit run; the step waiting for the tiger; save migration 2→3; 2.3's data); browser tests:
+    all of 2.3 by a bot (the climb in ~13 s, the chase in ~16 s with no falls and all four pounces, the reveal with
+    the tiger in place, the page card, a dive that hits three wisps, the swarm cleared, Pak Mail, the save with
+    Buah Angin and the achievement), Buah Angin in free roam on both backends, and 2.2's hand-over.
 
 ## Setup checklist status
 

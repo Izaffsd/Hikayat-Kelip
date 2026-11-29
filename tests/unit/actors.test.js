@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { Group, PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { PathMover } from '../../src/ai/PathMover.js';
+import { TokBelang } from '../../src/ai/TokBelang.js';
 import { RaceTimer, formatRaceTime } from '../../src/competitive/RaceTimer.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import { EV } from '../../src/core/events.js';
 import { createDefaultSave } from '../../src/core/saveSchema.js';
+import tigerTuning from '../../src/data/tuning/tiger.json';
 
 const PATH = [
   { x: 0, y: 1, z: 0 },
@@ -64,5 +67,64 @@ describe('RaceTimer', () => {
     expect(formatRaceTime(0)).toBe('0:00.00');
     expect(formatRaceTime(14.567)).toBe('0:14.57');
     expect(formatRaceTime(75.2)).toBe('1:15.20');
+  });
+});
+
+describe('Tok Belang (the chase with stops)', () => {
+  /** The tiger on a bone-less stand-in model (the animation has nothing to turn; the motion is what is tested). */
+  function makeTiger() {
+    const tiger = new TokBelang({ gltf: { scene: new Group() }, parent: new Group(), tuning: tigerTuning });
+    const events = [];
+    tiger.onEvent = (kind, index) => events.push([kind, index]);
+    return { tiger, events, camera: new PerspectiveCamera() };
+  }
+  const LINE = [new Vector3(0, 0, 0), new Vector3(0, 0, 30), new Vector3(0, 0, 60)];
+  const STOPS = [
+    { x: 1.5, y: 0, z: 15 },
+    { x: -1.5, y: 0, z: 40 },
+  ];
+
+  it('pounces at each stop in order when it leads, pausing there, then runs on to its end', () => {
+    const { tiger, events, camera } = makeTiger();
+    tiger.chase(LINE, { position: { x: 0, y: 0, z: 62 }, yaw: 0 }, STOPS);
+    const modes = new Set();
+    // The player keeps 10 m behind (inside the lead, outside the swipe-on-the-run range).
+    for (let i = 0; i < 60 * 30 && tiger.mode !== 'standoff'; i++) {
+      tiger.update(1 / 60, { x: 0, y: 0, z: Math.max(0, tiger.position.z - 10) }, camera);
+      modes.add(tiger.mode);
+    }
+    expect(events).toEqual([
+      ['pounce', 0],
+      ['pounce', 1],
+    ]);
+    expect(modes.has('pounce')).toBe(true);
+    expect(tiger.mode).toBe('standoff');
+    expect(tiger.position.z).toBeCloseTo(62, 0);
+  });
+
+  it('with the player on its tail it swipes at a stop on the run', () => {
+    const { tiger, events, camera } = makeTiger();
+    tiger.chase(LINE, null, STOPS);
+    const modes = new Set();
+    for (let i = 0; i < 60 * 3; i++) {
+      tiger.update(1 / 60, { x: 0, y: 0, z: tiger.position.z - 2 }, camera);
+      modes.add(tiger.mode);
+    }
+    expect(events[0]).toEqual(['pounce', 0]);
+    expect(modes.has('pounce')).toBe(false);
+  });
+
+  it('a lone pounce goes back to waiting; run leaves along a path and is gone at its end', () => {
+    const { tiger, events, camera } = makeTiger();
+    tiger.standoff({ x: 0, y: 0, z: 0 }, 0);
+    tiger.pounce({ x: 0, y: 0, z: 3 });
+    expect(tiger.mode).toBe('pounce');
+    for (let i = 0; i < 90; i++) tiger.update(1 / 60, { x: 0, y: 0, z: -20 }, camera);
+    expect(events).toEqual([['pounce', -1]]);
+    expect(tiger.mode).toBe('standoff');
+    expect(tiger.position.z).toBeCloseTo(0, 5);
+    tiger.run([new Vector3(0, 0, 20)]);
+    for (let i = 0; i < 60 * 6 && tiger.visible; i++) tiger.update(1 / 60, { x: 0, y: 0, z: -20 }, camera);
+    expect(tiger.visible).toBe(false);
   });
 });

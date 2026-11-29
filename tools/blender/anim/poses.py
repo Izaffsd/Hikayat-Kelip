@@ -158,6 +158,34 @@ POSES: dict[str, dict] = {
         "thumb": 20,
         "breath": 2.0,
     },
+    # Buah Angin (Chapter 2), the dive from the wau: the tongkat raised overhead in both hands for a downward strike,
+    # body arched back a little, head down watching the target, the left knee tucked and the right leg trailing.
+    # The game pitches the whole avatar forward along the plunge.
+    "angin_dive": {
+        "aim": [
+            ("spine_01", (0.0, 0.12, 1.0)),
+            ("spine_03", (0.0, 0.18, 0.98)),
+            ("clavicle_l", (0.7, 0.05, 0.7)),
+            ("clavicle_r", (-0.7, 0.05, 0.7)),
+            ("upperarm_l", (0.12, 0.3, 0.95)),
+            ("upperarm_r", (-0.12, 0.3, 0.95)),
+            ("lowerarm_l", (-0.55, 0.45, 0.7)),
+            ("lowerarm_r", (0.55, 0.45, 0.7)),
+            ("hand_l", (-0.5, 0.55, 0.67)),
+            ("hand_r", (0.5, 0.55, 0.67)),
+            ("neck_01", (0.0, -0.35, 0.94)),
+            ("Head", (0.0, -0.7, 0.71)),
+            ("thigh_l", (0.1, -0.8, -0.6)),
+            ("thigh_r", (-0.08, -0.35, -0.94)),
+            ("calf_l", (0.0, 0.55, -0.83)),
+            ("calf_r", (0.0, 0.8, -0.6)),
+            ("foot_l", (0.0, -0.3, -0.95)),
+            ("foot_r", (0.0, 0.2, -0.98)),
+        ],
+        "curl": 75,
+        "thumb": 40,
+        "breath": 1.0,
+    },
 }
 
 

@@ -3,6 +3,8 @@ import { approachAngle } from '../player/Traversal.js';
 import { attackCentre } from './hit.js';
 
 const DEG = Math.PI / 180;
+/** Presses that can queue the next move of a string. */
+const PRESSES = ['strike', 'heavy'];
 
 /**
  * Bayu's silat (TECHNICAL §6; GDD pillar "Silat that feels earned: read, step, parry, lock").
@@ -13,8 +15,11 @@ const DEG = Math.PI / 180;
  * tangkis (guard; perfect when pressed within the window before impact → the attacker staggers; later → block with
  * chip damage), hit stun, the Semangat finisher, and the kuncian (the context button on a staggered Cursed villager
  * within reach: Bayu steps to the villager's side and locks the arm; the villager is freed at once, a boss loses a
- * share of its corruption). While an action runs, Traversal is in its `combat` state and this system moves the
- * character (lunges and steps never leave the ground). Health regenerates out of combat.
+ * share of its corruption). The buah (data/combat/buah.json, once learned) branch the move graph: a press while a
+ * move, a langkah, the wau or the moment after a perfect tangkis runs starts the buah's move instead; Buah Angin is a
+ * dive from the air onto a threat below. While an action runs, Traversal is in its `combat` state and this system
+ * moves the character (lunges and steps never leave the ground; the dive is the one action in the air). Health
+ * regenerates out of combat.
  */
 export class CombatSystem {
   /**
@@ -28,11 +33,19 @@ export class CombatSystem {
    * @param {{ has(move: string): boolean }} options.abilities
    * @param {import('../ai/EnemyDirector.js').EnemyDirector} options.director
    * @param {{ get(path: string): any }} options.settings
+   * @param {object} [options.buah] data/combat/buah.json (none: no buah)
    */
-  constructor({ traversal, character, input, time, bus, data, abilities, director, settings }) {
+  constructor({ traversal, character, input, time, bus, data, abilities, director, settings, buah = null }) {
     Object.assign(this, { traversal, input, time, bus, data, abilities, director, settings });
     this.cc = character;
-    /** @type {'idle'|'attack'|'finisher'|'dodge'|'guard'|'hit'|'kuncian'} */
+    this.buah = buah ?? { windows: {}, buah: {}, moves: {}, dive: null };
+    /** Every move by name: the strings in moves.json and the buah's moves. */
+    this.moves = { ...data.player.moves, ...this.buah.moves };
+    /** Buah branches by `<from>:<press>`. */
+    this._branches = new Map();
+    for (const [id, b] of Object.entries(this.buah.buah))
+      this._branches.set(`${b.from}:${b.press}`, { id, ...b });
+    /** @type {'idle'|'attack'|'finisher'|'dodge'|'guard'|'hit'|'kuncian'|'dive'} */
     this.state = 'idle';
     /** Ticks into the current action. */
     this.t = 0;
@@ -46,7 +59,20 @@ export class CombatSystem {
     this.target = null;
     this.hardLock = false;
     this._queued = null;
+    /** Tick into the current move at which the queued move starts, and the buah it belongs to (or null). */
+    this._queuedAt = 0;
+    this._queuedBuah = null;
     this._hitIds = new Set();
+    /** Who the last swing hit (a flowing buah turns to someone else). */
+    this._lastHitIds = new Set();
+    /** When the wau last closed, a langkah last ended and a perfect tangkis last landed (game seconds). */
+    this._glideClosedAt = -1e9;
+    this._dodgeEndedAt = -1e9;
+    this._parryUntil = -1;
+    this._prevTraversal = 'ground';
+    /** The Buah Angin dive in progress: its velocity, its mark, whether a wall stopped it, the tick it landed. */
+    this._dive = { vx: 0, vy: 0, vz: 0, target: null, walled: false, landedAt: 0 };
+    this._aim = { x: 0, y: -1, z: 0 };
     this._dodge = { dirX: 0, dirZ: 0, start: -1e9, last: 0, origin: { x: 0, z: 0 } };
     this._guardStart = -1e9;
     this._recovering = 0;
@@ -78,6 +104,11 @@ export class CombatSystem {
     return this.director.lockable(this._currentFeet(), this.data.kuncian.range);
   }
 
+  /** Whether a Buah Angin dive has reached the ground (its landing strike plays). */
+  get diveLanded() {
+    return this.state === 'dive' && this._dive.landedAt > 0;
+  }
+
   /** Whether the current dodge ticks are invulnerable. */
   get iFrames() {
     const l = this.data.langkah;
@@ -95,6 +126,9 @@ export class CombatSystem {
    * @param {{ x: number, z: number, magnitude: number }} intent
    */
   fixedUpdate(dt, intent) {
+    const tvState = this.traversal.state;
+    if (this._prevTraversal === 'glide' && tvState !== 'glide') this._glideClosedAt = this.time.gameTime;
+    this._prevTraversal = tvState;
     this._updateLock(intent);
     this._regen(dt);
     if (this._snareLeft > 0) {
@@ -105,16 +139,19 @@ export class CombatSystem {
     if (this._dodgeCooldown > 0) this._dodgeCooldown--;
     switch (this.state) {
       case 'idle':
-        this._idle(intent);
+        if (!this._tryDive()) this._idle(intent);
         break;
       case 'attack':
         this._attackTick(dt, intent);
+        break;
+      case 'dive':
+        this._diveTick(dt);
         break;
       case 'finisher':
         this._finisherTick();
         break;
       case 'dodge':
-        this._dodgeTick();
+        this._dodgeTick(intent);
         break;
       case 'guard':
         this._guardTick();
@@ -170,6 +207,7 @@ export class CombatSystem {
     if (this.state === 'guard' && facingEnemy) {
       const g = this.data.tangkis;
       if (now - this._guardStart <= perfect) {
+        this._parryUntil = this.time.gameTime + (this.buah.windows.afterParry ?? 0);
         this._addSemangat(g.semangat);
         this.time.hitStop(g.hitStop);
         this.trauma = Math.max(this.trauma, g.shake);
@@ -219,6 +257,9 @@ export class CombatSystem {
     this.time.setScale('langkah', 1);
     this.time.setScale('kuncian', 1);
     this._kuncian.enemy = null;
+    this._queued = null;
+    this._parryUntil = -1;
+    this._dodgeEndedAt = -1e9;
     if (this._snareLeft > 0) this._freeOfNet();
     this.bus.emit(EV.PLAYER_HEALTH, { health: this.health, max: this.data.health.max });
     this.bus.emit(EV.LOCK_CHANGED, { id: null });
@@ -232,6 +273,7 @@ export class CombatSystem {
     const buffer = this.traversal._bufferTicks;
     const has = (move) => this.abilities.has(move);
     if (this._tryKuncian()) return;
+    if (this._tryParryBuah(intent)) return;
     if (
       has('finisher') &&
       this.semangat >= this.data.semangat.finisherCost &&
@@ -239,7 +281,7 @@ export class CombatSystem {
       this.inCombat
     ) {
       input.consume('kelip');
-      this._startFinisher();
+      this._startFinisher('finisher', this.data.player.finisher);
       return;
     }
     // In a net, langkah shakes at it instead of stepping.
@@ -272,8 +314,51 @@ export class CombatSystem {
     }
     if (has('heavy') && input.pressedWithin('heavy', buffer)) {
       input.consume('heavy');
-      this._startMove('heavy', intent, true);
+      // Just out of a langkah, the heavy may be a buah (Harimau's pounce).
+      const pounce =
+        this.time.gameTime - this._dodgeEndedAt <= (this.buah.windows.afterDodge ?? 0)
+          ? this._branch('dodge', 'heavy')
+          : null;
+      if (pounce) this._startMove(pounce.move, intent, true, pounce.id);
+      else this._startMove('heavy', intent, true);
     }
+  }
+
+  /**
+   * The open buah branch for a press while `from` runs, if it is learned.
+   * @param {string} from a move name, or 'glide' | 'dodge' | 'parry'
+   * @param {string} press 'strike' | 'heavy' | 'kelip'
+   * @returns {{ id: string, move: string, at?: number }|null}
+   */
+  _branch(from, press) {
+    const b = this._branches.get(`${from}:${press}`);
+    return b && this.abilities.has(`buah_${b.id}`) ? b : null;
+  }
+
+  /**
+   * Just after a perfect tangkis: strike starts Buah Wan, the Kelip button Buah Kelip (with the Semangat it costs).
+   * @param {{ x: number, z: number, magnitude: number }|null} intent
+   * @returns {boolean}
+   */
+  _tryParryBuah(intent) {
+    if (this.time.gameTime > this._parryUntil) return false;
+    const buffer = this.traversal._bufferTicks;
+    const strike = this._branch('parry', 'strike');
+    if (strike && this.input.pressedWithin('strike', buffer)) {
+      this.input.consume('strike');
+      this._parryUntil = -1;
+      this._startMove(strike.move, intent, true, strike.id);
+      return true;
+    }
+    const burst = this._branch('parry', 'kelip');
+    const def = burst ? this.moves[burst.move] : null;
+    if (def && this.semangat >= def.cost && this.input.pressedWithin('kelip', buffer)) {
+      this.input.consume('kelip');
+      this._parryUntil = -1;
+      this._startFinisher(burst.move, def, burst.id);
+      return true;
+    }
+    return false;
   }
 
   _begin(state) {
@@ -295,32 +380,45 @@ export class CombatSystem {
     tv.state = this.cc.grounded ? 'ground' : 'air';
   }
 
-  _startMove(name, intent, snap) {
-    const move = this.data.player.moves[name];
+  _startMove(name, intent, snap, buahId = null) {
+    const move = this.moves[name];
     this.move = move;
     this.moveName = name;
     this._queued = null;
+    this._queuedBuah = null;
+    const last = this._lastHitIds;
+    this._lastHitIds = this._hitIds;
+    this._hitIds = last;
     this._hitIds.clear();
     this._begin('attack');
-    this._face(intent, snap ? Math.PI : 0);
+    const turned = move.retarget ? this._retarget(move.retarget) : false;
+    if (!turned) this._face(intent, snap ? Math.PI : 0);
+    if (move.invulnerable) this._invulnerable = Math.max(this._invulnerable, move.invulnerable);
     if (name === 'counter') this._counterUntil = -1;
     const seconds = (move.startup + move.active + move.recovery) / 60;
-    this.bus.emit(EV.PLAYER_ATTACK, { move: name });
+    this.bus.emit(EV.PLAYER_ATTACK, { move: name, buah: buahId });
+    if (buahId) this.bus.emit(EV.BUAH_USED, { id: buahId, move: name });
     this.bus.emit(EV.COMBAT_ACTION, { action: 'attack', move: name, clip: move.clip, seconds });
   }
 
-  _startFinisher() {
-    const f = this.data.player.finisher;
-    this.semangat = 0;
-    this.bus.emit(EV.SEMANGAT_CHANGED, { value: 0, max: this.data.semangat.max });
+  /**
+   * A burst round Bayu that hits every enemy near: the Semangat finisher (all of the meter) or Buah Kelip (its cost).
+   * @param {string} name
+   * @param {object} f move data
+   * @param {string|null} [buahId]
+   */
+  _startFinisher(name, f, buahId = null) {
+    this.semangat = f.cost ? Math.max(0, this.semangat - f.cost) : 0;
+    this.bus.emit(EV.SEMANGAT_CHANGED, { value: this.semangat, max: this.data.semangat.max });
     this.move = f;
-    this.moveName = 'finisher';
+    this.moveName = name;
     this._hitIds.clear();
     this._begin('finisher');
     this._invulnerable = f.startup + f.active + f.recovery;
     const seconds = (f.startup + f.active + f.recovery) / 60;
-    this.bus.emit(EV.PLAYER_ATTACK, { move: 'finisher' });
-    this.bus.emit(EV.COMBAT_ACTION, { action: 'finisher', move: 'finisher', clip: f.clip, seconds });
+    this.bus.emit(EV.PLAYER_ATTACK, { move: name, buah: buahId });
+    if (buahId) this.bus.emit(EV.BUAH_USED, { id: buahId, move: name });
+    this.bus.emit(EV.COMBAT_ACTION, { action: 'finisher', move: name, clip: f.clip, seconds });
   }
 
   _startDodge(intent) {
@@ -378,20 +476,30 @@ export class CombatSystem {
     this.t++;
     // A stagger mid-combo: the kuncian cuts in once the swing has landed.
     if (this.t > m.startup + m.active && this._tryKuncian()) return;
-    if (this.t > 2) {
-      if (m.next && this.input.pressed('strike')) {
-        this.input.consume('strike');
-        this._queued = m.next;
-      } else if (m.heavyNext && this.input.pressed('heavy')) {
-        this.input.consume('heavy');
-        this._queued = m.heavyNext;
+    if (this.t > 2 && !m.auto) {
+      for (const press of PRESSES) {
+        if (!this.input.pressed(press)) continue;
+        const b = this._branch(this.moveName, press);
+        const next = b ? b.move : press === 'strike' ? m.next : m.heavyNext;
+        if (!next) continue;
+        this.input.consume(press);
+        this._queued = next;
+        this._queuedBuah = b?.id ?? null;
+        this._queuedAt = b ? (b.at ?? (m.comboFrom || m.startup + m.active + 2)) : m.comboFrom;
+        break;
       }
     }
+    // A buah that flows on by itself (Buah Wan).
+    if (m.auto && m.next && !this._queued) {
+      this._queued = m.next;
+      this._queuedAt = m.comboFrom;
+    }
+    if (m.rehit?.includes(this.t)) this._hitIds.clear();
     if (this.t <= m.startup) this._face(intent, this.data.lockOn.turnDeg * DEG * dt);
     if (this.t <= m.lungeTicks) this._lunge(m.lunge * dt);
     if (this.t > m.startup && this.t <= m.startup + m.active) this._swing(m, m.shape.radius, m.shape);
-    if (this._queued && m.comboFrom && this.t >= m.comboFrom) {
-      this._startMove(this._queued, intent, false);
+    if (this._queued && this._queuedAt && this.t >= this._queuedAt) {
+      this._startMove(this._queued, intent, false, this._queuedBuah);
       return;
     }
     if (this.t >= m.startup + m.active + m.recovery) this._end();
@@ -414,9 +522,18 @@ export class CombatSystem {
     if (this.t >= f.startup + f.active + f.recovery) this._end();
   }
 
-  _dodgeTick() {
+  _dodgeTick(intent) {
     const l = this.data.langkah;
     this.t++;
+    // Late in the step, heavy pounces out of it (Buah Harimau).
+    const pounce =
+      this.t >= (this.buah.windows.dodgeCancel ?? Infinity) ? this._branch('dodge', 'heavy') : null;
+    if (pounce && this.input.pressed('heavy')) {
+      this.input.consume('heavy');
+      this._dodgeCooldown = l.cooldown;
+      this._startMove(pounce.move, intent, true, pounce.id);
+      return;
+    }
     const u = Math.min(1, this.t / l.ticks);
     const eased = 1 - (1 - u) ** 2.4;
     const step = (eased - this._dodge.last) * l.distance;
@@ -425,6 +542,7 @@ export class CombatSystem {
     if (this.target) this._face(null, Math.PI);
     if (this.t >= l.ticks) {
       this._dodgeCooldown = l.cooldown;
+      this._dodgeEndedAt = this.time.gameTime;
       this._end();
     }
   }
@@ -432,8 +550,9 @@ export class CombatSystem {
   _guardTick() {
     const g = this.data.tangkis;
     this.t++;
-    // Straight from a perfect tangkis into the lock.
+    // Straight from a perfect tangkis into the lock, or into a buah.
     if (this._tryKuncian()) return;
+    if (this._tryParryBuah(null)) return;
     if (this.target) this._face(null, Math.PI);
     if (this._recovering > 0) {
       if (--this._recovering === 0) this._end();
@@ -525,6 +644,243 @@ export class CombatSystem {
       lock.enemy = null;
     }
     if (this.t >= k.approachTicks + k.lockTicks + k.releaseTicks) this._end();
+  }
+
+  // -------------------------------------------------------------------------------------------- Buah Angin
+
+  /**
+   * On the wau, or just after it closes, with air below: strike dives (Buah Angin).
+   * @returns {boolean}
+   */
+  _tryDive() {
+    const d = this.buah.dive;
+    const b = d ? this._branch('glide', 'strike') : null;
+    if (!b) return false;
+    const tv = this.traversal;
+    const gliding = tv.state === 'glide';
+    const afterGlide =
+      tv.state === 'air' && this.time.gameTime - this._glideClosedAt <= (this.buah.windows.afterGlide ?? 0);
+    if (!gliding && !afterGlide) return false;
+    if (!this.input.pressedWithin('strike', tv._bufferTicks)) return false;
+    const feet = this._currentFeet();
+    if (tv.probe && tv.probe.groundBelow(feet, d.minHeight) < d.minHeight) return false;
+    this.input.consume('strike');
+    this._startDive(b.id, gliding);
+    return true;
+  }
+
+  /**
+   * Folds the wau and swoops on the threat nearest the facing below (or forward and down): the dive keeps the glide's
+   * momentum and steers toward its mark, so it arcs over the terraces between and comes down steeply at the end.
+   * @param {string} id the buah
+   * @param {boolean} gliding
+   */
+  _startDive(id, gliding) {
+    const d = this.buah.dive;
+    const feet = this._currentFeet();
+    const dive = this._dive;
+    dive.target = this._diveTarget(feet);
+    dive.walled = false;
+    dive.landedAt = 0;
+    const v = this.traversal.velocity;
+    dive.vx = v.x;
+    dive.vz = v.z;
+    dive.vy = Math.min(v.y, -d.kick);
+    this.move = d;
+    this.moveName = 'angin';
+    this._hitIds.clear();
+    this._begin('dive');
+    if (gliding) this.bus.emit(EV.PLAYER_GLIDE, { open: false });
+    this._invulnerable = d.maxTicks + d.recovery;
+    this.bus.emit(EV.PLAYER_ATTACK, { move: 'angin', buah: id });
+    this.bus.emit(EV.BUAH_USED, { id, move: 'angin' });
+    this.bus.emit(EV.PLAYER_DIVE, { stage: 'start', target: dive.target?.id ?? null });
+    this.bus.emit(EV.COMBAT_ACTION, {
+      action: 'dive',
+      move: 'angin',
+      clip: d.clip,
+      seconds: d.maxTicks / 60,
+    });
+  }
+
+  /**
+   * Where the dive is heading now (feet), into `_aim`: just short of a threat on the ground (the landing ring takes
+   * it), or straight through one in the air (the body passes its centre) on down to the ground; with none, forward and
+   * down.
+   */
+  _diveAim(feet) {
+    const d = this.buah.dive;
+    const dive = this._dive;
+    const aim = this._aim;
+    const target = dive.target;
+    if (target && target.hittable) {
+      const p = target.position;
+      const tx = p.x - feet.x;
+      const tz = p.z - feet.z;
+      const h = Math.hypot(tx, tz) || 1;
+      const flying = target.hover > 0.3;
+      const reach = flying ? h : Math.max(0, h - (target.radius + this.cc.radius + 0.2));
+      aim.x = (tx / h) * reach;
+      aim.z = (tz / h) * reach;
+      aim.y = (flying ? p.y - 0.9 : p.y - target.hover) - feet.y;
+    } else {
+      const facing = this.traversal.facing;
+      aim.x = Math.sin(facing);
+      aim.z = Math.cos(facing);
+      aim.y = -Math.tan(d.pitchDeg * DEG);
+    }
+    // Never flatter than the minimum pitch: a dive always comes down.
+    const flat = Math.hypot(aim.x, aim.z);
+    const steepest = -flat * Math.tan(d.minPitchDeg * DEG);
+    if (aim.y > steepest) aim.y = steepest;
+    if (flat < 1e-3 && aim.y > -1e-3) aim.y = -1;
+    const len = Math.hypot(aim.x, aim.y, aim.z);
+    aim.x /= len;
+    aim.y /= len;
+    aim.z /= len;
+  }
+
+  _diveTick(dt) {
+    const d = this.buah.dive;
+    const dive = this._dive;
+    // A hazard took Bayu mid-dive (Traversal is respawning him): the dive is over.
+    if (this.traversal.state !== 'combat') {
+      this.state = 'idle';
+      this.t = 0;
+      this.move = null;
+      this.moveName = '';
+      return;
+    }
+    this.t++;
+    if (dive.landedAt) {
+      if (this.t - dive.landedAt >= d.recovery) this._end();
+      return;
+    }
+    let feet = this._currentFeet();
+    if (!dive.walled) {
+      // Steer the velocity toward the mark at a speed that builds over the dive (a pursuit curve).
+      this._diveAim(feet);
+      const speed = d.speed * Math.min(1, 0.6 + (0.4 * this.t) / d.rampTicks);
+      const k = Math.min(1, d.steer * dt);
+      dive.vx += (this._aim.x * speed - dive.vx) * k;
+      dive.vy += (this._aim.y * speed - dive.vy) * k;
+      dive.vz += (this._aim.z * speed - dive.vz) * k;
+      dive.vy = Math.min(dive.vy, -d.kick);
+      const flat = Math.hypot(dive.vx, dive.vz);
+      if (flat > 0.5) this.traversal.facing = Math.atan2(dive.vx, dive.vz);
+    }
+    const moved = this.cc.move(dive.vx * dt, dive.vy * dt, dive.vz * dt);
+    feet = this._currentFeet();
+    this._centre.x = feet.x;
+    this._centre.y = feet.y + 0.9;
+    this._centre.z = feet.z;
+    if (this.director.hitEnemies(this._centre, d.air.radius, d.air, this._hitIds, feet)) {
+      this.time.hitStop(d.air.hitStop);
+      this.trauma = Math.max(this.trauma, d.air.shake);
+    }
+    if (this.cc.grounded) {
+      this._diveImpact(feet);
+      return;
+    }
+    const wanted = Math.hypot(dive.vx, dive.vz) * dt;
+    if (this.cc.hitWall && wanted > 1e-3 && Math.hypot(moved.x, moved.z) < wanted * 0.5) {
+      // Against a bank or a wall: drop straight down the rest of the way.
+      dive.walled = true;
+      dive.vx = 0;
+      dive.vz = 0;
+      dive.vy = -d.speed;
+    }
+    if (this.t >= d.maxTicks) {
+      // Never reached the ground: fall on from here.
+      const v = this.traversal.velocity;
+      v.x = dive.vx * 0.4;
+      v.y = dive.vy * 0.4;
+      v.z = dive.vz * 0.4;
+      this._end();
+    }
+  }
+
+  /** The landing: a ring round the feet hits every enemy near, with weight. */
+  _diveImpact(feet) {
+    const d = this.buah.dive;
+    const impact = d.impact;
+    this._dive.landedAt = this.t;
+    this._centre.x = feet.x;
+    this._centre.y = feet.y + impact.height;
+    this._centre.z = feet.z;
+    this._lastHitIds.clear();
+    const hits = this.director.hitEnemies(this._centre, impact.radius, impact, this._lastHitIds, feet);
+    this.time.hitStop(impact.hitStop);
+    this.trauma = Math.max(this.trauma, impact.shake);
+    if (hits) this._addSemangat(d.semangat + this.data.semangat.perHit * hits);
+    this.bus.emit(EV.PLAYER_DIVE, { stage: 'land', hits, x: feet.x, y: feet.y, z: feet.z });
+    this.bus.emit(EV.COMBAT_ACTION, {
+      action: 'impact',
+      move: 'angin',
+      clip: d.impactClip,
+      startAt: d.impactStartAt,
+      seconds: d.recovery / 60,
+    });
+  }
+
+  /**
+   * The threat a dive takes: nearest the facing within the cone and range, below Bayu (or barely above).
+   * @param {{ x: number, y: number, z: number }} feet
+   * @returns {import('../ai/Enemy.js').Enemy|null}
+   */
+  _diveTarget(feet) {
+    const d = this.buah.dive;
+    const facing = this.traversal.facing;
+    const cosMax = Math.cos(d.coneDeg * DEG);
+    let best = null;
+    let bestScore = Infinity;
+    for (const enemy of this.director.enemies) {
+      if (!enemy.hittable) continue;
+      const p = enemy.position;
+      if (p.y - feet.y > d.above) continue;
+      const dx = p.x - feet.x;
+      const dz = p.z - feet.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > d.range) continue;
+      const cos = dist > 1e-3 ? (dx * Math.sin(facing) + dz * Math.cos(facing)) / dist : 1;
+      if (cos < cosMax) continue;
+      const score = (1 - cos) * 6 + dist;
+      if (score < bestScore) {
+        bestScore = score;
+        best = enemy;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A flowing buah turns to the nearest threat within `range` that the last swing did not hit (or the nearest).
+   * @param {number} range m
+   * @returns {boolean} whether it turned
+   */
+  _retarget(range) {
+    const feet = this._currentFeet();
+    let nearest = null;
+    let nearestDist = range;
+    let fresh = null;
+    let freshDist = range;
+    for (const enemy of this.director.enemies) {
+      if (!enemy.hittable) continue;
+      const dist = Math.hypot(enemy.position.x - feet.x, enemy.position.z - feet.z);
+      if (dist <= nearestDist) {
+        nearest = enemy;
+        nearestDist = dist;
+      }
+      if (dist <= freshDist && !this._lastHitIds.has(enemy.id)) {
+        fresh = enemy;
+        freshDist = dist;
+      }
+    }
+    const best = fresh ?? nearest;
+    if (!best) return false;
+    this.target = best;
+    this.traversal.facing = Math.atan2(best.position.x - feet.x, best.position.z - feet.z);
+    return true;
   }
 
   /**

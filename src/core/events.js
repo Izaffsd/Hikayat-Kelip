@@ -70,10 +70,21 @@ export const EV = Object.freeze({
   PROJECTILE: 'combat:projectile',
   /** { snared: boolean, seconds: number, shake?: boolean } — a net caught Bayu (or let go of him) */
   PLAYER_SNARED: 'player:snared',
-  /** { move: string } — a strike, heavy, counter or finisher started */
+  /** { move: string, buah?: string|null } — a strike, heavy, counter, buah move or finisher started */
   PLAYER_ATTACK: 'player:attack',
-  /** { action: 'attack'|'finisher'|'dodge'|'guard'|'hit', move: string, clip: string, seconds: number } (animation) */
+  /**
+   * { action: 'attack'|'finisher'|'dodge'|'guard'|'hit'|'kuncian'|'dive'|'impact', move: string, clip: string,
+   * seconds: number, startAt?: number } (animation; startAt: fraction of the clip to start from)
+   */
   COMBAT_ACTION: 'combat:action',
+  /** { id: string, move: string } — a buah's move started (its branch was taken) */
+  BUAH_USED: 'combat:buah',
+  /** { id: string } — a buah was learned from a page of the hikayat */
+  BUAH_LEARNED: 'story:buah',
+  /** { index: number } — Tok Belang pounced at a chase stop (index) or at a point (-1) */
+  TIGER_POUNCE: 'story:tigerPounce',
+  /** { stage: 'start'|'land', target?: number|null, hits?: number, x?, y?, z? } — Buah Angin's dive from the air */
+  PLAYER_DIVE: 'player:dive',
   /** { health: number, max: number } */
   PLAYER_HEALTH: 'player:health',
   /** {} — health reached zero; the encounter restarts */

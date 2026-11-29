@@ -1,7 +1,7 @@
 /**
  * The journal (pause → Jurnal; GDD 10:00 "the journal opens with one line from Tok Wan's hand"): Tok Wan's lines in
- * the order they were found, the torn pages of the hikayat that have returned (each Pelita returns one), and the
- * Cahaya gathered. Read-only text; nothing here is needed to play.
+ * the order they were found, the torn pages of the hikayat that have returned (each Pelita returns one), the buah
+ * learned from its pages (how each is done), and the Cahaya gathered. Read-only text; nothing here is needed to play.
  */
 export class JournalPanel {
   /**
@@ -45,6 +45,14 @@ export class JournalPanel {
         : [t('journal.noPages')],
       false,
     );
+    const buah = doc?.progression.buah ?? [];
+    if (buah.length) {
+      this._section(
+        t('journal.buah'),
+        buah.map((id) => `${t(`buah.${id}.name`)} — ${t(`buah.${id}.how`)}`),
+        false,
+      );
+    }
     const cahaya = document.createElement('p');
     cahaya.className = 'hk-journal__cahaya';
     cahaya.textContent = t('journal.cahaya', { n: doc?.progression.cahaya ?? 0 });

@@ -104,6 +104,8 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Jeti, titian, gerai | Jetty; narrow plank walkway; stall | Kampung places in Chapter 1 dialogue and objectives | Natural kampung words (Phase 3 M5 dialogue) |
 | Air tebu | Sugarcane juice | Adi's stake in the race ("loser buys") | Everyday drink |
 | Air pasang, air surut | High tide, ebbing tide | 1.3's flood over the boardwalks; the tide going out after Adi is freed | Everyday words for the tide in coastal kampung |
+| Buah Angin, Akar, Bayang, Harimau, Air, Bulan, Kelip, Wan | Wind, root, shadow, tiger, water, moon, firefly; Wan is Tok Wan's own name | The eight buah, each a page of Tok Wan's hikayat with a short note in his voice (D-062) | Names from the GDD; nature images as silat schools often use them, with our own notes and moves; no real school's syllabus, oath or ilmu |
+| Bawa bala | "Brings misfortune" | Pak Mail on the white tiger (2.3), the village's old story speaking through him | Everyday folk phrase; the game shows it is the buried story talking, and the tiger is no omen |
 
 ## 4. Language guide
 

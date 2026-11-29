@@ -988,6 +988,58 @@ function kelamWhisper(seed) {
   return reverb(out, 0.5, 0.86);
 }
 
+/**
+ * Buah Angin, the dive: the wau's cloth snapping shut (two quick flaps), then air tearing past as Bayu falls — a band
+ * of noise that rises in pitch and loudness toward the ground.
+ */
+function anginDive(seed) {
+  const random = rng(seed);
+  const seconds = 0.75;
+  const n = Math.round(seconds * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const band = new Biquad('bandpass', 500, 1.1);
+  const flap = new Biquad('bandpass', 1400 + random() * 300, 2.2);
+  const flaps = [0, 0.055 + random() * 0.015];
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const u = t / seconds;
+    if (i % 32 === 0) band.set('bandpass', 450 + 1500 * u ** 1.4, 1.1);
+    const p = pink();
+    let v = band.process(p) * (0.25 + 2.4 * u ** 1.8) * Math.min(1, (1 - u) * 14);
+    for (const at of flaps) if (t >= at) v += flap.process(p) * env(t - at, 0.002, 0.02) * 2.2;
+    out[i] = v;
+  }
+  return out;
+}
+
+/**
+ * Buah Angin lands: the tongkat cracking down (a short bright snap), the body's weight meeting the ground (a deep thud
+ * with a sub-bass drop) and a burst of dust and air spreading out.
+ */
+function anginImpact(seed) {
+  const random = rng(seed);
+  const n = Math.round(1.1 * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const crack = new Biquad('bandpass', 1900 + random() * 400, 1.6);
+  const thud = new Biquad('lowpass', 140, 0.9);
+  const dust = new Biquad('bandpass', 700, 0.6);
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const p = pink();
+    // The sub drops from 80 to 42 Hz as it fades.
+    phase += (42 + 38 * Math.exp(-t / 0.06)) / SAMPLE_RATE;
+    out[i] =
+      crack.process(p) * env(t, 0.0008, 0.018) * 3.2 +
+      thud.process(p) * env(t, 0.002, 0.09) * 3.4 +
+      Math.sin(2 * Math.PI * phase) * env(t, 0.003, 0.16) * 0.9 +
+      dust.process(p) * env(t, 0.03, 0.22) * 0.7;
+  }
+  return reverb(out, 0.22);
+}
+
 /** Registry of generators by name: (seed) => Float32Array. */
 export const GENERATORS = Object.freeze({
   nightInsects,
@@ -1023,6 +1075,8 @@ export const GENERATORS = Object.freeze({
   wauHum,
   kuncianLock,
   kelamWhisper,
+  anginDive,
+  anginImpact,
 });
 
 /** Generators that produce seamless loops (exact length; the pipeline must not trim, fade or filter them). */

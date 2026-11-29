@@ -14,6 +14,7 @@ import { Encounters } from '../combat/Encounters.js';
 import { Traversal } from '../player/Traversal.js';
 import { Wau } from '../player/Wau.js';
 import { MoteBurst } from '../render/MoteBurst.js';
+import { BuahPage } from '../ui/BuahPage.js';
 import { CombatHud } from '../ui/CombatHud.js';
 import { StoryDirector } from '../narrative/StoryDirector.js';
 import { PostFX } from '../render/PostFX.js';
@@ -267,6 +268,7 @@ export class Engine {
     this.character = new CharacterController(this.physics, data('tuning/player'), spawn);
     this.abilities = new Abilities(data('abilities'));
     this.abilities.useSet(this._storyStart?.abilities ?? this.abilities.setForRegion(this.sceneId));
+    this.abilities.useLearned(this.saveDoc.progression.buah);
     this.traversal = new Traversal({
       character: this.character,
       tuning: data('tuning/player'),
@@ -308,6 +310,7 @@ export class Engine {
       abilities: this.abilities,
       director: this.director,
       settings,
+      buah: data('combat/buah'),
     });
     this.motes = new MoteBurst();
     this.scene.add(this.motes.mesh);
@@ -336,6 +339,7 @@ export class Engine {
       snare: (seconds, slow) => this.combat.snare(seconds, slow),
     };
     this._guardAnim = false;
+    this._diveAnim = false;
     bus.on(EV.COMBAT_ACTION, (action) => this._playCombatAction(action));
     bus.on(EV.PLAYER_JUMPED, () => this.avatar.animator.setState('jumpStart', true));
     bus.on(EV.PLAYER_LANDED, ({ speed }) =>
@@ -668,13 +672,32 @@ export class Engine {
    * Plays Bayu's silat on the action layer: strikes, steps, guards, hits, the finisher.
    * @param {{ action: string, clip: string, seconds: number }} action
    */
-  _playCombatAction({ action, clip, seconds }) {
+  _playCombatAction({ action, clip, seconds, startAt = 0 }) {
     const animator = this.avatar.animator;
     const source = this.clips.get(clip);
     if (!source) return;
     if (action === 'guard') {
       animator.playAction(clip, { loop: true, fadeIn: 0.05 });
       this._guardAnim = true;
+      return;
+    }
+    if (action === 'dive') {
+      // Buah Angin: the authored dive pose, held until the landing.
+      animator.playAction(clip, { loop: true, fadeIn: 0.08 });
+      this._diveAnim = true;
+      return;
+    }
+    if (action === 'impact') {
+      // The landing strike: the rest of the library swing from its downward cut, into the recovery.
+      this._diveAnim = false;
+      const from = source.duration * startAt;
+      animator.playAction(clip, {
+        startAt: from,
+        duration: seconds,
+        timeScale: Math.max(1, (source.duration - from) / seconds),
+        fadeIn: 0.03,
+        fadeOut: 0.14,
+      });
       return;
     }
     if (action === 'kuncian') {
@@ -779,6 +802,7 @@ export class Engine {
     this.bus.on(EV.KUNCIAN, ({ stage }) => {
       if (stage === 'freed') this.achievements.unlock('kuncian_pertama');
     });
+    this.bus.on(EV.BUAH_USED, () => this.achievements.unlock('buah_pertama'));
     this.bus.on(EV.TRIAL_FINISHED, ({ medal }) => {
       this.bus.emit(EV.PROMPT, { action: null, text: null });
       if (medal === 'gold') this.achievements.unlock('emas_pertama');
@@ -921,6 +945,9 @@ export class Engine {
     // Gliding: lean into the flight, pivoting about the hands on the wau so the kite stays put.
     const glide = profile.glide;
     let targetPitch = state === 'glide' ? (glide.pitchDeg * Math.PI) / 180 : 0;
+    // Diving (Buah Angin): pitched down along the plunge until the landing.
+    if (this.combat.state === 'dive' && !this.combat.diveLanded)
+      targetPitch = (profile.dive.pitchDeg * Math.PI) / 180;
     let leanBlend = 10;
     let pitchBlend = glide.blend;
     // Swinging: the body hangs along the rope from the hands.
@@ -1080,6 +1107,10 @@ export class Engine {
       this.avatar.animator.stopAction(0.12);
       this._guardAnim = false;
     }
+    if (this._diveAnim && this.combat.state !== 'dive') {
+      this.avatar.animator.stopAction(0.12);
+      this._diveAnim = false;
+    }
     this.physics.interpolate(alpha);
     if (this.combat.trauma > 0) {
       this.cameraSystem.addTrauma(this.combat.trauma);
@@ -1092,7 +1123,13 @@ export class Engine {
     const lookYaw = target
       ? Math.atan2(target.position.x - this._feet.x, target.position.z - this._feet.z)
       : facing;
-    const cameraMode = this.combat.state === 'kuncian' ? 'kuncian' : target ? 'lockOn' : this.traversal.state;
+    const combatState = this.combat.state;
+    const cameraMode =
+      combatState === 'kuncian' || combatState === 'dive'
+        ? combatState
+        : target
+          ? 'lockOn'
+          : this.traversal.state;
     this.cameraSystem.update(
       liveDt,
       this._feet,
@@ -1124,6 +1161,7 @@ export class Engine {
     this.trials.frameUpdate(animDt);
     this.trialHud.update(liveDt);
     this.toast.update(dt);
+    this.buahPage.update(dt);
     if (!this._regionLoading) {
       this.world?.update(liveDt, this.camera, this._feet);
       this.renderer.render(this.scene, this.camera);
@@ -1200,6 +1238,13 @@ export class Engine {
       },
     });
     this.toast = new Toast({ root: this.uiRoot, bus: this.bus, i18n: this.i18n });
+    this.buahPage = new BuahPage({
+      root: this.uiRoot,
+      bus: this.bus,
+      i18n: this.i18n,
+      input: this.input,
+      buah: data('combat/buah'),
+    });
     this.pauseMenu = new PauseMenu({
       root: this.uiRoot,
       bus: this.bus,
@@ -1423,6 +1468,11 @@ export class Engine {
          * @param {string} id
          */
         encounter: (id) => engine.encounters.start(id),
+        /** Learns a buah as a page would (tests of moves the story teaches later). */
+        learnBuah: (id) => {
+          if (engine.abilities.learn(id)) engine.bus.emit(EV.BUAH_LEARNED, { id });
+        },
+        buah: () => ({ learned: [...engine.abilities.learned], page: engine.buahPage.id }),
         /** Bayu's combat state. */
         combat: () => ({
           state: engine.combat.state,

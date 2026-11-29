@@ -82,6 +82,7 @@ export class StoryDirector {
         feet: () => engine._currentFeet(),
         courseDone: () => this.course.done,
         courseTarget: () => this.course.target,
+        tigerMode: () => this.actors.tiger?.mode ?? null,
         actions: this._actions(),
       },
     });
@@ -293,6 +294,11 @@ export class StoryDirector {
         else this._tide = { from: world.waterLevel, to: level, seconds, time: 0 };
       },
       ability: (name) => engine.abilities.grant(name),
+      /** A page of the hikayat teaches a buah: `{ "buah": "angin" }` (kept in the save; the page opens on screen). */
+      buah: (id) => {
+        if (!data('combat/buah').buah[id]) throw new Error(`StoryDirector: no buah "${id}"`);
+        if (engine.abilities.learn(id)) this.bus.emit(EV.BUAH_LEARNED, { id });
+      },
       abilities: (set) => engine.abilities.useSet(set),
       /** The player's character model: `{ "avatar": "bayu" }` (young Wan plays the prologue). */
       avatar: (key) => engine.setPlayerModel(key),
@@ -313,8 +319,13 @@ export class StoryDirector {
         this.story.set('kelip_awake', true);
         this.kelip?.rise(this.missions._point({ at: marker }), 2.6);
       },
-      /** A story prop from props/props_slice set in the world: `{ "prop": "hikayat_open", "at": "marker:hikayat" }`. */
-      prop: (name, action) => this.actors.prop(name, action.at),
+      /**
+       * A story prop (a props_slice node or a kit piece) set in the world: `{ "prop": "hikayat_open", "at":
+       * "marker:hikayat", "scale"?: 1 }`.
+       */
+      prop: (name, action) => this.actors.prop(name, action.at, { scale: action.scale ?? 1 }),
+      /** The prop at a point falls over: `{ "topple": "marker:sc_1", "seconds": 0 }` (0: already down). */
+      topple: (at, action) => this.actors.topple(at, { seconds: action.seconds ?? 0.7 }),
       /**
        * Tok Belang: `load` (starts the download, does not wait), `{ "tiger": "chase", "path": "tiger", "end":
        * "marker:x" }`, `{ "tiger": "standoff", "at": "marker:x" }`, `roar`, `hide`.

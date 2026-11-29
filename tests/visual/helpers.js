@@ -408,3 +408,105 @@ export function fightWithKuncian(page, seconds) {
     seconds,
   );
 }
+
+/**
+ * Follows a line of points at a run (the terrace climb, Tok Belang's chase): steers at the next point and takes it
+ * when within `radius` m (horizontal); banks are mantled and drops simply walked off. Resolves when the last point is
+ * taken, when `until()` (evaluated in the page as a function body) holds, or after `timeoutMs`, with the points taken
+ * and any respawns.
+ */
+export function followPoints(page, points, { radius = 1.4, timeoutMs = 60_000, until = null } = {}) {
+  return page.evaluate(
+    ([points, radius, timeoutMs, until]) =>
+      new Promise((resolve) => {
+        const hk = window.__hk;
+        const stop = until ? new Function(until) : () => false;
+        let respawns = 0;
+        const off = hk.engine.bus.on('player:respawned', () => respawns++);
+        const t0 = performance.now();
+        let i = 0;
+        const done = (reason) => {
+          hk.drive(null);
+          off();
+          const p = hk.player();
+          resolve({
+            reason,
+            taken: i,
+            of: points.length,
+            respawns,
+            at: [p.x, p.y, p.z],
+            seconds: (performance.now() - t0) / 1000,
+          });
+        };
+        const step = () => {
+          if (stop()) return done('until');
+          if (performance.now() - t0 > timeoutMs) return done('timeout');
+          const p = hk.player();
+          while (i < points.length && Math.hypot(points[i][0] - p.x, points[i][2] - p.z) < radius) i++;
+          if (i >= points.length) return done('end');
+          const dx = points[i][0] - p.x;
+          const dz = points[i][2] - p.z;
+          const d = Math.hypot(dx, dz) || 1;
+          hk.drive({ x: dx / d, z: dz / d, magnitude: 1 });
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    [points, radius, timeoutMs, until],
+  );
+}
+
+/**
+ * Buah Angin from a terrace lip: runs along `dir` ([x, z]), jumps once past `jumpAt` m along it from the start, holds
+ * jump to open the wau, strikes `strikeAfter` s into the glide and lets go. Resolves with the dive's start and
+ * landing events (or nulls).
+ */
+export function diveOff(page, dir, jumpAt, strikeAfter = 0.35) {
+  return page.evaluate(
+    ([dir, jumpAt, strikeAfter]) =>
+      new Promise((resolve) => {
+        const hk = window.__hk;
+        const dives = [];
+        const off = hk.engine.bus.on('player:dive', (e) => dives.push({ ...e }));
+        const p0 = hk.player();
+        const t0 = performance.now();
+        let jumped = 0;
+        let glided = 0;
+        let struck = false;
+        const finish = () => {
+          hk.drive(null);
+          hk.button('jump', false);
+          off();
+          resolve({
+            start: dives.find((d) => d.stage === 'start') ?? null,
+            land: dives.find((d) => d.stage === 'land') ?? null,
+            seconds: (performance.now() - t0) / 1000,
+          });
+        };
+        const step = () => {
+          const now = performance.now();
+          const p = hk.player();
+          const along = (p.x - p0.x) * dir[0] + (p.z - p0.z) * dir[1];
+          if (dives.some((d) => d.stage === 'land') || now - t0 > 8000) {
+            setTimeout(finish, 400);
+            return;
+          }
+          hk.drive({ x: dir[0], z: dir[1], magnitude: 1 });
+          if (!jumped && along >= jumpAt) {
+            hk.button('jump', true);
+            jumped = now;
+          }
+          if (jumped && !glided && p.state === 'glide') glided = now;
+          if (glided && !struck && now - glided >= strikeAfter * 1000) {
+            struck = true;
+            hk.button('jump', false);
+            hk.button('strike', true);
+            setTimeout(() => hk.button('strike', false), 60);
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    [dir, jumpAt, strikeAfter],
+  );
+}

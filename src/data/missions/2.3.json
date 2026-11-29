@@ -1,0 +1,145 @@
+{
+  "comment": "2.3, Bayang Belang (GDD: chase Tok Belang, who seems to attack the scarecrows — he is chasing Kelam wisps; twist). Straight after 2.2's roar Bayu climbs the terrace hill from the west paddies. From the crown's north-east edge he sees Tok Belang leap at a scarecrow, which falls; the tiger bolts down the east flank, switching back ring by ring, and pounces at each scarecrow on the way (a dark wisp tears out of each and bursts, too quick to see from behind). At the old scarecrow on ring 2 the tiger stalks; Bayu reaches the ring above: the tiger knocks it down and Kelam's shadows pour out — he was hunting them. He looks at Kelip and leaves. A page of the hikayat lights: Buah Angin, and the jump from the terraces onto the swarm teaches it. Pak Mail comes up from his house, blames the tiger with the village's old story (it brought the flood), and Kelam's ink shows on his hands: the question 2.4 answers.",
+  "id": "2.3",
+  "chapter": "2",
+  "region": "sawah",
+  "abilities": "chapter2",
+  "avatar": "bayu",
+  "setup": [
+    { "light": "night" },
+    { "music": "night" },
+    { "flag": "kelip_awake" },
+    { "tiger": "load" },
+    { "npc": "pakmail", "do": "load" },
+    { "prop": "orang_orang_b", "at": "marker:sc_1" },
+    { "prop": "orang_orang_a", "at": "marker:sc_2" },
+    { "prop": "orang_orang_b", "at": "marker:sc_3" },
+    { "prop": "orang_orang_a", "at": "marker:sc_4" },
+    { "prop": "orang_orang_b", "at": "marker:sc_tua", "scale": 1.45 }
+  ],
+  "start": [{ "teleport": "marker:belang_start" }, { "wait": 0.8 }, { "fade": false }],
+  "steps": [
+    {
+      "id": "hill",
+      "objective": "objective.2.3.hill",
+      "guide": "trigger:s_crown_east",
+      "until": { "trigger": "s_crown_east" },
+      "on": {
+        "start": [{ "say": "k2.bayu.roar" }],
+        "done": [
+          {
+            "tiger": "chase",
+            "path": "belang_chase",
+            "stops": ["sc_1", "sc_2", "sc_3", "sc_4"],
+            "end": "marker:belang_end"
+          },
+          { "music": "danger" },
+          { "say": "k2.bayu.scarecrow" }
+        ]
+      }
+    },
+    {
+      "id": "chase",
+      "checkpoint": true,
+      "objective": "objective.2.3.chase",
+      "guide": "trigger:s_swarm_view",
+      "until": { "trigger": "s_chase_mid" },
+      "on": {
+        "resume": [
+          {
+            "tiger": "chase",
+            "path": "belang_chase",
+            "stops": ["sc_1", "sc_2", "sc_3", "sc_4"],
+            "end": "marker:belang_end"
+          },
+          { "music": "danger" }
+        ],
+        "start": [{ "say": "k2.bayu.chase" }]
+      }
+    },
+    {
+      "id": "chase2",
+      "objective": "objective.2.3.chase",
+      "guide": "trigger:s_swarm_view",
+      "until": { "all": [{ "trigger": "s_swarm_view" }, { "tiger": "standoff" }] },
+      "on": { "start": [{ "say": "k2.bayu.chase2" }] }
+    },
+    {
+      "id": "reveal",
+      "checkpoint": true,
+      "until": { "all": [{ "cutscene": "k_belang_wisps" }, { "seconds": 2 }, { "dialogue": "done" }] },
+      "on": {
+        "resume": [
+          { "topple": "marker:sc_1", "seconds": 0 },
+          { "topple": "marker:sc_2", "seconds": 0 },
+          { "topple": "marker:sc_3", "seconds": 0 },
+          { "topple": "marker:sc_4", "seconds": 0 },
+          { "tiger": "standoff", "at": "marker:belang_end" }
+        ],
+        "start": [
+          { "cutscene": "k_belang_wisps" },
+          { "kelipWave": "marker:sc_tua" },
+          { "wait": 0.6 },
+          { "tiger": "run", "path": "belang_exit" },
+          { "say": "k2.bayu.reveal3" }
+        ]
+      }
+    },
+    {
+      "id": "page",
+      "objective": "objective.2.3.page",
+      "guide": "marker:sc_tua",
+      "until": {
+        "any": [{ "event": "player:dive", "match": { "stage": "land" } }, { "encounter": "sawah_swarm" }]
+      },
+      "on": {
+        "start": [
+          { "buah": "angin" },
+          { "say": "k2.bayu.page" },
+          { "prompt": "strike", "text": "prompt.angin" }
+        ],
+        "done": [{ "prompt": null }]
+      }
+    },
+    {
+      "id": "swarm",
+      "objective": "objective.2.3.swarm",
+      "guide": "marker:sc_tua",
+      "until": { "encounter": "sawah_swarm" },
+      "on": {
+        "done": [{ "say": "k2.bayu.cleared" }, { "light": "dusk", "seconds": 40 }, { "music": "story" }]
+      }
+    },
+    {
+      "id": "pakmail",
+      "until": { "all": [{ "seconds": 8 }, { "dialogue": "done" }] },
+      "on": {
+        "start": [
+          { "npc": "pakmail", "do": "place", "at": "marker:pakmail_hill" },
+          { "npc": "pakmail", "do": "run", "path": "pakmail_hill", "pace": "jog" },
+          { "wait": 1.5 },
+          { "say": "k2.pakmail.hill1" }
+        ]
+      }
+    },
+    {
+      "id": "talk",
+      "until": { "all": [{ "seconds": 5 }, { "dialogue": "done" }] },
+      "on": {
+        "start": [
+          { "npc": "pakmail", "do": "face" },
+          { "npc": "pakmail", "do": "hold", "state": "talk" },
+          { "conversation": ["k2.pakmail.hill2", "k2.bayu.hill1", "k2.pakmail.hill3"] },
+          { "sound": "kelam_whisper", "gain": -9 },
+          { "npc": "pakmail", "do": "ink", "to": 0.35, "seconds": 5 },
+          { "waitFor": "dialogue" },
+          { "say": ["k2.bayu.hill2", "k2.pakmail.hill4"] },
+          { "waitFor": "dialogue" },
+          { "npc": "pakmail", "do": "run", "path": "pakmail_down", "pace": "walk" },
+          { "say": "k2.bayu.end" }
+        ]
+      }
+    }
+  ],
+  "end": [{ "autosave": true }]
+}

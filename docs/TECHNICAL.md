@@ -325,7 +325,7 @@ Feel rules implemented explicitly:
   the buffer window.
 - **Hit detection:** during active ticks, overlap tests of attack shapes against hurt-capsules (Rapier
   `intersectionsWithShape` on the `ENEMY`/`PLAYER` groups); one hit per target per swing.
-- **Combos** (`data/combat/combos.json`): light/heavy strings, the eight buah as named sequences with unlock gating;
+- **Combos**: light/heavy strings in `data/combat/moves.json`; the eight buah in `data/combat/buah.json` as branches of the move graph (a press while a move, a langkah, the wau or a perfect tangkis runs), open once learned from a page (D-062);
   input during the buffer window queues the next move; auto-combo assist strings attacks from repeated presses.
 - **Weapons:** bare hands (fast, best kuncian), tongkat (reach, crowd control), keris (Ch4+, fast and precise); each
   weapon swaps the move set and the hit shapes.

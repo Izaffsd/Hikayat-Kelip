@@ -4,7 +4,7 @@
  */
 
 /** Current save schema version. */
-export const CURRENT_SCHEMA = 2;
+export const CURRENT_SCHEMA = 3;
 
 /**
  * Creates a fresh save document.
@@ -26,6 +26,8 @@ export function createDefaultSave(now = Date.now()) {
       cosmetics: { owned: [], equipped: {} },
       achievements: {},
       lore: [],
+      /** Buah learned from the hikayat's pages (ids, data/combat/buah.json). */
+      buah: [],
     },
     competitive: { medals: {}, ghosts: {}, nickname: null, deletionTokens: {} },
     stats: { playSeconds: 0 },
@@ -54,5 +56,10 @@ export const MIGRATIONS = [
   (doc) => ({
     ...doc,
     story: { step: null, journal: [], ...doc.story },
+  }),
+  // 2 → 3 (Phase 4 M4): the buah learned from the hikayat's pages.
+  (doc) => ({
+    ...doc,
+    progression: { buah: [], ...doc.progression },
   }),
 ];

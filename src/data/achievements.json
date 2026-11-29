@@ -9,6 +9,7 @@
     "kuncian_pertama": {
       "title": "achievement.kuncian_pertama.title",
       "body": "achievement.kuncian_pertama.body"
-    }
+    },
+    "buah_pertama": { "title": "achievement.buah_pertama.title", "body": "achievement.buah_pertama.body" }
   }
 }

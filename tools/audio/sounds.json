@@ -186,6 +186,8 @@
         "hoop_miss": { "synth": "hoopMiss", "seeds": [1], "gain": -6 },
         "cheer": { "synth": "festivalCheer", "seeds": [1], "gain": -5 },
         "kuncian_lock": { "synth": "kuncianLock", "seeds": [1, 2], "gain": -3 },
+        "angin_dive": { "synth": "anginDive", "seeds": [1, 2], "gain": -5 },
+        "angin_impact": { "synth": "anginImpact", "seeds": [1, 2], "gain": -2 },
         "kelam_whisper": { "synth": "kelamWhisper", "seeds": [1, 2], "gain": -4 },
         "rope_grab": {
           "synth": "ropeGrab",

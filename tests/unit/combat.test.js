@@ -5,6 +5,7 @@ import { EventBus } from '../../src/core/EventBus.js';
 import { EV } from '../../src/core/events.js';
 import { Input } from '../../src/core/Input.js';
 import { Time } from '../../src/core/Time.js';
+import buahData from '../../src/data/combat/buah.json';
 import archetypes from '../../src/data/combat/enemies.json';
 import moves from '../../src/data/combat/moves.json';
 import bindings from '../../src/data/input/bindings.json';
@@ -56,6 +57,7 @@ async function makeLab({
   settings = {},
   abilities = null,
   tokens = 2,
+  buah = false,
 } = {}) {
   const physics = await PhysicsWorld.create();
   for (const box of boxes) {
@@ -99,6 +101,7 @@ async function makeLab({
     abilities: abilities ?? all,
     director,
     settings: { get: (path) => store[path] },
+    buah: buah ? buahData : null,
   });
   const events = [];
   for (const type of RECORDED) bus.on(type, (payload) => events.push({ type, tick: time.tick, ...payload }));
@@ -576,5 +579,260 @@ describe('the Cursed hunter', () => {
     expect(lab.combat.state).toBe('kuncian');
     lab.until(() => lab.combat.state === 'idle', 120);
     expect(h.state).toBe('defeated');
+  });
+});
+
+describe('buah (combos from the hikayat)', () => {
+  const NO_BUAH = { has: (m) => !m.startsWith('buah_') };
+
+  /** Attack moves started, in order. */
+  const attacks = (lab) => lab.events.filter((e) => e.type === EV.PLAYER_ATTACK).map((e) => e.move);
+
+  it('unlearned, Strike then Heavy is the plain string', async () => {
+    const lab = await makeLab({ buah: true, abilities: NO_BUAH });
+    lab.press('strike');
+    lab.tick(8);
+    lab.press('strike');
+    lab.tick(8);
+    lab.press('heavy');
+    lab.tick(80);
+    expect(attacks(lab)).toEqual(['strike_1', 'strike_2', 'heavy']);
+    expect(lab.count(EV.BUAH_USED)).toBe(0);
+  });
+
+  it('Buah Akar: Strike, Strike, Heavy sweeps low, Strike rises', async () => {
+    const lab = await makeLab({ buah: true });
+    lab.press('strike');
+    lab.tick(8);
+    lab.press('strike');
+    lab.tick(8);
+    lab.press('heavy');
+    lab.tick(16);
+    lab.press('strike');
+    lab.tick(80);
+    expect(attacks(lab)).toEqual(['strike_1', 'strike_2', 'akar_1', 'akar_2']);
+    expect(lab.count(EV.BUAH_USED, { id: 'akar' })).toBe(1);
+  });
+
+  it('Buah Bulan: Heavy, Heavy spins and hits a target twice', async () => {
+    const lab = await makeLab({ buah: true });
+    lab.director.archetypes.post = { ...DUMMY, corruption: 999 };
+    const dummy = face(lab, 'post', 1.0);
+    lab.tick(50);
+    lab.press('heavy');
+    lab.tick(10);
+    lab.press('heavy');
+    lab.until(() => lab.combat.moveName === 'bulan', 60);
+    expect(lab.combat.moveName).toBe('bulan');
+    const before = lab.count(EV.ENEMY_HIT);
+    lab.until(() => lab.combat.state === 'idle', 120);
+    expect(lab.count(EV.ENEMY_HIT) - before).toBe(2);
+    expect(dummy.vitality).toBeLessThan(999);
+  });
+
+  it('Buah Air flows to the opponent the last strike did not hit', async () => {
+    const lab = await makeLab({ buah: true });
+    lab.director.start({
+      id: 'test',
+      arena: ARENA,
+      spawns: [
+        { archetype: 'dummy', x: 0, z: 1.3 },
+        { archetype: 'dummy', x: 3.5, z: 0 },
+      ],
+    });
+    lab.traversal.facing = 0;
+    lab.tick(50);
+    const [front, side] = lab.director.enemies;
+    front.position.x = 0;
+    front.position.z = 1.3;
+    side.position.x = 3.5;
+    side.position.z = 0;
+    for (let i = 0; i < 4; i++) {
+      lab.press('strike');
+      lab.tick(i < 2 ? 8 : 12);
+    }
+    lab.until(() => lab.combat.moveName === 'air_1', 60);
+    expect(lab.combat.moveName).toBe('air_1');
+    // The third strike hit the one in front; the flow turns to the other (+X).
+    expect(Math.sin(lab.traversal.facing)).toBeGreaterThan(0.8);
+  });
+
+  it('Buah Harimau: Heavy late in a langkah pounces out of it', async () => {
+    const lab = await makeLab({ buah: true });
+    lab.stick(0, 1);
+    lab.press('langkah');
+    lab.stick(0, 0);
+    lab.until(() => lab.combat.t >= buahData.windows.dodgeCancel, 30);
+    lab.press('heavy');
+    expect(lab.combat.moveName).toBe('harimau');
+    expect(lab.count(EV.BUAH_USED, { id: 'harimau' })).toBe(1);
+  });
+
+  it('Heavy long after a langkah is a plain heavy', async () => {
+    const lab = await makeLab({ buah: true });
+    lab.press('langkah');
+    lab.until(() => lab.combat.state === 'idle', 40);
+    lab.tick(40);
+    lab.press('heavy');
+    expect(lab.combat.moveName).toBe('heavy');
+  });
+
+  describe('after a perfect tangkis', () => {
+    function parried(lab, striker) {
+      const impact = impactTick(lab);
+      lab.tick(impact - lab.time.tick - 5 - 1);
+      lab.press('tangkis');
+      lab.tick(6);
+      expect(striker.state).toBe('stagger');
+    }
+
+    it('Buah Wan: one Strike flows through three strikes on its own', async () => {
+      const lab = await makeLab({ buah: true });
+      const striker = face(lab, 'striker');
+      parried(lab, striker);
+      lab.press('strike');
+      lab.until(() => lab.combat.state === 'idle', 160);
+      expect(attacks(lab)).toEqual(['wan_1', 'wan_2', 'wan_3']);
+      expect(lab.count(EV.BUAH_USED, { id: 'wan' })).toBe(1);
+    });
+
+    it('Buah Kelip: the Kelip button bursts for half the Semangat', async () => {
+      const lab = await makeLab({ buah: true });
+      const striker = face(lab, 'striker');
+      lab.combat.semangat = 80;
+      parried(lab, striker);
+      const before = lab.combat.semangat;
+      lab.press('kelip');
+      expect(lab.combat.state).toBe('finisher');
+      expect(lab.combat.moveName).toBe('kelip_burst');
+      expect(lab.combat.semangat).toBe(before - buahData.moves.kelip_burst.cost);
+      lab.until(() => lab.combat.state === 'idle', 80);
+      expect(lab.count(EV.ENEMY_HIT)).toBeGreaterThan(0);
+    });
+
+    it('the window closes: a strike long after is a plain strike', async () => {
+      const lab = await makeLab({ buah: true });
+      const striker = face(lab, 'striker');
+      parried(lab, striker);
+      lab.until(() => lab.combat.state === 'idle', 60);
+      lab.tick(Math.ceil(buahData.windows.afterParry * 60));
+      lab.press('strike');
+      expect(lab.combat.moveName).toBe('strike_1');
+    });
+  });
+
+  describe('Buah Angin (the dive from the wau)', () => {
+    /** A tower 8 m high whose front edge is at z = -6. */
+    const TOWER = { c: [0, 4, -8], h: [1.5, 4, 2] };
+
+    /**
+     * Bayu runs off the tower and opens the wau (with `spawns` already past their spawn beat on the floor).
+     * @returns {Promise<object>} the lab
+     */
+    async function gliding({ spawns = [], ...options } = {}) {
+      const lab = await makeLab({ buah: true, boxes: [FLOOR, TOWER], spawn: [0, 8.05, -8], ...options });
+      if (spawns.length) lab.director.start({ id: 'test', arena: ARENA, spawns });
+      lab.traversal.facing = 0;
+      lab.tick(40);
+      lab.stick(0, 1);
+      lab.until(() => lab.traversal.state === 'air', 60);
+      lab.hold('jump', true);
+      lab.until(() => lab.traversal.state === 'glide', 30);
+      lab.stick(0, 0);
+      expect(lab.traversal.state).toBe('glide');
+      return lab;
+    }
+
+    it('Strike on the wau dives on the threat below and lands with a ring that hits it', async () => {
+      const lab = await gliding({ spawns: [{ archetype: 'dummy', x: 0, z: 1 }] });
+      const dummy = lab.director.enemies[0];
+      lab.press('strike');
+      expect(lab.combat.state).toBe('dive');
+      expect(lab.traversal.state).toBe('combat');
+      expect(lab.count(EV.PLAYER_GLIDE, { open: false })).toBeGreaterThan(0);
+      expect(lab.last(EV.PLAYER_DIVE).target).toBe(dummy.id);
+      lab.hold('jump', false);
+      expect(lab.until(() => lab.combat.diveLanded, 90)).toBe(true);
+      const land = lab.last(EV.PLAYER_DIVE);
+      expect(land.stage).toBe('land');
+      expect(land.hits).toBe(1);
+      expect(dummy.vitality).toBeLessThan(DUMMY.corruption);
+      expect(Math.hypot(land.x - dummy.position.x, land.z - dummy.position.z)).toBeLessThan(
+        buahData.dive.impact.radius,
+      );
+      lab.until(() => lab.combat.state === 'idle', 40);
+      expect(lab.traversal.state).toBe('ground');
+      expect(lab.count(EV.BUAH_USED, { id: 'angin' })).toBe(1);
+    });
+
+    it('swoops over the terraces between and takes a wisp hovering three steps down', async () => {
+      // Steps down along +Z: 4.5, 3 and 1.5 m, then the floor; the wisp hovers over the floor 22 m from the tower.
+      const steps = [
+        { c: [0, 2.25, -9], h: [6, 2.25, 3] },
+        { c: [0, 1.5, -3], h: [6, 1.5, 3] },
+        { c: [0, 0.75, 3], h: [6, 0.75, 3] },
+      ];
+      const lab = await gliding({
+        boxes: [FLOOR, { c: [0, 3.5, -14], h: [1.5, 3.5, 2] }, ...steps],
+        spawn: [0, 7.05, -14],
+        spawns: [{ archetype: 'wisp', x: 0, z: 10 }],
+      });
+      const wisp = lab.director.enemies[0];
+      lab.until(() => lab.traversal.cc.position.z > -1, 120);
+      expect(lab.traversal.state).toBe('glide');
+      wisp.position.x = 0;
+      wisp.position.z = 10;
+      lab.press('strike');
+      expect(lab.last(EV.PLAYER_DIVE).target).toBe(wisp.id);
+      lab.hold('jump', false);
+      expect(lab.until(() => lab.combat.diveLanded, 90)).toBe(true);
+      expect(
+        lab.count(EV.ENEMY_HIT, { id: wisp.id }) + lab.count(EV.ENEMY_DEFEATED, { id: wisp.id }),
+      ).toBeGreaterThan(0);
+      // It came down over the steps to the wisp (which flew in to meet it), not on the first step below.
+      const land = lab.last(EV.PLAYER_DIVE);
+      expect(land.z).toBeGreaterThan(0);
+      expect(Math.hypot(land.x - wisp.position.x, land.z - wisp.position.z)).toBeLessThan(
+        buahData.dive.impact.radius + 1,
+      );
+    });
+
+    it('with nobody below it dives forward and down', async () => {
+      const lab = await gliding();
+      const z0 = lab.traversal.cc.position.z;
+      lab.press('strike');
+      expect(lab.combat.state).toBe('dive');
+      lab.hold('jump', false);
+      expect(lab.until(() => lab.combat.diveLanded, 90)).toBe(true);
+      expect(lab.traversal.cc.position.z).toBeGreaterThan(z0 + 2);
+    });
+
+    it('just after letting the wau go it still dives; long after, or near the ground, it does not', async () => {
+      const lab = await gliding();
+      lab.hold('jump', false);
+      lab.tick(2);
+      expect(lab.traversal.state).toBe('air');
+      lab.press('strike');
+      expect(lab.combat.state).toBe('dive');
+
+      const late = await gliding();
+      late.hold('jump', false);
+      late.tick(Math.ceil(buahData.windows.afterGlide * 60) + 2);
+      late.press('strike');
+      expect(late.combat.state).not.toBe('dive');
+
+      const low = await makeLab({ buah: true, spawn: [0, 2.2, 0] });
+      low.hold('jump', true);
+      low.tick(3);
+      low.press('strike');
+      expect(low.combat.state).not.toBe('dive');
+    });
+
+    it('unlearned, Strike on the wau does nothing', async () => {
+      const lab = await gliding({ abilities: NO_BUAH });
+      lab.press('strike');
+      expect(lab.combat.state).toBe('idle');
+      expect(lab.traversal.state).toBe('glide');
+    });
   });
 });

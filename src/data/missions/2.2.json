@@ -1,5 +1,5 @@
 {
-  "comment": "2.2, Bendang Berbisik (GDD: cross the paddies at night by rope swing; learn kuncian on Cursed hunters; develop). That night Pak Mail and Bayu go out to the west paddies, where his farmhands were on water watch. Kelam whispers the village's old story (the tiger stole the rice) and its ink floods the outer terraces; the ropes carry Bayu to the field's crown, where the farmhands, Cursed, throw nets and blunted spears. Freed with kuncian, one says the voice sent them to catch the white tiger; a roar answers from the hill (2.3 follows Tok Belang). The ink drains (and the fireflies it put out return) when the whispers stop.",
+  "comment": "2.2, Bendang Berbisik (GDD: cross the paddies at night by rope swing; learn kuncian on Cursed hunters; develop). That night Pak Mail and Bayu go out to the west paddies, where his farmhands were on water watch. Kelam whispers the village's old story (the tiger stole the rice) and its ink floods the outer terraces; the ropes carry Bayu to the field's crown, where the farmhands, Cursed, throw nets and blunted spears. Freed with kuncian, one says the voice sent them to catch the white tiger; a roar answers from the hill (2.3 follows Tok Belang). The ink drains (and the fireflies it put out return) when the whispers stop; 2.3 follows straight on.",
   "id": "2.2",
   "chapter": "2",
   "region": "sawah",
@@ -79,5 +79,5 @@
       }
     }
   ],
-  "end": [{ "autosave": true }]
+  "end": [{ "autosave": true }, { "fade": true }, { "wait": 0.6 }, { "next": "2.3" }]
 }

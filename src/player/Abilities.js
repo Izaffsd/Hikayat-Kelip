@@ -1,6 +1,7 @@
 /**
  * Which traversal moves Bayu (or young Wan) may use (TECHNICAL §5.3: abilities gate states by chapter). Sets come
- * from `data/abilities.json`; story progress grants more later. Run and jump are always available.
+ * from `data/abilities.json`; story progress grants more later. Run and jump are always available. The buah Bayu has
+ * learned from the hikayat's pages (`buah_<id>`) stay with him whatever set a mission uses: they live in the save.
  */
 export class Abilities {
   /**
@@ -11,7 +12,28 @@ export class Abilities {
     this.config = config;
     /** @type {Set<string>} */
     this.granted = new Set();
+    /** Buah learned (ids, e.g. 'angin'): the save's `progression.buah`, shared and kept in place. */
+    this.learned = [];
     this.useSet(setName);
+  }
+
+  /**
+   * Keeps the learned buah in a list owned by the save document.
+   * @param {string[]} list
+   */
+  useLearned(list) {
+    this.learned = list;
+  }
+
+  /**
+   * Learns a buah (a page of the hikayat).
+   * @param {string} id e.g. 'angin'
+   * @returns {boolean} whether it was new
+   */
+  learn(id) {
+    if (this.learned.includes(id)) return false;
+    this.learned.push(id);
+    return true;
   }
 
   /**
@@ -39,7 +61,8 @@ export class Abilities {
    * @returns {boolean}
    */
   has(move) {
-    return this.granted.has(move);
+    if (this.granted.has(move)) return true;
+    return move.startsWith('buah_') && this.learned.includes(move.slice(5));
   }
 
   /**

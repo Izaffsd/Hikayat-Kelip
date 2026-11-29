@@ -148,6 +148,46 @@ describe('SaveManager', () => {
     expect(loaded.doc.missions.completed['1.1']).toBe(true);
   });
 
+  it('migrates a schema-2 save: progression gains the learned buah (fixture of the old shape)', () => {
+    const { saves, storage } = makeManager();
+    const v2 = {
+      schema: 2,
+      createdAt: NOW - 5000,
+      savedAt: NOW - 1000,
+      story: {
+        chapter: '2',
+        mission: '2.2',
+        step: 'ropes',
+        flags: { kelip_awake: true },
+        pages: [1],
+        journal: ['k1.tokwan.1'],
+        ending: null,
+      },
+      checkpoint: null,
+      missions: { completed: { P: true, 2.1: true }, best: {} },
+      progression: {
+        cahaya: 4,
+        skills: [],
+        cosmetics: { owned: [], equipped: {} },
+        achievements: { wau_bulan: NOW - 2000 },
+        lore: [],
+      },
+      competitive: { medals: {}, ghosts: {}, nickname: null, deletionTokens: {} },
+      stats: { playSeconds: 3600 },
+    };
+    const body = JSON.stringify(v2);
+    storage.set('hk.save', `{"crc":${crc32(body)},"doc":${body}}`);
+    const loaded = saves.load();
+    expect(loaded.status).toBe('migrated');
+    expect(loaded.doc.schema).toBe(CURRENT_SCHEMA);
+    expect(loaded.doc.progression).toMatchObject({
+      cahaya: 4,
+      buah: [],
+      achievements: { wau_bulan: NOW - 2000 },
+    });
+    expect(loaded.doc.story).toMatchObject({ mission: '2.2', step: 'ropes', pages: [1] });
+  });
+
   it('runs every migration step in order', () => {
     const steps = [];
     const migrations = [

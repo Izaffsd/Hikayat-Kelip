@@ -1,0 +1,34 @@
+{
+  "comment": "2.3 twist (GDD: Tok Belang seems to attack the scarecrows; he is chasing Kelam wisps). From the ring above, Bayu sees the tiger leap at the old scarecrow, which falls; Kelam's shadows pour out of it and the tiger roars at them, not at Bayu. Under 10 s; the mission then sends the tiger away.",
+  "id": "k_belang_wisps",
+  "duration": 9,
+  "shots": [
+    {
+      "t": 0,
+      "duration": 3.6,
+      "from": { "at": "marker:swarm_view", "offset": [-4.5, 3.4, -3] },
+      "to": { "at": "marker:swarm_view", "offset": [-2.8, 2.7, -1.8] },
+      "look": { "at": "marker:sc_tua", "offset": [0, 1.0, 0] }
+    },
+    {
+      "t": 3.6,
+      "duration": 5.4,
+      "from": { "at": "marker:sc_tua", "offset": [-6.5, 4.2, 7.5] },
+      "to": { "at": "marker:sc_tua", "offset": [-5.2, 3.5, 6] },
+      "look": { "at": "marker:sc_tua", "offset": [0, 1.0, -2] },
+      "lookTo": { "at": "marker:sc_tua", "offset": [0, 1.2, -4] }
+    }
+  ],
+  "lines": [
+    { "t": 1.1, "id": "k2.bayu.reveal1" },
+    { "t": 4.6, "id": "k2.bayu.reveal2" }
+  ],
+  "events": [
+    { "t": 0, "music": "danger" },
+    { "t": 0.3, "tiger": "pounce", "at": "marker:sc_tua" },
+    { "t": 2.4, "encounter": "sawah_swarm" },
+    { "t": 2.6, "sting": "sting_kelam" },
+    { "t": 2.9, "sound": "kelam_whisper", "gain": -4 },
+    { "t": 6.6, "tiger": "roar" }
+  ]
+}

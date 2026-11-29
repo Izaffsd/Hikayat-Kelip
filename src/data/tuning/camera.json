@@ -35,6 +35,14 @@
       "recenter": false,
       "recenterSpeed": 0
     },
+    "dive": {
+      "distanceScale": 1.25,
+      "fovAdd": 7,
+      "pitchAdd": 0.12,
+      "pivotAdd": 0.1,
+      "recenter": true,
+      "recenterSpeed": 4
+    },
     "swing": {
       "distanceScale": 1.25,
       "fovAdd": 6,

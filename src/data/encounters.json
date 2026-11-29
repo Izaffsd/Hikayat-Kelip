@@ -42,6 +42,21 @@
       { "archetype": "wisp", "x": -13, "z": -66.5 }
     ]
   },
+  "sawah_swarm": {
+    "region": "sawah",
+    "trigger": null,
+    "arena": { "cx": 135.5, "cz": -40, "hx": 1.9, "hz": 6.5, "y": 2.7 },
+    "start": [134.6, 2.75, -51.5],
+    "spawns": [
+      { "archetype": "wisp", "x": 135.5, "z": -44 },
+      { "archetype": "wisp", "x": 136.5, "z": -41 },
+      { "archetype": "wisp", "x": 134.5, "z": -38 },
+      { "archetype": "wisp", "x": 136, "z": -36 },
+      { "archetype": "wisp", "x": 135, "z": -42.5 },
+      { "archetype": "wisp", "x": 134.2, "z": -45.5 },
+      { "archetype": "wisp", "x": 136.6, "z": -38.5 }
+    ]
+  },
   "sandbox_mixed": {
     "region": "sandbox",
     "trigger": null,

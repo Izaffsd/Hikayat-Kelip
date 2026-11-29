@@ -15,7 +15,8 @@ import { insideTrigger } from '../world/triggers.js';
  *
  * Conditions: { trigger }, { encounter } (cleared), { event, match? }, { seconds }, { cutscene } (ended),
  * { interact: marker, radius? } (context button nearby), { flag, value? }, { dialogue: 'done' },
- * { course: 'done' } (every gate of the race course passed or missed), { all: [...] }, { any: [...] }.
+ * { course: 'done' } (every gate of the race course passed or missed), { tiger: mode } (Tok Belang is in that mode,
+ * e.g. 'standoff': waiting at the end of his chase), { all: [...] }, { any: [...] }.
  * A step's `guide` is a marker, a trigger, or 'course' (the course's next gate, then the step's `finish` point).
  *
  * Actions (run in order; a cutscene or a region change is awaited): say, conversation, cutscene, encounter, flag,
@@ -222,6 +223,7 @@ export class MissionSystem {
     if (c.flag) return c.value === undefined ? !!this.story.get(c.flag) : this.story.get(c.flag) === c.value;
     if (c.dialogue === 'done') return !this.dialogue.busy;
     if (c.course === 'done') return this.host.courseDone?.() ?? false;
+    if (c.tiger) return this.host.tigerMode?.() === c.tiger;
     return false;
   }
 

@@ -146,10 +146,12 @@ describe('MissionSystem', () => {
     };
     const calls = [];
     let region = 'home';
+    const tiger = { mode: 'chase' };
     const host = {
       world: () => world,
       region: () => region,
       feet: () => feet,
+      tigerMode: () => tiger.mode,
       actions: {
         encounter: (id) => calls.push(['encounter', id]),
         teleport: (p) => calls.push(['teleport', p]),
@@ -175,7 +177,7 @@ describe('MissionSystem', () => {
         input.clear();
       }
     };
-    return { bus, doc, story, input, feet, system, calls, seen, tick };
+    return { bus, doc, story, input, feet, system, calls, seen, tick, tiger };
   }
 
   const MISSIONS = {
@@ -247,6 +249,27 @@ describe('MissionSystem', () => {
     expect(system.mission.id).toBe('two');
     expect(doc.story.mission).toBe('two');
     expect(seen.some((e) => e.type === EV.MISSION_COMPLETED && e.id === 'one')).toBe(true);
+  });
+
+  it('a step can wait for Tok Belang to be waiting at the end of his chase', async () => {
+    const missions = {
+      hunt: {
+        id: 'hunt',
+        chapter: '2',
+        steps: [{ id: 'view', until: { all: [{ trigger: 'gate' }, { tiger: 'standoff' }] } }],
+      },
+    };
+    const { system, feet, tick, tiger, doc } = rig(missions);
+    await system.start('hunt');
+    feet.x = 10;
+    feet.y = 1;
+    tick(5);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(system.step.id).toBe('view');
+    tiger.mode = 'standoff';
+    tick();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(doc.missions.completed.hunt).toBe(true);
   });
 
   it('resumes at a checkpointed step without replaying the mission start', async () => {

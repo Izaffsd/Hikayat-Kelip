@@ -41,5 +41,16 @@
     "arm": 0.25,
     "forearm": -0.4
   },
-  "signs": { "leg": 1, "knee": 1, "spine": 1, "neck": 1, "tail": 1 }
+  "signs": { "leg": 1, "knee": 1, "spine": 1, "neck": 1, "tail": 1 },
+  "pounce": {
+    "comment": "A pounce at a chase stop (2.3: a scarecrow) within `reach` m, if he leads the player by `minLead` m along the path (closer, he swipes at it on the run): crouch, leap `height` m up and up to `lunge` m toward it (the swipe lands past mid-leap), back on its line by `seconds`. `exitPace`: share of the run speed when it leaves along a path (`run`).",
+    "reach": 2.4,
+    "minLead": 7,
+    "seconds": 1.05,
+    "crouchSeconds": 0.24,
+    "leapSeconds": 0.42,
+    "height": 0.9,
+    "lunge": 1.4,
+    "exitPace": 1.1
+  }
 }

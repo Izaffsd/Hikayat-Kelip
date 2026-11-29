@@ -451,3 +451,98 @@
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-in);
 }
+
+/* A page of the hikayat (a buah learned): left, under the vitals; never blocks play or input. */
+#ui-root > .hk-buah-page {
+  position: fixed;
+  top: calc(var(--safe-top) + 84px);
+  left: calc(var(--safe-left) + var(--space-4));
+  max-width: min(40vw, 340px);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity var(--dur-scene) var(--ease-out),
+    transform var(--dur-scene) var(--ease-out);
+}
+
+#ui-root > .hk-buah-page.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.hk-buah-page p,
+.hk-buah-page h2 {
+  margin: 0;
+}
+
+.hk-buah-page__kicker {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.hk-buah-page__title {
+  margin-top: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.hk-buah-page__note {
+  margin-top: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.hk-buah-page__inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-caption);
+}
+
+.hk-buah-page__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.hk-buah-page kbd {
+  min-width: 32px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-control-border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-primary);
+}
+
+.hk-buah-page__then {
+  color: var(--color-text-muted);
+}
+
+.hk-reduced-motion #ui-root > .hk-buah-page {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ui-root > .hk-buah-page {
+    transform: none;
+  }
+}
