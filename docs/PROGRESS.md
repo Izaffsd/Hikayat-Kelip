@@ -430,7 +430,9 @@ the Pelita and its page → browser tests on both backends → commit and push (
   on the deck), and a visual test plays the opening with real keys (W, Shift, Space at each roof end, Space held off
   the tall house) on both backends: Wan lands mid-deck (x ≈ 94 of 88–100) with no respawn and the step advances to
   the wisps. 2.1's lesson, kite race and Gelung Sawah trial (the bot now dives with langkah) pass every hoop in the
-  same 31.5 s; the rope swing and Buah Angin pass.
+  same 31.5 s; the rope swing and Buah Angin pass. A save made before the move held the first checkpoint at the old
+  spawn, now over the flood: a saved spot with no ground under it now starts from the step's spawn instead (boot and
+  Restart from checkpoint), checked by a visual test that reloads such a save.
 
 ## Setup checklist status
 

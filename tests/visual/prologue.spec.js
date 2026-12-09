@@ -103,3 +103,25 @@ for (const sprint of [true, false]) {
     expect(landed.y).toBeGreaterThan(2.4);
   });
 }
+
+/**
+ * A save from before the ridge row moved (D-079) holds the prologue's first checkpoint at the old spawn, now over
+ * the flood: the reload starts Wan on the first roof instead (the saved spot has no ground under it).
+ */
+test('an old prologue checkpoint over the flood starts Wan on the roofs', async ({ page, testQuery }) => {
+  await boot(page, [testQuery]);
+  await reach(page, 'P', 'roofs');
+  await page.evaluate(() => {
+    const engine = window.__hk.engine;
+    engine.saveDoc.checkpoint.position = [1.6, 6.33, 0];
+    engine.saves.save(engine.saveDoc);
+  });
+  await boot(page, [testQuery]);
+  await reach(page, 'P', 'roofs');
+  await page.waitForTimeout(1500);
+  const player = await page.evaluate(() => window.__hk.player());
+  const spawn = await page.evaluate(() => window.__hk.engine.world.region.markers.spawn.p);
+  expect(player.state).toBe('ground');
+  expect(Math.abs(player.x - spawn[0])).toBeLessThan(1);
+  expect(player.y).toBeGreaterThan(6);
+});

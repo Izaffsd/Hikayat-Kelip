@@ -464,7 +464,11 @@ export class Engine {
     this.canvas.focus({ preventScroll: true });
     this.bus.emit(EV.GAME_START, {});
     if (this.story && this._storyStart) {
-      const { id, step, checkpoint } = this._storyStart;
+      const { id, step } = this._storyStart;
+      let { checkpoint } = this._storyStart;
+      // A saved spot with no ground under it any more (a layout changed since the save): the step's spawn instead.
+      if (checkpoint?.position && !this._standable(checkpoint.position))
+        checkpoint = { ...checkpoint, position: null };
       if (checkpoint?.position) this.placePlayer(checkpoint.position, checkpoint.yaw);
       // No saved position (a link to a step): the step's own spawn marker places him.
       if (id) this.story.start(id, step, { spawn: !checkpoint?.position });
@@ -869,8 +873,34 @@ export class Engine {
       if (marker) this.placePlayer(marker.p, marker.yaw);
       return;
     }
-    this.placePlayer(checkpoint.position, checkpoint.yaw);
+    if (this._standable(checkpoint.position)) this.placePlayer(checkpoint.position, checkpoint.yaw);
+    else {
+      // Saved before a layout change left the spot over nothing: the step's spawn marker, or the region's.
+      const spawn = this.storyContent.missions[checkpoint.mission]?.steps.find(
+        (s) => s.id === checkpoint.step,
+      )?.spawn;
+      const marker =
+        this.world?.markers[String(spawn ?? '').replace(/^marker:/, '')] ?? this.world?.markers.spawn;
+      if (marker) this.placePlayer(marker.p, marker.yaw);
+    }
     this.story.restart(checkpoint.mission, checkpoint.step);
+  }
+
+  /**
+   * Whether Bayu can stand at a saved feet position: ground within 3.5 m below it, and above the water when the
+   * water is deadly. A checkpoint saved before a layout change can sit over the flood (the prologue's ridge row
+   * moved 15 m in D-079). Needs the broad phase built (the boot's zero-length step does that).
+   * @param {number[]|null|undefined} position
+   * @returns {boolean}
+   */
+  _standable(position) {
+    if (!position) return false;
+    const probe = this.traversal.probe;
+    if (!probe) return true;
+    const from = { x: position[0], y: position[1] + 0.5, z: position[2] };
+    const drop = probe.groundBelow(from, 3.5);
+    if (!Number.isFinite(drop)) return false;
+    return !(this.world?.deadlyWater && from.y - drop < this.world.waterLevel);
   }
 
   /**
