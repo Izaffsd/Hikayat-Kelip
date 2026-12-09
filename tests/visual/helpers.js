@@ -522,3 +522,118 @@ export function diveOff(page, dir, jumpAt, strikeAfter = 0.35) {
     [dir, jumpAt, strikeAfter],
   );
 }
+
+/**
+ * Plays a route the way a player would, to prove the critical path needs no teleport (D-081): drives toward each
+ * waypoint `{ p: [x, y, z], r?, jump?: ms, slide?: true, sprint?: false }` at a sprint, firing its action on arrival
+ * (`jump` holds jump that long: a wall-run's jump-off too), and on the ground jumps by itself at a gap or a drop just
+ * ahead and when it makes no progress for a while (as a player would try). Resolves with how it ended, the respawns
+ * (each with where it fell from) and the time.
+ */
+export function runRoute(page, route, { radius = 1.1, timeoutMs = 90_000, until = null, auto = true } = {}) {
+  return page.evaluate(
+    ([route, radius, timeoutMs, until, auto]) =>
+      new Promise((resolve) => {
+        const hk = window.__hk;
+        const engine = hk.engine;
+        const probe = engine.traversal.probe;
+        const stop = until ? new Function(until) : () => false;
+        const falls = [];
+        let last = hk.player();
+        const off = engine.bus.on('player:respawned', () => {
+          falls.push({ wp: i, from: [last.x, last.y, last.z].map((v) => Math.round(v * 10) / 10) });
+          // Back on the last safe ground: carry on from the waypoint nearest it (as a player would retry).
+          const p = hk.player();
+          let nearest = 0;
+          for (let j = 0; j <= Math.min(i, route.length - 1); j++) {
+            const dj = Math.hypot(route[j].p[0] - p.x, route[j].p[2] - p.z);
+            if (dj < Math.hypot(route[nearest].p[0] - p.x, route[nearest].p[2] - p.z)) nearest = j;
+          }
+          i = nearest;
+        });
+        const t0 = performance.now();
+        let i = 0;
+        let jumpUp = 0;
+        let slideUp = 0;
+        let lastJump = 0;
+        let best = Infinity;
+        let bestAt = t0;
+        const states = new Set();
+        const done = (reason) => {
+          hk.drive(null);
+          hk.button('jump', false);
+          hk.button('slide', false);
+          off();
+          const p = hk.player();
+          resolve({
+            reason,
+            reached: i,
+            of: route.length,
+            respawns: falls.length,
+            falls,
+            at: [p.x, p.y, p.z].map((v) => Math.round(v * 10) / 10),
+            states: [...states],
+            seconds: Math.round((performance.now() - t0) / 100) / 10,
+          });
+        };
+        const press = (action, ms, now) => {
+          hk.button(action, true);
+          if (action === 'jump') {
+            jumpUp = now + ms;
+            lastJump = now;
+          } else slideUp = now + ms;
+        };
+        const step = () => {
+          const now = performance.now();
+          if (jumpUp && now > jumpUp) {
+            hk.button('jump', false);
+            jumpUp = 0;
+          }
+          if (slideUp && now > slideUp) {
+            hk.button('slide', false);
+            slideUp = 0;
+          }
+          if (stop()) return done('until');
+          if (now - t0 > timeoutMs) return done('timeout');
+          const p = hk.player();
+          if (p.state !== 'respawn') last = p;
+          states.add(p.state);
+          while (i < route.length) {
+            const w = route[i];
+            if (Math.hypot(w.p[0] - p.x, w.p[2] - p.z) > (w.r ?? radius) || Math.abs(w.p[1] - p.y) > 2.2)
+              break;
+            if (w.jump) press('jump', w.jump, now);
+            if (w.slide) press('slide', 300, now);
+            i++;
+            best = Infinity;
+          }
+          if (i >= route.length) return done('end');
+          const t = route[i].p;
+          const dx = t[0] - p.x;
+          const dz = t[2] - p.z;
+          const d = Math.hypot(dx, dz) || 1;
+          hk.drive({ x: dx / d, z: dz / d, magnitude: 1, sprintHeld: route[i].sprint ?? true });
+          if (d < best - 0.3) {
+            best = d;
+            bestAt = now;
+          }
+          if (auto && p.state === 'ground' && !jumpUp && now - lastJump > 450) {
+            // A gap or a drop of a metre or more half a metre ahead: jump it.
+            const drop = probe.groundBelow(
+              { x: p.x + (dx / d) * 0.55, y: p.y + 1, z: p.z + (dz / d) * 0.55 },
+              6,
+            );
+            if (drop > 2.05 && t[1] > p.y - 1.5) press('jump', 320, now);
+            // Stuck against something for a second: try a jump (mantles and ledge grabs follow by themselves).
+            else if (now - bestAt > 1000) {
+              press('jump', 320, now);
+              bestAt = now;
+            }
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    [route, radius, timeoutMs, until, auto],
+  );
+}

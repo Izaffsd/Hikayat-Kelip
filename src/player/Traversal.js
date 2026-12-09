@@ -21,6 +21,14 @@ const FOOTPRINT = [
   [0, -1],
 ];
 
+/** Hang spots tried in order, as [extra distance out from the face, extra drop] (m): an eave overhangs its wall. */
+const HANG_SPOTS = [
+  [0, 0],
+  [0.2, 0],
+  [0.2, 0.15],
+  [0.4, 0.15],
+];
+
 /**
  * Movement state machine for Bayu (TECHNICAL §5.3).
  *
@@ -553,10 +561,19 @@ export class Traversal {
 
   _startHang(edge) {
     const t = this.tuning.ledge;
-    const x = edge.edgeX + edge.normalX * t.wallGap;
-    const z = edge.edgeZ + edge.normalZ * t.wallGap;
-    const y = edge.topY - t.hangDrop;
-    if (!this.cc.fitsAt(x, y, z)) return false;
+    // Under a lip that overhangs the wall (a roof's eave) the usual spot is inside the wall: hang a little further
+    // out, then a little lower, until the body clears the roof's underside (D-081).
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    let fits = false;
+    for (const [out, down] of HANG_SPOTS) {
+      x = edge.edgeX + edge.normalX * (t.wallGap + out);
+      z = edge.edgeZ + edge.normalZ * (t.wallGap + out);
+      y = edge.topY - t.hangDrop - down;
+      if ((fits = this.cc.fitsAt(x, y, z))) break;
+    }
+    if (!fits) return false;
     const h = this.hang;
     h.x = x;
     h.y = y;

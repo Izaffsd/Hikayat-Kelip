@@ -200,6 +200,29 @@ describe('ledges', () => {
     expect(lab.count(EV.PLAYER_MANTLE, { kind: 'climb' })).toBe(1);
   });
 
+  it('grabs a roof eave that overhangs its wall, from right under it, and climbs onto the roof (D-081)', async () => {
+    // A kampung roof: the wall's face at z = 1.5 up to 2.8 m, a 36° roof slab whose lip overhangs it by 0.3 m.
+    const deg = 36;
+    const a = (deg * Math.PI) / 180;
+    const r = (-deg * Math.PI) / 360;
+    const wall = { c: [0, 1.4, 3], h: [3, 1.4, 1.5] };
+    const roof = {
+      c: [0, 2.8 + Math.sin(a) * 1.5 - 0.08, 1.2 + Math.cos(a) * 1.5],
+      h: [3, 0.08, 1.5],
+      q: [Math.sin(r), 0, 0, Math.cos(r)],
+    };
+    const lab = await makeLab([FLOOR, wall, roof], [0, 0.05, 0]);
+    lab.stick(0, 1);
+    lab.tick(60); // pressed against the wall under the eave: the head meets the eave on the way up
+    lab.hold('jump', true);
+    lab.tick(18);
+    lab.hold('jump', false);
+    expect(lab.until(() => lab.traversal.state === 'hang', 60)).toBe(true);
+    expect(lab.feet.z).toBeLessThan(1.2); // outside the lip, not inside the wall
+    expect(lab.until(() => lab.traversal.state === 'ground', 120)).toBe(true);
+    expect(lab.feet.y).toBeGreaterThan(2.8); // on the roof
+  });
+
   it('lets go of a ledge when pulling away and does not re-grab at once', async () => {
     const wall = { c: [0, 1, 9], h: [3, 1, 5] };
     const lab = await makeLab([FLOOR, wall], [0, 0.05, 0]);

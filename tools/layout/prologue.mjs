@@ -115,8 +115,28 @@ export function prologue() {
   L.put('post', 129, -0.4, 2.6);
   L.put('floor_3x3', 132.5, -0.5, 1.2, 0);
   L.put('sampan', 137.2, WATER - 0.1, -1.0, 75);
-  L.put('debris_planks', 140.4, WATER - 0.05, 0.6, 20);
-  L.house({ x: 142.6, z: 0, yaw: 90, depth: 2, lift: -0.4, stairs: false, damage: 'wrecked', seed: 47 });
+  // A half-sunk floor between the boat and the wreck: a stepping stone that holds (the floating planks beside it are
+  // only debris). The wreck is a doorway at both ends: Wan runs through it while the tiger leaps its roof (D-081).
+  L.put('floor_3x3', 140.4, -0.6, 0.2, 14);
+  L.put('debris_planks', 140.6, WATER - 0.05, 2.4, 20);
+  L.house({
+    x: 142.6,
+    z: 0,
+    yaw: 90,
+    depth: 2,
+    lift: -0.4,
+    stairs: false,
+    damage: 'wrecked',
+    seed: 47,
+    walls: [
+      'wall_door',
+      'wall_door',
+      'wall_planks_broken',
+      'wall_window',
+      'wall_planks_broken',
+      'wall_planks',
+    ],
+  });
   L.trigger('p_chase_start', [arena.x + 12, 3.5, 0], { h: [1.5, 3, 6] });
   L.trigger('p_wallrun_hint', [119, 3, 1.6], { h: [2.5, 3, 2.5] });
   L.path('tiger', [
@@ -126,7 +146,7 @@ export function prologue() {
     [116.4, 1.8, 0.4],
     [124, 1.9, 1.4],
     [132.5, 1.95, 1.2],
-    [140.4, 1.6, 0.6],
+    [140.4, 1.8, 0.2],
     [145, 5.9, 0],
     [152, 2.0, 0],
     [172, 2.0, 0],

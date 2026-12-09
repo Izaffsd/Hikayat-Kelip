@@ -116,7 +116,8 @@ export class LedgeProbe {
     let normalX = -dirX;
     let normalZ = -dirZ;
     const face = this.physics.castRay(origin, dir, edgeDistance + 0.3, undefined, this.cc.collider);
-    if (face.hit && Math.abs(face.normal.y) < 0.5) {
+    // (A ray starting inside an eave's roof slab hits at once with no normal: an overhang, so no face either.)
+    if (face.hit && face.distance > 0.01 && Math.abs(face.normal.y) < 0.5) {
       const nh = Math.hypot(face.normal.x, face.normal.z) || 1;
       normalX = face.normal.x / nh;
       normalZ = face.normal.z / nh;
