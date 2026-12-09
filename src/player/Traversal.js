@@ -850,13 +850,15 @@ export class Traversal {
       if (Math.abs(delta) < 2.4)
         g.heading = approachAngle(g.heading, desired, t.turnDeg * DEG * dt * intent.magnitude);
     }
-    // Diving is deliberate: it ramps in only as the stick points firmly along the heading, so steering toward a
-    // hoop (a push that is partly forward) keeps cruising.
+    // The stick steers; pushing on toward where the wau is going only cruises (everyone holds forward to fly at
+    // something). Diving is its own button, held: langkah (or the slide key). D-078.
     let sink = t.sink;
-    const dive = smoothstep(t.diveFrom, 1, along);
-    if (dive > 0) {
-      sink = t.sink + (t.diveSink - t.sink) * dive;
-      g.speed = Math.min(t.maxSpeed, g.speed + t.diveAccel * dive * dt);
+    if (this.input.held('langkah') || this.input.held('slide')) {
+      // The press that began the dive is spent here (no buffered step or slide on landing).
+      this.input.consume('langkah');
+      this.input.consume('slide');
+      sink = t.diveSink;
+      g.speed = Math.min(t.maxSpeed, g.speed + t.diveAccel * dt);
     } else if (along < -0.5) {
       sink = t.pullUpSink;
       const lost = Math.min(Math.max(0, g.speed - t.minSpeed), t.pullUpDecel * dt);

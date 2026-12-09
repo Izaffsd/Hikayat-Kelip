@@ -21,6 +21,10 @@ export function prologue() {
   const random = rng(1977);
 
   // --- 0:05 Ridge run: five houses end to end along +X (yaw 90 → length along +X, front door facing −X).
+  // The row sits so that the glide from the tall house's ridge end to the arena (about 20 m, from 8 m down to the
+  // deck at 2.6) lands mid-deck at the wau's cruise, holding forward or not (D-079; a cruise covers about 26 m
+  // from there, so jumping a little early still lands on the deck).
+  const RIDGE_X = 15;
   const ridge = [
     { x: 0, lift: 0, depth: 2 },
     { x: 8.8, lift: 0.2, depth: 2 },
@@ -28,7 +32,7 @@ export function prologue() {
     { x: 26.4, lift: 0.3, depth: 2 },
     { x: 35.0, lift: 0.8, depth: 3 },
     { x: 46.6, lift: 1.7, depth: 2 }, // the tall house: launch point for the glide
-  ];
+  ].map((h) => ({ ...h, x: h.x + RIDGE_X }));
   ridge.forEach((h, i) => {
     L.house({
       x: h.x,
@@ -41,9 +45,12 @@ export function prologue() {
       seed: 10 + i,
     });
   });
-  L.marker('spawn', [1.6, RIDGE + 0.05, 0], 90);
+  L.marker('spawn', [ridge[0].x + 1.6, RIDGE + 0.05, 0], 90);
   const launch = ridge[ridge.length - 1];
-  L.trigger('p_glide_hint', [launch.x + 4.5, RIDGE + launch.lift, 0], { h: [2.5, 3, 2] });
+  // The glide prompt comes up as Wan lands on the tall house (its whole ridge is the run-up), and stays until the
+  // wau opens. The marker is the ridge's end (tests jump from it).
+  L.trigger('p_glide_hint', [launch.x + 2, RIDGE + launch.lift, 0], { h: [2.2, 3, 2] });
+  L.marker('glide_launch', [launch.x + 6, RIDGE + launch.lift, 0], 90);
 
   // --- 1:00 Arena: a raised platform of 4×4 floors (top 2.6) with lamps at the corners.
   const arena = { x: 88, z: -6 };
@@ -133,9 +140,9 @@ export function prologue() {
 
   // --- Dressing: drowned houses, mangroves and nipah on both sides, sampans and debris on the water.
   const background = [
-    [-6, -14, 0, 'damaged', -0.9],
-    [12, 16, 180, 'wrecked', -1.4],
-    [30, -18, 10, 'damaged', -0.6],
+    [9, -14, 0, 'damaged', -0.9],
+    [27, 16, 180, 'wrecked', -1.4],
+    [45, -18, 10, 'damaged', -0.6],
     [52, 17, 170, 'wrecked', -1.1],
     [70, -14, 5, 'damaged', -0.8],
     [76, 18, 185, 'damaged', -0.5],
@@ -175,7 +182,7 @@ export function prologue() {
     L.put('debris_planks', 10 + random() * 170, WATER - 0.08, (random() - 0.5) * 40, random() * 360);
 
   // Glide corridor guide: a few fireflies over the water toward the arena (Kelam has not taken them all).
-  L.fireflies.push({ center: [70, 6, 0], radius: 10, height: 2, weight: 0.6, sync: false });
+  L.fireflies.push({ center: [78, 5.5, 0], radius: 7, height: 2, weight: 0.6, sync: false });
   L.lamp('pelita', [arena.x + 6, 3.6, arena.z + 6]);
   return L.toJSON();
 }

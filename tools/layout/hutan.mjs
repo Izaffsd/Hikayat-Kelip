@@ -178,7 +178,10 @@ export function hutan() {
   put('gerbang_bunian', glade.x - 6, glade.z - 9, 20);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + 0.4;
-    put('batu_lumut', glade.x + Math.cos(a) * 11, glade.z + Math.sin(a) * 11, random() * 360, { lift: -0.3, scale: 0.8 });
+    put('batu_lumut', glade.x + Math.cos(a) * 11, glade.z + Math.sin(a) * 11, random() * 360, {
+      lift: -0.3,
+      scale: 0.8,
+    });
   }
 
   // --- The stream crossings: a fallen giant lies along the trail across the channel (its top ~1.3 m over the water);
@@ -206,13 +209,28 @@ export function hutan() {
 
   // Fireflies: a few in the glade by day, the forest's own at night (3.2), along the stream.
   L.fireflies.push(
-    { center: [glade.x, groundAt(glade.x, glade.z) + 2, glade.z], radius: 12, height: 3, weight: 0.8, sync: false },
+    {
+      center: [glade.x, groundAt(glade.x, glade.z) + 2, glade.z],
+      radius: 12,
+      height: 3,
+      weight: 0.8,
+      sync: false,
+    },
     { center: [0, 1.5, 0], radius: 45, height: 2, weight: 0.4, sync: false },
   );
   // The rest gather round the giants, so the night forest glows here and there rather than everywhere at once.
   for (const [gx, gz] of giants.slice(0, 12))
-    L.fireflies.push({ center: [gx, groundAt(gx, gz) + 3, gz], radius: 9, height: 4, weight: 0.5, sync: false });
-  L.path('trail', TRAIL.map(([x, z]) => [x, groundAt(x, z), z]));
+    L.fireflies.push({
+      center: [gx, groundAt(gx, gz) + 3, gz],
+      radius: 9,
+      height: 4,
+      weight: 0.5,
+      sync: false,
+    });
+  L.path(
+    'trail',
+    TRAIL.map(([x, z]) => [x, groundAt(x, z), z]),
+  );
   L.trigger('h_glade', [glade.x, groundAt(glade.x, glade.z) + 1, glade.z], { r: glade.r });
   return L.toJSON();
 }

@@ -421,6 +421,16 @@ the Pelita and its page → browser tests on both backends → commit and push (
     runtime a spirit material (dew-silver lift, a leaf-green rim drifting up her body, dew glints) and a slight
     float with a slow bob. Never a ghost: no loose hair or white robe (CULTURE).
   - **Hand-over:** 2.4 ends at the edge of Hutan Larangan, saved there; free roam on the Chapter 3 set until 3.1 (M7).
+- **BUG fixed (2026-12-09, Izaf: prologue, laptop): "I can't pass there even when I hold jump"** (D-078, D-079). At the
+  tall house's end the wau could not reach the lamp-lit deck: the gap was 35 m and a cruise covers about 26 m from
+  there, and holding forward (what everyone does) dived into the flood after about 17 m. The stick now only steers
+  on the wau (the dive is langkah or the slide key, held), the ridge row is 15 m nearer the arena, and "Hold to glide"
+  shows from the moment Wan lands on the tall house until the wau opens. Verified: a unit test flies the gap from
+  the layout (holding forward, with and without sprint, jumping 2 m early, letting go of the stick: every run lands
+  on the deck), and a visual test plays the opening with real keys (W, Shift, Space at each roof end, Space held off
+  the tall house) on both backends: Wan lands mid-deck (x ≈ 94 of 88–100) with no respawn and the step advances to
+  the wisps. 2.1's lesson, kite race and Gelung Sawah trial (the bot now dives with langkah) pass every hoop in the
+  same 31.5 s; the rope swing and Buah Angin pass.
 
 ## Setup checklist status
 

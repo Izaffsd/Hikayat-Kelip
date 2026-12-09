@@ -177,18 +177,6 @@ describe('rope swing', () => {
   });
 });
 
-describe('the wau dives on purpose', () => {
-  it('steering 40° off the heading keeps cruising; pushing straight on dives', () => {
-    const t = tuning.glide;
-    const smooth = (a, b, x) => {
-      const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
-      return k * k * (3 - 2 * k);
-    };
-    expect(smooth(t.diveFrom, 1, Math.cos((40 * Math.PI) / 180))).toBe(0);
-    expect(smooth(t.diveFrom, 1, 1)).toBe(1);
-  });
-});
-
 describe('Adi on his wau', () => {
   it('flown segments carry no leap, and the time left counts them at the glide pace', () => {
     const mover = new PathMover({ leapHeight: 1, leapMinRise: 0.6 });

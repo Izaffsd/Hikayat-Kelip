@@ -64,7 +64,7 @@
       "guide": "course",
       "until": { "event": "race:gate", "match": { "index": 1 } },
       "on": {
-        "start": [{ "course": "lesson_2_1" }, { "prompt": "jump", "text": "prompt.glide" }],
+        "start": [{ "course": "lesson_2_1" }, { "prompt": "jump", "text": "prompt.glide", "until": "glide" }],
         "done": [{ "prompt": null }, { "course": null }, { "say": "k2.pakmail.lesson" }]
       }
     },

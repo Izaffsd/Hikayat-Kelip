@@ -4,6 +4,7 @@ import { EV } from '../../src/core/events.js';
 import { Input } from '../../src/core/Input.js';
 import { Time } from '../../src/core/Time.js';
 import bindings from '../../src/data/input/bindings.json';
+import prologue from '../../src/data/regions/prologue.json';
 import tuning from '../../src/data/tuning/player.json';
 import { CharacterController } from '../../src/physics/CharacterController.js';
 import { PhysicsWorld } from '../../src/physics/PhysicsWorld.js';
@@ -348,6 +349,73 @@ describe('glide (the wau)', () => {
     lab.hold('jump', false);
     expect(lab.feet.z).toBeGreaterThan(25);
     expect(lab.count(EV.PLAYER_GLIDE, { open: true })).toBe(1);
+  });
+
+  /** Runs off a 10 m tower along +z holding jump, flies with `fly` set, and returns where he lands. */
+  async function flight(fly) {
+    const tower = { c: [0, 5, 0], h: [3, 5, 5] }; // top 10, z −5…5
+    const lab = await makeLab([FLOOR, tower], [0, 10.05, -3]);
+    lab.stick(0, 1, true);
+    lab.until(() => lab.feet.z > 4.5, 120);
+    lab.hold('jump', true);
+    lab.until(() => lab.traversal.state === 'glide', 90);
+    fly(lab);
+    lab.until(() => lab.traversal.state === 'ground', 900);
+    return lab.feet.z;
+  }
+
+  it('holding forward (and sprint) cruises: the wau never dives unless asked (D-078)', async () => {
+    const forward = await flight((lab) => lab.stick(0, 1, true));
+    const hands = await flight((lab) => lab.stick(0, 0));
+    const dive = await flight((lab) => {
+      lab.stick(0, 1, true);
+      lab.hold('langkah', true);
+    });
+    // Pushing on toward where it flies goes as far as letting the stick go (same sink, cruise speed or better).
+    expect(forward).toBeGreaterThanOrEqual(hands - 0.5);
+    expect(forward).toBeGreaterThan(35);
+    // Langkah held dives: down much sooner.
+    expect(dive).toBeLessThan(forward - 12);
+  });
+
+  it('the slide key dives too, and pulling back still stretches the glide', async () => {
+    const forward = await flight((lab) => lab.stick(0, 1));
+    const slide = await flight((lab) => lab.hold('slide', true));
+    const back = await flight((lab) => lab.stick(0, -1));
+    expect(slide).toBeLessThan(forward - 12);
+    expect(back).toBeGreaterThan(forward + 10);
+  });
+
+  it('the prologue glide: off the tall house to the lamp-lit deck, however the player holds the stick (D-079)', async () => {
+    // From the region data: the launch roof's ridge end and the arena deck.
+    const launch = prologue.markers.glide_launch;
+    const deck = prologue.markers.arena_center;
+    const ridgeTop = launch.p[1];
+    const roofEnd = launch.p[0];
+    const [deckX, deckTop] = [deck.p[0], deck.p[1]];
+    const deckStart = deckX - 6;
+    const runs = [
+      { early: 0.3, sprint: true, fly: 'forward' },
+      { early: 0.3, sprint: false, fly: 'forward' },
+      { early: 2.0, sprint: true, fly: 'forward' },
+      { early: 0.3, sprint: true, fly: 'none' },
+    ];
+    for (const run of runs) {
+      const ridgeBox = { c: [roofEnd - 4, ridgeTop - 0.5, 0], h: [4, 0.5, 0.6] };
+      const deckBox = { c: [deckX, deckTop - 0.5, 0], h: [6, 0.5, 6] };
+      const below = { c: [deckX, -3.5, 0], h: [120, 0.5, 60] }; // the flood: a miss lands here
+      const lab = await makeLab([ridgeBox, deckBox, below], [roofEnd - 7.5, ridgeTop + 0.05, 0]);
+      lab.stick(1, 0, run.sprint);
+      expect(lab.until(() => lab.feet.x > roofEnd - run.early, 240)).toBe(true);
+      lab.hold('jump', true);
+      expect(lab.until(() => lab.traversal.state === 'glide', 90)).toBe(true);
+      if (run.fly === 'none') lab.stick(0, 0);
+      lab.until(() => lab.traversal.state === 'ground', 900);
+      const where = `${JSON.stringify(run)} landed at x ${lab.feet.x.toFixed(1)} y ${lab.feet.y.toFixed(2)}`;
+      expect(lab.feet.y, where).toBeGreaterThan(deckTop - 0.1);
+      expect(lab.feet.x, where).toBeGreaterThan(deckStart + 1.5);
+      expect(lab.feet.x, where).toBeLessThan(deckX + 6);
+    }
   });
 
   it('stays closed for a held jump on flat ground', async () => {

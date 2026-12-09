@@ -22,7 +22,7 @@
       "objective": "objective.P.glide",
       "guide": "trigger:p_arena",
       "until": { "trigger": "p_arena" },
-      "on": { "start": [{ "prompt": "jump", "text": "prompt.glide" }] }
+      "on": { "start": [{ "prompt": "jump", "text": "prompt.glide", "until": "glide" }] }
     },
     {
       "id": "wisps",

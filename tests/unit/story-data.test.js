@@ -87,6 +87,7 @@ const ARGUMENTS = new Set([
   'award',
   'scale',
   'stops',
+  'until',
 ]);
 
 const content = await StoryDirector.loadData();
@@ -212,6 +213,7 @@ function checkAction(action, mission, region, where) {
     expect(data('achievements').achievements[value], `${where}: ${value}`).toBeDefined();
   if (key === 'prompt' && value !== null) {
     expect(data('input/bindings').keyboard[value], `${where}: prompt action ${value}`).toBeDefined();
+    if (action.until) expect(['glide'], `${where}: prompt until ${action.until}`).toContain(action.until);
     if (action.text) {
       expect(en[action.text], `${where}: ${action.text} (en)`).toBeTruthy();
       expect(bm[action.text], `${where}: ${action.text} (bm)`).toBeTruthy();

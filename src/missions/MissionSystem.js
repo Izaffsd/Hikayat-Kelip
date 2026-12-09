@@ -22,7 +22,8 @@ import { insideTrigger } from '../world/triggers.js';
  *
  * Actions (run in order; a cutscene or a region change is awaited): say, conversation, cutscene, encounter, flag,
  * add, journal, page, cahaya, ability, light, water, teleport, region, kelipWave, prompt, autosave, next, wait,
- * waitFor ('dialogue': until the queued lines have been spoken).
+ * waitFor ('dialogue': until the queued lines have been spoken). A prompt ({ prompt: action, text?, until? }) fades once
+ * the action is used; with `until: 'glide'` it stays up until the wau opens.
  * Engine-side effects go through `host.actions`; any other key names a host action, called as (value, action).
  */
 export class MissionSystem {
@@ -321,7 +322,7 @@ export class MissionSystem {
       a.teleport(this._point({ at: action.teleport, offset: action.offset }), yaw);
     } else if (action.region) await a.region(action.region, action.marker ?? 'spawn');
     else if (action.kelipWave) a.kelipWave(this._point({ at: action.kelipWave }));
-    else if (action.prompt !== undefined) a.prompt(action.prompt, action.text ?? null);
+    else if (action.prompt !== undefined) a.prompt(action.prompt, action.text ?? null, action.until ?? null);
     else if (action.autosave)
       a.autosave?.({ mission: this.mission?.id ?? null, step: this.step?.id ?? null });
     else if (action.next) await this.start(action.next);

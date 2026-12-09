@@ -159,7 +159,8 @@ test('Buah Angin: the dive pose, the swoop and the landing ring (both backends)'
   const dive = await diving;
   console.info(`[${testInfo.project.name}] dive: ${JSON.stringify(dive)}`);
   expect(dive.land?.hits).toBeGreaterThanOrEqual(1);
-  expect(await page.evaluate(() => window.__hk.combat().state)).not.toBe('dive');
+  // The swoop ends (recovery 0.3 s after the landing's hit stops; waited for, not timed, so a slow frame is fine).
+  await page.waitForFunction(() => window.__hk.combat().state !== 'dive', null, { timeout: 3_000 });
   await page.screenshot({ path: testInfo.outputPath('87-after-dive.png') });
   expect(problems).toEqual([]);
   expect(await page.evaluate(() => window.__hk.errors())).toEqual([]);

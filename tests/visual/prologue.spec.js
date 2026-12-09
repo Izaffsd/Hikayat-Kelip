@@ -1,10 +1,11 @@
 import { expect, test } from './fixtures.js';
 import { keepFocused } from './focus.js';
+import { boot, reach } from './helpers.js';
 
 /** Overview shots of the prologue (fixed cameras) plus the gameplay camera at the spawn. */
 const SHOTS = [
-  ['10-ridge-run', [-8, 11, 14], [14, 5, 0]],
-  ['11-launch-and-arena', [40, 16, 22], [80, 3, 0]],
+  ['10-ridge-run', [7, 11, 14], [29, 5, 0]],
+  ['11-launch-and-arena', [55, 16, 22], [82, 3, 0]],
   ['12-arena', [84, 9, 16], [94, 3, 0]],
   ['13-chase', [108, 9, 14], [125, 2, 0]],
   ['14-standoff-jetty', [150, 6, 10], [168, 2, 0]],
@@ -40,3 +41,65 @@ test('the prologue builds: storm, flood, ridge route, arena, chase and jetty ren
   console.info(`[${testInfo.project.name}] ${JSON.stringify(stats)}`);
   expect(problems).toEqual([]);
 });
+
+/**
+ * The first 30 seconds as a player plays them, with real keys: hold W (and Shift, or not), tap Space at the end of
+ * each roof, and at the tall house's end hold Space through the jump and keep holding W toward the lamps. The wau
+ * must carry Wan to the lamp-lit deck (Izaf's bug: holding forward dived into the flood, and the gap was beyond a
+ * cruise; D-078, D-079).
+ */
+for (const sprint of [true, false]) {
+  test(`the opening run: the ridges, the glide and the deck, holding W${sprint ? ' and Shift' : ''}`, async ({
+    page,
+    testQuery,
+  }, testInfo) => {
+    await boot(page, [testQuery]);
+    await reach(page, 'P', 'roofs');
+    const launchEnd = await page.evaluate(() => {
+      const hk = window.__hk;
+      window.__respawns = 0;
+      hk.engine.bus.on('player:respawned', () => window.__respawns++);
+      // The glide prompt must be up on the tall house's ridge, before the jump.
+      window.__promptOnRidge = false;
+      const watchPrompt = () => {
+        const prompt = document.querySelector('.hk-prompt');
+        if (
+          hk.story().step === 'glide' &&
+          hk.player().state === 'ground' &&
+          prompt?.classList.contains('is-visible')
+        )
+          window.__promptOnRidge = true;
+        if (hk.story().step !== 'wisps') requestAnimationFrame(watchPrompt);
+      };
+      requestAnimationFrame(watchPrompt);
+      return hk.engine.world.region.markers.glide_launch.p[0];
+    });
+    // Each ridge house's end along +X: the jump points (the row's spacing, measured from the tall house's end).
+    const ends = [21, 29.8, 38.4, 47.4, 59].map((x) => x + (launchEnd - 67.6));
+    await page.keyboard.down('KeyW');
+    if (sprint) await page.keyboard.down('ShiftLeft');
+    for (const end of ends) {
+      await page.waitForFunction((x) => window.__hk.player().x > x - 0.7, end, { timeout: 10_000 });
+      await page.keyboard.down('Space');
+      await page.waitForTimeout(280);
+      await page.keyboard.up('Space');
+    }
+    await page.waitForFunction((x) => window.__hk.player().x > x - 0.7, launchEnd, { timeout: 10_000 });
+    await page.keyboard.down('Space');
+    await page.waitForFunction(() => window.__hk.player().state === 'glide', null, { timeout: 5_000 });
+    // "Hold to glide" was up on the ridge and goes once the wau opens.
+    expect(await page.evaluate(() => window.__promptOnRidge)).toBe(true);
+    await expect(page.locator('.hk-prompt')).not.toHaveClass(/is-visible/);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: testInfo.outputPath(`20-glide${sprint ? '-sprint' : ''}.png`) });
+    await reach(page, 'P', 'wisps', 10_000);
+    await page.waitForFunction(() => window.__hk.player().state !== 'glide', null, { timeout: 5_000 });
+    const landed = await page.evaluate(() => ({ ...window.__hk.player(), respawns: window.__respawns }));
+    await page.keyboard.up('Space');
+    if (sprint) await page.keyboard.up('ShiftLeft');
+    await page.keyboard.up('KeyW');
+    console.info(`[${testInfo.project.name}] opening run (sprint ${sprint}): ${JSON.stringify(landed)}`);
+    expect(landed.respawns).toBe(0);
+    expect(landed.y).toBeGreaterThan(2.4);
+  });
+}

@@ -169,6 +169,7 @@ export function flyFestivalRace(
         };
         let index = fromDeck ? path.findIndex((q) => q.air) : 1;
         let holding = false;
+        let diving = false;
         let stuck = 0;
         let hopUntil = 0;
         let last = performance.now();
@@ -207,7 +208,13 @@ export function flyFestivalRace(
               Math.max(0, ((p.x - prev.x) * ex + (p.z - prev.z) * ez) / (ex * ex + ez * ez || 1)),
             );
             const above = p.y - (prev.y + (target.y - prev.y) * k);
-            if (st === 'glide' && above > 1.2) hk.drive({ x: dx / dist, z: dz / dist, magnitude: 1 });
+            // Too high for the line: dive (langkah held, D-078) while steering at the point.
+            const dive = st === 'glide' && above > 1.2;
+            if (dive !== diving) {
+              hk.button('langkah', dive);
+              diving = dive;
+            }
+            if (dive) hk.drive({ x: dx / dist, z: dz / dist, magnitude: 1 });
             else if (Math.abs(delta) > 0.06) {
               const side = heading + Math.sign(delta) * (Math.PI / 2);
               hk.drive({ x: Math.sin(side), z: Math.cos(side), magnitude: Math.min(1, Math.abs(delta) * 3) });
@@ -216,6 +223,10 @@ export function flyFestivalRace(
             if (holding) {
               hk.button('jump', false);
               holding = false;
+            }
+            if (diving) {
+              hk.button('langkah', false);
+              diving = false;
             }
             hk.drive({ x: dx / dist, z: dz / dist, magnitude: 1, sprintHeld: true });
             // Off the deck: the line goes into the air here.
@@ -240,6 +251,7 @@ export function flyFestivalRace(
           if (over || elapsed > timeoutMs) {
             hk.drive(null);
             hk.button('jump', false);
+            hk.button('langkah', false);
             off();
             const rival = hk.npcs().adi;
             resolve({

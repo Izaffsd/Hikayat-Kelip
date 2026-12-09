@@ -117,7 +117,6 @@
     "accel": 2.2,
     "turnDeg": 100,
     "diveSink": 7.5,
-    "diveFrom": 0.8,
     "diveAccel": 6.0,
     "pullUpSink": 0.6,
     "pullUpDecel": 4.0,

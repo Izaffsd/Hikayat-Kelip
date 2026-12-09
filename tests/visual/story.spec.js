@@ -97,7 +97,7 @@ test('a new save plays the prologue as mission P, cuts to black and wakes Bayu i
   await page.waitForTimeout(500);
   await page.screenshot({ path: testInfo.outputPath('00-roofs-call.png') });
 
-  await page.evaluate(() => window.__hk.teleport([51.1, 6.5, 0]));
+  await page.evaluate(() => window.__hk.teleport([63.6, 6.5, 0]));
   await reach(page, 'P', 'glide');
   await page.evaluate(() => window.__hk.teleport([92, 2.65, 0]));
   await reach(page, 'P', 'wisps');

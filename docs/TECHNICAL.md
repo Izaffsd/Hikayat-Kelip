@@ -289,7 +289,8 @@ Feel rules implemented explicitly:
 - **Coyote time** 0.12 s, **jump buffer** 0.15 s, **variable jump** (release cuts upward velocity by 50 %), apex hang
   (gravity × 0.6 near apex), fall gravity × 1.6, terminal velocity cap.
 - **Momentum carry:** horizontal speed is preserved between wall-run → jump → glide; glide starts with the current
-  velocity and trades height for speed (dive) or speed for height (pull up).
+  velocity and trades height for speed (dive: langkah or slide held) or speed for height (pull up: stick back); the
+  stick otherwise only steers, so holding forward cruises (D-078).
 - **Mantle/ledge:** forward ray at chest height + downward ray from above the edge + capsule clearance cast; waist-high
   edges auto-mantle (no button), higher edges within reach grab.
 - **Ledge magnet assist:** within the last 0.25 s before a missed landing, steer toward the nearest valid ledge point

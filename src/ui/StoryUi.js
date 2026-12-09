@@ -3,7 +3,7 @@ import { inputLabel } from './inputLabel.js';
 
 /** Seconds the objective stays up after a Kelip call. */
 const OBJECTIVE_SECONDS = 4.5;
-/** Seconds a prompt stays up at most (it also goes once the action is used). */
+/** Seconds a prompt stays up at most (it also goes once the action is used; an `until` prompt waits for its event). */
 const PROMPT_SECONDS = 7;
 /** Seconds a chapter title card stays up. */
 const TITLE_SECONDS = 3.6;
@@ -54,6 +54,8 @@ export class StoryUi {
     this._objectiveTimer = 0;
     this._promptAction = null;
     this._promptKeyText = null;
+    /** What ends the prompt instead of a use or the timer ('glide': the wau opening), or null. */
+    this._promptUntil = null;
     this._promptTimer = 0;
     this._titleTimer = 0;
     this._off = [
@@ -67,7 +69,11 @@ export class StoryUi {
         if (!objective) this._hideObjective();
       }),
       bus.on(EV.KELIP_CALLED, () => this._showObjective()),
-      bus.on(EV.PROMPT, ({ action, text }) => this._setPrompt(action, text)),
+      bus.on(EV.PROMPT, ({ action, text, until }) => this._setPrompt(action, text, until)),
+      bus.on(
+        EV.PLAYER_GLIDE,
+        ({ open }) => open && this._promptUntil === 'glide' && this._setPrompt(null, null),
+      ),
       bus.on(EV.TITLE_CARD, ({ kicker, title }) => this._showTitle(kicker, title)),
       bus.on(EV.CUTSCENE_STARTED, () => this._letterbox.classList.add('is-on')),
       bus.on(EV.CUTSCENE_ENDED, () => this._letterbox.classList.remove('is-on')),
@@ -85,7 +91,7 @@ export class StoryUi {
       this._objectiveTimer -= dt;
       if (this._objectiveTimer <= 0) this._hideObjective();
     }
-    if (this._promptAction) {
+    if (this._promptAction && !this._promptUntil) {
       this._promptTimer -= dt;
       // Used it (after a moment on screen, so a button already held does not hide it at once) or timed out.
       const used = PROMPT_SECONDS - this._promptTimer > 1 && this.input.held(this._promptAction);
@@ -137,9 +143,10 @@ export class StoryUi {
     this._titleTimer = TITLE_SECONDS;
   }
 
-  _setPrompt(action, textKey) {
+  _setPrompt(action, textKey, until = null) {
     this._promptAction = action;
     this._promptKeyText = textKey;
+    this._promptUntil = action ? until : null;
     this._promptTimer = PROMPT_SECONDS;
     this._refreshPrompt();
   }

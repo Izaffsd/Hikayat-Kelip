@@ -287,7 +287,7 @@ export class StoryDirector {
       teleport: (point, yaw) => engine.placePlayer(point, yaw),
       autosave: (at) => engine.checkpoint(at),
       kelipWave: (target) => this.guide.call(target),
-      prompt: (action, text) => this.bus.emit(EV.PROMPT, { action, text }),
+      prompt: (action, text, until) => this.bus.emit(EV.PROMPT, { action, text, until }),
       light: (name, seconds) => {
         const dayNight = engine.world?.dayNight;
         if (!dayNight) return;
