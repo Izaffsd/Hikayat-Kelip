@@ -124,6 +124,8 @@
   "settings.autoLockOn": "Automatic lock-on",
   "settings.ledgeMagnet": "Ledge magnet",
   "settings.autoMantle": "Automatic climb-up",
+  "settings.showPath": "Show path (fireflies)",
+  "settings.compass": "Objective compass",
   "settings.sensitivity": "Camera sensitivity",
   "settings.invertY": "Invert camera up/down",
   "settings.autoCamera": "Camera follows behind",

@@ -445,3 +445,53 @@ describe('KelipGuide', () => {
     expect(g.calls.map((c) => c.source)).toEqual(['button']);
   });
 });
+
+describe('guidance assists (GDD accessibility)', () => {
+  it('the compass bearing: 0 ahead of the camera, positive to its right, ±π behind', async () => {
+    const { bearing } = await import('../../src/narrative/StoryDirector.js');
+    // Camera behind a player facing +z: yaw π puts it at −z looking +z, so screen right is −x.
+    expect(bearing(Math.PI, { x: 0, z: 0 }, { x: 0, z: 10 })).toBeCloseTo(0, 5);
+    expect(bearing(Math.PI, { x: 0, z: 0 }, { x: -10, z: 0 })).toBeCloseTo(Math.PI / 2, 5);
+    expect(bearing(Math.PI, { x: 0, z: 0 }, { x: 10, z: 0 })).toBeCloseTo(-Math.PI / 2, 5);
+    expect(Math.abs(bearing(Math.PI, { x: 0, z: 0 }, { x: 0, z: -10 }))).toBeCloseTo(Math.PI, 5);
+  });
+
+  it('show path repeats the quiet trail toward a far goal only while the assist is on', () => {
+    const bus = new EventBus();
+    let on = false;
+    const trails = [];
+    const missions = { guideTarget: { x: 30, y: 0, z: 0 }, step: { id: 's', guide: 'marker:x' } };
+    const guide = new KelipGuide({
+      bus,
+      input: fakeInput(),
+      missions,
+      feet: () => ({ x: 0, y: 0, z: 0 }),
+      wave: () => {},
+      path: (origin, target) => trails.push(target),
+      showPath: () => on,
+      tuning: {
+        cooldown: 3,
+        newGoalDelay: 1.2,
+        newGoalMinDistance: 10,
+        pathEvery: 2,
+        pathMinDistance: 8,
+        lostSeconds: 99,
+        lostProgress: 2,
+      },
+    });
+    const run = (s) => {
+      for (let t = 0; t < s; t += 1 / 60) guide.fixedUpdate(1 / 60);
+    };
+    run(5);
+    expect(trails).toHaveLength(0);
+    on = true;
+    run(5);
+    expect(trails.length).toBeGreaterThanOrEqual(2);
+    expect(trails.length).toBeLessThanOrEqual(3);
+    // Close to the goal it stops.
+    missions.guideTarget = { x: 5, y: 0, z: 0 };
+    const before = trails.length;
+    run(5);
+    expect(trails.length).toBe(before);
+  });
+});

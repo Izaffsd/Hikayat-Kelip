@@ -446,6 +446,18 @@ the Pelita and its page → browser tests on both backends → commit and push (
   journal data, every guided step has an objective in both languages) and a visual test (the objective large then a
   line, Kelip's call, the journal by keyboard, the 2.3 shot with the camera 1° off the tiger after it).
 
+- **Critical-path audit (2026-12-09, after Izaf's "explore everything you want to enhance")** (D-081, D-082). The
+  stretches the story tests skipped by teleport are now played by a route bot with real movement
+  (): the prologue chase, 1.3's eave and ridges, the old jetty's gaps, the timber climb.
+  Two breaks found and fixed: the prologue chase's stepping stone before the wreck was a decorative plank with no
+  collider (now a half-sunk floor; the wreck is a doorway at both ends), and an eave that overhangs its wall could
+  not be grabbed from under it (the ledge probe's face ray started inside the roof slab; hangs now step out until
+  the body clears the eave). All four routes run with no respawn (prologue chase 10.7 s, rooftops 8 s, old jetty
+  4 s, timber climb 7.6 s). Also built: the GDD's show-path and objective-compass assists (Settings → Assists, off
+  by default), and Safari 26.0–26.3 now starts on WebGL2 (WebKit fixed a WebGPU canvas flicker and an instancing
+  crash only in 26.4). Verified: 232 unit tests; the full browser suite (79 passed, 19 skipped) plus the new
+  guidance checks.
+
 ## Setup checklist status
 
 | # | Step | Status |

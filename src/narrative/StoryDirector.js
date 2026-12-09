@@ -102,6 +102,8 @@ export class StoryDirector {
         this.trail.call(origin, target);
         this.kelip?.dart(target);
       },
+      path: (origin, target) => this.trail.call(origin, target),
+      showPath: () => settings.get('assists.showPath') === true,
       tuning: data('tuning/guide'),
     });
     this.ui = new StoryUi({ root: engine.uiRoot, bus, i18n, input, settings });
@@ -201,6 +203,11 @@ export class StoryDirector {
     this.dialogue.update(dt);
     this.cutscenes.update(dt);
     this.ui.update(dt);
+    // The objective compass (assist): the goal's direction relative to where the camera looks.
+    const goal = this.missions.guideTarget;
+    this.ui.setGoalBearing(
+      goal && !this.cutscenes.active ? bearing(this.engine.cameraSystem.yaw, feet, goal) : null,
+    );
     this.trail.update(now);
     this.kelip?.update(dt, feet, facing, now);
     this.actors.update(dt, feet);
@@ -412,4 +419,20 @@ function sceneData() {
     scenes[def.id] = def;
   }
   return scenes;
+}
+
+/**
+ * The goal's bearing on screen: 0 straight ahead of the camera, positive to the right (radians).
+ * @param {number} yaw camera orbit yaw (the camera sits at pivot + (sin yaw, cos yaw), looking back at it)
+ * @param {{ x: number, z: number }} from
+ * @param {{ x: number, z: number }} to
+ * @returns {number}
+ */
+export function bearing(yaw, from, to) {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  // Right of the view: forward × up.
+  return Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz);
 }

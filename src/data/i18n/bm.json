@@ -124,6 +124,8 @@
   "settings.autoLockOn": "Kunci sasaran automatik",
   "settings.ledgeMagnet": "Tarikan ke tebing",
   "settings.autoMantle": "Panjat naik automatik",
+  "settings.showPath": "Tunjuk laluan (kelip-kelip)",
+  "settings.compass": "Kompas objektif",
   "settings.sensitivity": "Kepekaan kamera",
   "settings.invertY": "Songsangkan kamera atas/bawah",
   "settings.autoCamera": "Kamera ikut dari belakang",

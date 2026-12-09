@@ -5,7 +5,8 @@ import { EV } from '../core/events.js';
  * firefly button) sends the world's fireflies flashing in a wave toward the current objective, plus a short stream
  * of guide motes from Bayu along the way so it reads anywhere. Kelip also calls by itself: once, a moment after a
  * step with a new goal begins (so a new objective always comes with its direction; D-080), and whenever Bayu wanders
- * without getting closer for a while. In a fight with a full Semangat meter the same button is the finisher
+ * without getting closer for a while. With the show-path assist on (GDD accessibility), the guide trail alone (no
+ * wave, no sound) leaves Bayu toward the goal every couple of seconds. In a fight with a full Semangat meter the same button is the finisher
  * (CombatSystem takes the press first).
  */
 export class KelipGuide {
@@ -16,10 +17,14 @@ export class KelipGuide {
    * @param {{ guideTarget: { x: number, y: number, z: number }|null, step: object|null }} options.missions
    * @param {() => { x: number, y: number, z: number }} options.feet
    * @param {(origin: object, target: object) => void} options.wave starts the visual wave
-   * @param {object} options.tuning { cooldown, lostSeconds, lostProgress, newGoalDelay, newGoalMinDistance }
+   * @param {(origin: object, target: object) => void} [options.path] the quiet trail (show-path assist)
+   * @param {() => boolean} [options.showPath] whether the show-path assist is on
+   * @param {object} options.tuning { cooldown, lostSeconds, lostProgress, newGoalDelay, newGoalMinDistance,
+   *   pathEvery, pathMinDistance }
    */
-  constructor({ bus, input, missions, feet, wave, tuning }) {
-    Object.assign(this, { bus, input, missions, feet, wave, tuning });
+  constructor({ bus, input, missions, feet, wave, path = null, showPath = () => false, tuning }) {
+    Object.assign(this, { bus, input, missions, feet, wave, path, showPath, tuning });
+    this._pathIn = 0;
     this._cooldown = 0;
     this._lost = 0;
     this._best = Infinity;
@@ -84,6 +89,12 @@ export class KelipGuide {
         this._announced = { x: target.x, z: target.z };
         if (d > this.tuning.newGoalMinDistance) this.call(target, 'auto');
       }
+    }
+    // Show path: the trail alone, again and again, while the goal is still a way off.
+    this._pathIn -= dt;
+    if (this.path && this._pathIn <= 0 && d > this.tuning.pathMinDistance && this.showPath()) {
+      this._pathIn = this.tuning.pathEvery;
+      this.path({ x: feet.x, y: feet.y, z: feet.z }, target);
     }
     if (d < this._best - this.tuning.lostProgress) {
       this._best = d;

@@ -18,6 +18,19 @@ export async function webgpuAvailable(nav = navigator) {
 }
 
 /**
+ * Safari 26.0–26.3 (iOS and macOS) has WebGPU bugs fixed in 26.4: the canvas flickers or goes blank for frames
+ * (WebKit 301627) and instanced draws whose order changes per frame exhaust memory until the tab dies (WebKit 302711).
+ * Those builds use the WebGL2 backend instead (D-082).
+ * @param {string} ua user agent
+ * @returns {boolean}
+ */
+export function webgpuBuggySafari(ua) {
+  if (!/Safari\//.test(ua) || /Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(ua)) return false;
+  const m = /Version\/(\d+)\.(\d+)/.exec(ua);
+  return !!m && Number(m[1]) === 26 && Number(m[2]) < 4;
+}
+
+/**
  * The single renderer for the page's lifetime (WebGPU with a WebGL2 backend fallback).
  * Owns sizing (CSS size × min(DPR, max) × render scale) and per-frame stats reset.
  */
@@ -31,7 +44,7 @@ export class Renderer {
    * @returns {Promise<Renderer>}
    */
   static async create({ canvas, forceWebGL, bus }) {
-    const useWebGL = forceWebGL || !(await webgpuAvailable());
+    const useWebGL = forceWebGL || webgpuBuggySafari(navigator.userAgent) || !(await webgpuAvailable());
     const three = new WebGPURenderer({
       canvas,
       antialias: false,

@@ -37,7 +37,7 @@ export class StoryUi {
       <div class="hk-letterbox" aria-hidden="true"><span></span><span></span></div>
       <div class="hk-objective" role="status">
         <p class="hk-objective__kicker"></p>
-        <p class="hk-objective__text"></p>
+        <p class="hk-objective__text"><span class="hk-objective__compass" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L10.5 10 L6 7.6 L1.5 10 Z"/></svg></span><span class="hk-objective__words"></span></p>
         <p class="hk-objective__hint" aria-hidden="true"><kbd></kbd><span></span><kbd></kbd><span></span></p>
       </div>
       <p class="hk-prompt" aria-hidden="true"><kbd></kbd><span></span></p>
@@ -49,7 +49,8 @@ export class StoryUi {
     this._letterbox = $('.hk-letterbox');
     this._objective = $('.hk-objective');
     this._objectiveKicker = $('.hk-objective__kicker');
-    this._objectiveText = $('.hk-objective__text');
+    this._objectiveText = $('.hk-objective__words');
+    this._compass = $('.hk-objective__compass');
     this._objectiveHint = $('.hk-objective__hint');
     this._prompt = $('.hk-prompt');
     this._promptKey = $('.hk-prompt kbd');
@@ -74,6 +75,8 @@ export class StoryUi {
     this._objectiveNew = false;
     /** A new objective waiting for the title card on screen to go (one thing at a time in the middle). */
     this._objectivePending = false;
+    /** Whether the objective compass is showing. */
+    this._compassOn = false;
     this._promptAction = null;
     this._promptKeyText = null;
     /** What ends the prompt instead of a use or the timer ('glide': the wau opening), or null. */
@@ -206,6 +209,21 @@ export class StoryUi {
     this._objective.classList.remove('is-visible', 'is-large');
     this._objectiveTimer = 0;
     this._objectivePending = false;
+  }
+
+  /**
+   * Points the objective compass (assist; GDD accessibility) at the goal: radians from straight ahead, positive to the
+   * right, or null when there is nothing to point at.
+   * @param {number|null} radians
+   */
+  setGoalBearing(radians) {
+    const show = radians !== null && this.settings.get('assists.compass') === true;
+    if (show !== this._compassOn) {
+      this._compassOn = show;
+      this._compass.hidden = !show;
+      this._objective.classList.toggle('has-compass', show);
+    }
+    if (show) this._compass.style.transform = `rotate(${radians.toFixed(3)}rad)`;
   }
 
   _blockObjective(reason, on) {

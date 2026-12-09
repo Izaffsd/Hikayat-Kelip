@@ -69,7 +69,9 @@
             [false, "settings.value.off"]
           ]
         },
-        { "path": "assists.autoMantle", "label": "settings.autoMantle", "options": "onOff" }
+        { "path": "assists.autoMantle", "label": "settings.autoMantle", "options": "onOff" },
+        { "path": "assists.showPath", "label": "settings.showPath", "options": "onOff" },
+        { "path": "assists.compass", "label": "settings.compass", "options": "onOff" }
       ]
     },
     {

@@ -146,3 +146,39 @@ test('the prologue opens on its card, then the goal names Tok Belang; on a phone
   await page.screenshot({ path: testInfo.outputPath('97-prologue-goal-phone.png') });
   expect(problems).toEqual([]);
 });
+
+test('assists: the objective compass points at the goal as the camera turns; show path sends the trail', async ({
+  page,
+  testQuery,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'webgpu', 'UI only');
+  test.setTimeout(120_000);
+  const problems = [];
+  watch(page, problems);
+  await boot(page, ['mission=1.3', testQuery]);
+  await reach(page, '1.3', 'rooftops', 30_000);
+  await page.evaluate(() => {
+    const s = window.__hk.engine.settings;
+    s.set('assists.compass', true);
+    s.set('assists.showPath', true);
+  });
+  await page.waitForTimeout(500);
+  const read = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('.hk-objective__compass');
+      const m = /rotate\(([-\d.]+)rad\)/.exec(el.style.transform);
+      return { shown: !el.hidden, angle: m ? Number(m[1]) : null };
+    });
+  const a = await read();
+  expect(a.shown).toBe(true);
+  expect(a.angle).not.toBeNull();
+  // Turn the camera half round: the arrow turns with it.
+  await page.evaluate(() => (window.__hk.engine.cameraSystem.yaw += Math.PI));
+  await page.waitForTimeout(300);
+  const b = await read();
+  const turned = Math.abs(((b.angle - a.angle + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  expect(turned).toBeGreaterThan(2.6);
+  await page.waitForTimeout(2600);
+  await page.screenshot({ path: testInfo.outputPath('98-compass.png') });
+  expect(problems).toEqual([]);
+});
