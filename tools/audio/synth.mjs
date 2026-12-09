@@ -1125,6 +1125,106 @@ function stampede(seed) {
   return reverb(out, 0.25);
 }
 
+/**
+ * The forest by day (loop): wind high in the canopy (a slow breathing hiss), a soft bed of distant insects and, now
+ * and then, a drip of water from the leaves.
+ */
+function forestDay(seed) {
+  return seamless(
+    (n) => {
+      const random = rng(seed);
+      const out = new Float32Array(n);
+      const pink = pinkNoise(random);
+      const canopy = new Biquad('bandpass', 1200, 0.5);
+      const insects = new Biquad('bandpass', 5200, 3);
+      for (let i = 0; i < n; i++) {
+        const t = i / SAMPLE_RATE;
+        const gust = 0.55 + 0.45 * Math.sin(2 * Math.PI * 0.07 * t + 1.3) * Math.sin(2 * Math.PI * 0.031 * t);
+        const p = pink();
+        out[i] =
+          canopy.process(p) * 0.5 * gust +
+          insects.process(p) * 0.25 * (0.7 + 0.3 * Math.sin(2 * Math.PI * 3.1 * t));
+      }
+      for (let k = 0; k < (n / SAMPLE_RATE) * 0.8; k++) {
+        const at = Math.floor(random() * n);
+        const f = 1400 + random() * 1600;
+        for (let i = 0; i < 0.15 * SAMPLE_RATE && at + i < n; i++) {
+          const t = i / SAMPLE_RATE;
+          out[at + i] +=
+            Math.sin(2 * Math.PI * f * (1 + 0.6 * Math.exp(-t / 0.01)) * t) * Math.exp(-t / 0.035) * 0.12;
+        }
+      }
+      return out;
+    },
+    12,
+    2,
+  );
+}
+
+/** A drop of water off a leaf into a pool (a sprinkle): a plink that falls in pitch, and a tiny splash. */
+function leafDrip(seed) {
+  const random = rng(seed);
+  const n = Math.round(0.35 * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const splash = new Biquad('highpass', 3000, 0.7);
+  const f = 900 + random() * 900;
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    out[i] =
+      Math.sin(2 * Math.PI * f * (1 + 1.2 * Math.exp(-t / 0.012)) * t) * Math.exp(-t / 0.05) * 0.6 +
+      splash.process(pink()) * env(t, 0.001, 0.02) * 0.4;
+  }
+  return reverb(out, 0.3);
+}
+
+/** A forest bird far off: a slow, rising-and-falling two-note whistle (not a real species' call). */
+function forestBird(seed) {
+  const random = rng(seed);
+  const n = Math.round(1.6 * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const base = 1400 + random() * 600;
+  let phase = 0;
+  const notes = [
+    [0.05, 0.45, base, base * 1.35],
+    [0.6, 0.55, base * 1.2, base * 0.9],
+  ];
+  for (const [start, length, from, to] of notes) {
+    const s0 = Math.round(start * SAMPLE_RATE);
+    for (let i = 0; i < length * SAMPLE_RATE && s0 + i < n; i++) {
+      const u = i / (length * SAMPLE_RATE);
+      phase += (2 * Math.PI * (from + (to - from) * Math.sin((u * Math.PI) / 2))) / SAMPLE_RATE;
+      out[s0 + i] += Math.sin(phase) * Math.sin(Math.PI * u) ** 1.2 * 0.5;
+    }
+  }
+  return reverb(out, 0.45, 0.9);
+}
+
+/** The Bunian, somewhere in the trees (a sprinkle): one wordless sung phrase, far away. */
+function bunianVoice(seed) {
+  const random = rng(seed);
+  const n = Math.round(4 * SAMPLE_RATE);
+  const out = new Float32Array(n);
+  const pink = pinkNoise(random);
+  const formants = [
+    [520, 1],
+    [900, 0.5],
+    [2300, 0.12],
+  ].map(([f, g]) => ({ filter: new Biquad('bandpass', f, 7), gain: g }));
+  const notes = [62, 65, 69, 67].map((m) => 440 * 2 ** ((m - 69) / 12));
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / SAMPLE_RATE;
+    const f = notes[Math.min(3, Math.floor(t / 0.85))];
+    phase += (f * (1 + 0.006 * Math.sin(2 * Math.PI * 5 * t))) / SAMPLE_RATE;
+    const source = ((phase % 1) * 2 - 1) * 0.8 + pink() * 0.15;
+    let v = 0;
+    for (const formant of formants) v += formant.filter.process(source) * formant.gain;
+    out[i] = v * Math.sin(Math.PI * Math.min(1, t / 3.6)) ** 1.5 * 0.5;
+  }
+  return reverb(out, 0.6, 0.92);
+}
+
 /** Registry of generators by name: (seed) => Float32Array. */
 export const GENERATORS = Object.freeze({
   nightInsects,
@@ -1166,6 +1266,10 @@ export const GENERATORS = Object.freeze({
   jadianSnarl,
   kerbauBellow,
   stampede,
+  forestDay,
+  leafDrip,
+  forestBird,
+  bunianVoice,
 });
 
 /** Generators that produce seamless loops (exact length; the pipeline must not trim, fade or filter them). */
@@ -1176,6 +1280,7 @@ export const LOOP_GENERATORS = Object.freeze([
   'windStorm',
   'glideWind',
   'riceWind',
+  'forestDay',
 ]);
 
 /**

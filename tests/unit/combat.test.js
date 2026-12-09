@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { EnemyDirector } from '../../src/ai/EnemyDirector.js';
+import { HerdColliders } from '../../src/physics/HerdColliders.js';
 import { CombatSystem } from '../../src/combat/CombatSystem.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import { EV } from '../../src/core/events.js';
@@ -85,6 +86,7 @@ async function makeLab({
     archetypes: { ...archetypes, striker: STRIKER, dummy: DUMMY },
     tokens,
   });
+  const herdColliders = new HerdColliders(physics);
   const store = {
     'assists.difficulty': 'normal',
     'assists.widerParry': false,
@@ -120,6 +122,7 @@ async function makeLab({
   };
   const lab = {
     physics,
+    cc,
     time,
     traversal,
     combat,
@@ -148,6 +151,7 @@ async function makeLab({
         traversal.fixedUpdate(time.fixedDt, intent);
         physics.step(time.fixedDt);
         director.fixedUpdate(time.fixedDt, player);
+        herdColliders.sync(director.herd);
         bus.flush();
         each?.();
       }
@@ -941,6 +945,56 @@ describe('Pak Mail, the harimau jadian, and his herd', () => {
     expect(stateWhenHit).toBe('stagger');
     lab.until(() => herd.stage === 'calm', 400);
     expect(stages).toContain('settle');
+  });
+
+  it('a standing kerbau is solid: Bayu walking into it stops at its flank; running, it does not block', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab, 12, [[0, 3]]);
+    mail.cooldown = 99;
+    mail.dashCooldown = 99;
+    const herd = lab.director.herd;
+    const k = herd.kerbau[0];
+    k.t = -100;
+    k.heading = Math.PI / 2; // side-on across his way
+    lab.tick(2);
+    lab.stick(0, 1);
+    lab.tick(90, () => {
+      mail.position.x = 8; // out of the way
+      mail.position.z = 8;
+    });
+    // Stopped against the body (its flank at z = 3 - 0.7), never inside it.
+    const reached = lab.cc.position.z;
+    expect(reached).toBeLessThan(3 - HERD.radius - lab.cc.radius + 0.1);
+    expect(reached).toBeGreaterThan(3 - HERD.radius - lab.cc.radius - 0.4);
+    // The same buffalo on the run is no wall (it tramples instead).
+    k.state = 'run';
+    k.x = 30; // far off, running away
+    lab.tick(60);
+    expect(lab.cc.position.z).toBeGreaterThan(3.5);
+  });
+
+  it('Pak Mail on foot goes round a standing kerbau, never through it; the herd keeps apart', async () => {
+    const lab = await makeLab();
+    const mail = boss(lab, 9, [
+      [0, 4.5],
+      [1, 4.5],
+    ]);
+    const herd = lab.director.herd;
+    for (const k of herd.kerbau) {
+      k.t = -100;
+      k.heading = Math.PI / 2;
+    }
+    lab.tick(30);
+    // The two buffalo nose to tail no longer: a body's width apart.
+    const [a, b] = herd.kerbau;
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2 * (HERD.radius + HERD.length * 0.6) - 0.05);
+    // Pak Mail put inside one is out of it after the next tick.
+    mail.cooldown = 99;
+    mail.dashCooldown = 99;
+    mail.position.x = a.x;
+    mail.position.z = a.z + 0.2;
+    lab.tick(1);
+    expect(herd._overlaps(a, mail.position.x, mail.position.z, mail.radius - 0.02)).toBe(false);
   });
 
   it('a langkah out of the row lets the kerbau thunder past', async () => {

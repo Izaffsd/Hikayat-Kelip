@@ -1,5 +1,5 @@
 {
-  "comment": "Lighting moods (TECHNICAL §4.3; src/world/DayNight.js). A preset sets the hemisphere and key light, fog, sky gradient, moon, clouds, stars and water tint together, and the colour grade (post-processing, Medium and up): `gradeGain` multiplies, `gradeLift` adds to the shadows, `saturation` and `contrast` (around mid grey) shape the mood; `fireflies` scales their glow (a faint few by day). `blendTo` crossfades every value. `lamps`: light colour and strength per lamp kind.",
+  "comment": "Lighting moods (TECHNICAL §4.3; src/world/DayNight.js). The forest (Hutan Larangan, GDD: misty green daylight, glowing night) has its own two. A preset sets the hemisphere and key light, fog, sky gradient, moon, clouds, stars and water tint together, and the colour grade (post-processing, Medium and up): `gradeGain` multiplies, `gradeLift` adds to the shadows, `saturation` and `contrast` (around mid grey) shape the mood; `fireflies` scales their glow (a faint few by day). `blendTo` crossfades every value. `lamps`: light colour and strength per lamp kind.",
   "presets": {
     "storm": {
       "hemiSky": "#5a6c96",
@@ -116,6 +116,64 @@
       "saturation": 1.12,
       "contrast": 1.1,
       "fireflies": 0.12
+    },
+    "forest": {
+      "hemiSky": "#a8c8b0",
+      "hemiGround": "#2a3a22",
+      "hemi": 1.15,
+      "key": "#e8f0d0",
+      "keyIntensity": 1.4,
+      "keyDir": [0.25, 0.85, 0.3],
+      "fog": "#6a8a72",
+      "fogNear": 12,
+      "fogFar": 150,
+      "horizon": "#8ab09a",
+      "zenith": "#4a7a8a",
+      "stars": 0,
+      "clouds": 0.2,
+      "moon": 0,
+      "sunGlow": "#c8e0a0",
+      "waterDeep": "#1a2e26",
+      "waterShallow": "#3a5a48",
+      "waterSky": "#7a9a86",
+      "choppiness": 0.25,
+      "glint": 0.4,
+      "exposure": 1,
+      "playerRim": 0.12,
+      "gradeGain": "#eaffef",
+      "gradeLift": "#000804",
+      "saturation": 1.05,
+      "contrast": 1.06,
+      "fireflies": 0.35
+    },
+    "forest_night": {
+      "hemiSky": "#1e3a48",
+      "hemiGround": "#050a0a",
+      "hemi": 0.8,
+      "key": "#8ad8e0",
+      "keyIntensity": 0.45,
+      "keyDir": [0.2, 0.7, -0.6],
+      "fog": "#061814",
+      "fogNear": 10,
+      "fogFar": 110,
+      "horizon": "#0e2a2c",
+      "zenith": "#030a10",
+      "stars": 0.6,
+      "clouds": 0.25,
+      "moon": 0.6,
+      "sunGlow": "#000000",
+      "waterDeep": "#04100e",
+      "waterShallow": "#0e2a26",
+      "waterSky": "#1e3a40",
+      "choppiness": 0.4,
+      "glint": 0.8,
+      "exposure": 1,
+      "playerRim": 0.3,
+      "gradeGain": "#e6fffa",
+      "gradeLift": "#000604",
+      "saturation": 1.08,
+      "contrast": 1.05,
+      "fireflies": 1
     }
   },
   "lamps": {
@@ -130,6 +188,18 @@
     "pelita_air": {
       "color": "#5fe3d2",
       "intensity": 30
+    },
+    "pelita_bumi": {
+      "color": "#ffb04e",
+      "intensity": 26
+    },
+    "pelita_rimba": {
+      "color": "#7ae88a",
+      "intensity": 30
+    },
+    "bunian": {
+      "color": "#6ff0d8",
+      "intensity": 5
     }
   }
 }

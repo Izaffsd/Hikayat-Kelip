@@ -8,10 +8,10 @@ Setup done except the items that need Izaf (2026-10-16). The project lives at `D
   private, which needs him (github.com → Settings → General → Danger Zone → Change visibility, or say "login" for a
   fresh `gh auth login --web`). **Vercel is connected:** production is https://hikayat-kelip.vercel.app (every push to
   `main` deploys; GitHub shows the Vercel status per commit).
-- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1–M5 done: Chapter 2 is complete (2.1–2.4, page 2).
-  **Resume with M6 (Chapter 3, Hutan Larangan):** the forbidden forest region — kit (buttress roots, Bunian arches),
-  layout, light, grading, music stems and ambience — and Embun; 2.4 ends with page 2 and no `next` yet (the hand-over
-  to Chapter 3 comes with the region). Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
+- **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1–M6 done: Chapter 2 is complete (2.1–2.4, page 2) and Chapter 3's region (Hutan Larangan) and Embun are built;
+  2.4 hands over to the forest's edge. A bug pass ran first (2026-12-09, see the log).
+  **Resume with M7 (Chapter 3):** the root run and Bunian shortcuts on the forest's trees, and 3.1 Pintu Bunian
+  (Embun's first trial at the first arch; the chapter title card; `next` from 2.4's end). Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
   langkah/tangkis clips (library clips stand in), the repo's visibility, fewer shader variants if the iPhone's Boot
   line asks for it. Any `BUG:`/`FEEL:` from Izaf comes first.
 - **Visual tests:** run `npm run chrome:test` once, then `npx playwright test`: every test is a tab in that one window
@@ -397,6 +397,30 @@ the Pelita and its page → browser tests on both backends → commit and push (
     all of 2.4 by a bot (storm and rain, the turning cutscene, both phase changes, a stampede, freed, the flood gone,
     the climb in ~15 s, the relight, page 2 and the achievement in the save), and the jadian, the herd, a pounce in
     the air and a stampede on both backends.
+- **Bug pass (2026-12-09, Izaf: "make sure everything is alright and bug first")** (D-070 … D-073). Explored the game
+  in the test Chrome (phone layout 844×390, Chapter 2's missions, night scenes) and the assets in Izaf's Blender.
+  Fixed: the Pelitas burned before they were relit (the Pelita Bumi all through 2.2–2.3, the Pelita Air before 1.4):
+  they are now dark until their flag is set and fade up when relit (`world/Pelitas.js`); a link to a mission step
+  left Bayu at the region's spawn (steps now name a `spawn` marker); a context prompt hid behind two-line subtitles
+  on a phone (it now rises above the line); Bayu and Pak Mail walked through grazing kerbau (standing buffalo are
+  solid capsules to Bayu, Pak Mail is pushed round them, the herd keeps apart, a walking kerbau stops for Bayu);
+  literal backslashes in Herd.js comments. Verified: the four fixes in captures (the Pelita Bumi dark on 2.2's night,
+  the Pelita Air dark then lit, Bayu standing at a kerbau's flank 1.0 m from its centre, the prompt above a
+  three-line subtitle at 844×390, 2.4's fight starting at the flood paddy), new unit tests (Pelitas, step spawns,
+  a kerbau stops Bayu and a running one does not, Pak Mail pushed out, the herd apart).
+- **M6 done (2026-12-09)** (D-074 … D-077): Chapter 3's region, Hutan Larangan, and Embun.
+  - **The forest:** kit (`tools/blender/kits/hutan.py`: tualang with runnable buttress roots, shelf-fungus steps, a
+    bridging branch, a fallen giant, understory, ferns, mossy boulders, glowing fungi, vines, stepping stones, the
+    Bunian arch, Tok Belang's den, the Pelita Rimba) and layout (`tools/layout/hutan.mjs`: the forest's edge and first
+    arch, the glade, the stream crossings, the highland with the den and the Pelita Rimba), the `forest` and
+    `forest_night` moods, ambience (canopy wind, insects, leaf drips, a far bird, wordless Bunian voices) and music
+    stems (sparse explore with drone, gambang drips, two wordless voices and a distant seruling; a nearer night);
+    a new synthesised voice instrument.
+  - **Embun:** tall and slender in forest colours: long baju over a green batik-like kain, a leaf-scale over-robe, a
+    misty selendang, hair up in a sanggul with a gold cucuk sanggul (new builders and cloths in `humans.py`); at
+    runtime a spirit material (dew-silver lift, a leaf-green rim drifting up her body, dew glints) and a slight
+    float with a slow bob. Never a ghost: no loose hair or white robe (CULTURE).
+  - **Hand-over:** 2.4 ends at the edge of Hutan Larangan, saved there; free roam on the Chapter 3 set until 3.1 (M7).
 
 ## Setup checklist status
 

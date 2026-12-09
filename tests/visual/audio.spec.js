@@ -145,7 +145,7 @@ test('kampung sound: night beds, combat music on the beat in the jetty fight, hi
   const beds = (await audio(page)).ambience;
   expect(beds.amb_night).toBeGreaterThan(beds.amb_water);
 
-  // Started at the step, Bayu is at the region's spawn: put him on the jetty head with the wisps.
+  // Started at the step, Bayu stands at its spawn (marker jetty_fight): put him on the jetty head with the wisps.
   await page.evaluate(() => window.__hk.teleport([2, 1.25, -62]));
   const fought = await fight(page, 60);
   console.info(`[${testInfo.project.name}] jetty wisps: ${JSON.stringify(fought)}`);

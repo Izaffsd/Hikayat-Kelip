@@ -22,6 +22,7 @@ function blenderOffset(text) {
  * @property {Array<{ position: Vector3, quaternion: Quaternion, half: Vector3 }>} colliders boxes relative to the origin
  * @property {string[]} tags traversal/gameplay tags (wall, wallrun, roof, post, prop, …)
  * @property {string|undefined} light light kind (pelita, kelip)
+ * @property {string|undefined} pelita a great light's id (air, bumi, rimba): lit by the story (world/Pelitas.js)
  * @property {Vector3|null} lightOffset
  */
 
@@ -55,6 +56,7 @@ export class LevelBuilder {
           .split(',')
           .filter(Boolean),
         light: root.userData.hk_light,
+        pelita: root.userData.hk_pelita,
         lightOffset: blenderOffset(root.userData.hk_light_offset),
       };
       root.traverse((object) => {
@@ -102,7 +104,8 @@ export class LevelBuilder {
    * @param {Map<string, KitPiece>} pieces
    * @param {Array<[string, number, number, number, number?, number?, number?, number?]>} placements
    *   [piece, x, y, z, yawDeg, pitchDeg, rollDeg, scale]
-   * @returns {{ root: Group, lights: Array<{ kind: string, position: Vector3 }>, counts: Record<string, number> }}
+   * @returns {{ root: Group, lights: Array<{ kind: string, position: Vector3 }>, counts: Record<string, number>,
+   *   pelitas: Array<{ id: string, meshes: InstancedMesh[], position: Vector3 }> }}
    */
   buildPlacements(pieces, placements) {
     const root = new Group();
@@ -124,11 +127,16 @@ export class LevelBuilder {
 
     const lights = [];
     const counts = {};
+    const pelitas = [];
     for (const [name, matrices] of byPiece) {
       const piece = pieces.get(name);
       counts[name] = matrices.length;
+      const meshes = [];
       for (const part of piece.parts) {
-        const mesh = new InstancedMesh(part.geometry, seeThrough(part.material), matrices.length);
+        // A Pelita's glass and flame change with the story: it gets its own materials.
+        const material = piece.pelita ? seeThrough(part.material).clone() : seeThrough(part.material);
+        const mesh = new InstancedMesh(part.geometry, material, matrices.length);
+        meshes.push(mesh);
         mesh.name = `${name}:${part.material.name ?? 'part'}`;
         matrices.forEach((placement, i) => {
           this._matrix.multiplyMatrices(placement, part.matrix);
@@ -141,12 +149,15 @@ export class LevelBuilder {
       const blocksCamera = !this.noCameraBlock.has(name);
       for (const placement of matrices) {
         for (const box of piece.colliders) this._addCollider(placement, box, piece.tags, blocksCamera);
-        if (piece.light && piece.lightOffset) {
+        if (piece.pelita) {
+          const offset = piece.lightOffset ?? new Vector3(0, 1.5, 0);
+          pelitas.push({ id: piece.pelita, meshes, position: offset.clone().applyMatrix4(placement) });
+        } else if (piece.light && piece.lightOffset) {
           lights.push({ kind: piece.light, position: piece.lightOffset.clone().applyMatrix4(placement) });
         }
       }
     }
-    return { root, lights, counts };
+    return { root, lights, counts, pelitas };
   }
 
   /**

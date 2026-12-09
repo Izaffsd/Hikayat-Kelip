@@ -28,6 +28,7 @@
       "name": "map.region.hutan",
       "pelita": "map.pelita.rimba",
       "flag": "pelita_rimba",
+      "scenes": ["hutan"],
       "x": 138,
       "y": 86
     },

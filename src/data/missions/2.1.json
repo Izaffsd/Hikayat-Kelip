@@ -49,6 +49,7 @@
     },
     {
       "id": "tower",
+      "spawn": "marker:race_start",
       "checkpoint": true,
       "objective": "objective.2.1.tower",
       "guide": "trigger:s_tower_top",

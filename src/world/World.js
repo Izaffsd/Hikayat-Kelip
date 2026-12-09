@@ -5,6 +5,7 @@ import { Fireflies } from './Fireflies.js';
 import { InkPools } from './InkPools.js';
 import { Rice } from './Rice.js';
 import { LevelBuilder } from './LevelBuilder.js';
+import { Pelitas } from './Pelitas.js';
 import { Rain } from './Rain.js';
 import { Ropes } from './Ropes.js';
 import { Sky } from './Sky.js';
@@ -108,7 +109,7 @@ export class World {
       noCameraBlock: new Set(region.noCameraBlock ?? DEFAULT_NO_CAMERA_BLOCK),
       cameraPass: region.cameraPass ?? [],
     });
-    const { root, lights } = this.builder.buildPlacements(pieces, region.placements);
+    const { root, lights, pelitas } = this.builder.buildPlacements(pieces, region.placements);
     this.root.add(root);
     this.builder.addBoxes(region.boxes ?? []);
     if (region.inkPools?.length) {
@@ -133,6 +134,9 @@ export class World {
       ...lights,
       ...(region.lamps ?? []).map((lamp) => ({ kind: lamp.kind, position: new Vector3(...lamp.p) })),
     ]);
+    /** The great lights here, dark until the story relights them. */
+    this.pelitas = new Pelitas({ dayNight: this.dayNight });
+    for (const pelita of pelitas) this.pelitas.add(pelita.id, pelita.meshes, pelita.position);
 
     if (region.fireflies?.length) {
       this.fireflies = new Fireflies({ groups: region.fireflies, count: this.preset.fireflies });
@@ -230,6 +234,7 @@ export class World {
     this.rice?.update(camera.position);
     this.ropes?.update(dt);
     this.inkPools?.update(dt);
+    this.pelitas?.update(dt);
   }
 
   /** Frees GPU resources and colliders; releases the kit GLBs. */
@@ -243,6 +248,7 @@ export class World {
     this.inkPools?.dispose();
     this.fireflies?.dispose();
     this.rain?.dispose();
+    this.pelitas?.dispose();
     this.dayNight?.dispose();
     this.builder?.dispose();
     for (const url of this._kitUrls ?? []) this.assets.release(url);

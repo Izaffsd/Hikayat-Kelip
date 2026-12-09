@@ -36,6 +36,7 @@
     },
     {
       "id": "ropes",
+      "spawn": "marker:ropes",
       "checkpoint": true,
       "objective": "objective.2.2.ropes",
       "guide": "marker:island",
@@ -48,6 +49,7 @@
     },
     {
       "id": "hunters",
+      "spawn": "marker:island",
       "checkpoint": true,
       "objective": "objective.2.2.hunters",
       "guide": "marker:hunter_ground",

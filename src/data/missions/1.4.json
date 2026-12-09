@@ -24,6 +24,7 @@
     },
     {
       "id": "adi",
+      "spawn": "marker:boss_center",
       "checkpoint": true,
       "objective": "objective.1.4.adi",
       "until": { "encounter": "kampung_adi" },
@@ -35,6 +36,7 @@
     },
     {
       "id": "climb",
+      "spawn": "marker:tree_base",
       "checkpoint": true,
       "objective": "objective.1.4.climb",
       "guide": "trigger:k_tree_top",

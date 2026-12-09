@@ -18,6 +18,7 @@ import {
   rebanaDum,
   rebanaTak,
   seruling,
+  voice,
 } from './instruments.mjs';
 
 export const BPM = 80;
@@ -573,6 +574,102 @@ function stingWin(seed) {
   return reverb(out, 0.3);
 }
 
+/**
+ * Hutan Larangan, explore (16 bars; GDD: sparse, airy, Bunian voices, wordless): a low drone on the bar's root, a
+ * few gambang notes falling like drips, two wordless voices holding chord tones that swell and fade, the theme's
+ * head on a distant seruling once, and nothing else — space is the point.
+ * @param {number} seed
+ */
+function hutanRimba(seed) {
+  const random = rng(seed);
+  return renderLoop(
+    16,
+    (out) => {
+      for (let bar = 0; bar < 16; bar += 2) {
+        const root = CHORDS[bar % 8][0] - 12;
+        drone(out, at(bar), at(bar + 2), [root, root + 7], 0.16, random, {
+          cutoff: 420,
+          attack: 1.6,
+          release: 2,
+        });
+      }
+      for (let bar = 0; bar < 16; bar++) {
+        const chord = CHORDS[bar % 8].map((note) => note + 12);
+        // Two or three soft gambang notes per bar, never on the same beats twice running.
+        const count = 2 + (random() < 0.4 ? 1 : 0);
+        for (let k = 0; k < count; k++) {
+          const beat = Math.floor(random() * 8) * 0.5;
+          gambang(
+            out,
+            at(bar, beat) + nudge(random, 6),
+            chord[Math.floor(random() * 4)],
+            0.045 + random() * 0.03,
+          );
+        }
+      }
+      // The voices: long chord tones, one per two bars, the second voice answering a bar later.
+      const vowels = ['u', 'o', 'a', 'e'];
+      for (let bar = 0; bar < 16; bar += 2) {
+        const chord = CHORDS[bar % 8];
+        voice(out, at(bar, 0.5), chord[2] + 12, BAR * 1.4, 0.05, random, {
+          from: vowels[(bar / 2) % 4],
+          to: vowels[(bar / 2 + 1) % 4],
+        });
+        if (bar % 4 === 2)
+          voice(out, at(bar + 1, 0), chord[3] + 12, BAR * 1.1, 0.035, random, { from: 'o', to: 'u' });
+      }
+      const head = themeNotes(12, 8, 2).map((n) => ({
+        start: n.beat * BEAT,
+        seconds: n.beats * BEAT - 0.05,
+        note: n.note,
+        gain: 0.12 * (0.92 + random() * 0.1),
+      }));
+      seruling(out, head, random, { vibrato: 0.008, breath: 0.14 });
+      gong(out, at(0), 38, 0.12, random, 6);
+    },
+    0.5,
+    0.9,
+  );
+}
+
+/**
+ * Hutan Larangan, night (16 bars; GDD: glowing night): the voices nearer and warmer over a softer drone, glassy bell
+ * tones like the glowing fungi, and a slow pulse of a low rebana far away.
+ * @param {number} seed
+ */
+function hutanMalam(seed) {
+  const random = rng(seed);
+  return renderLoop(
+    16,
+    (out) => {
+      for (let bar = 0; bar < 16; bar += 2) {
+        const root = CHORDS[bar % 8][0] - 12;
+        drone(out, at(bar), at(bar + 2), [root, root + 12], 0.12, random, {
+          cutoff: 360,
+          attack: 2,
+          release: 2.4,
+        });
+      }
+      for (let bar = 0; bar < 16; bar += 2) {
+        const chord = CHORDS[bar % 8];
+        voice(out, at(bar), chord[1] + 12, BAR * 1.6, 0.05, random, { from: 'u', to: 'o' });
+        voice(out, at(bar, 2), chord[2] + 12, BAR * 1.3, 0.04, random, { from: 'o', to: 'a' });
+      }
+      for (let bar = 0; bar < 16; bar++) {
+        const chord = CHORDS[bar % 8].map((note) => note + 24);
+        if (random() < 0.7) {
+          const start = at(bar, Math.floor(random() * 8) * 0.5) + nudge(random, 6);
+          const note = chord[Math.floor(random() * 4)];
+          bell(Math.round(2.5 * SAMPLE_RATE), 440 * 2 ** ((note - 69) / 12), 1.4, 0.035, out, start);
+        }
+        if (bar % 2 === 0) rebanaDum(out, at(bar, 0) + nudge(random, 5), 0.08, random, 0.9);
+      }
+    },
+    0.55,
+    0.9,
+  );
+}
+
 /** Stem generators by name: (seed) => Float32Array, an exact whole number of bars. */
 export const STEM_GENERATORS = Object.freeze({
   kampungGambus,
@@ -582,6 +679,8 @@ export const STEM_GENERATORS = Object.freeze({
   silatCombat,
   themeSeruling,
   prologueStorm,
+  hutanRimba,
+  hutanMalam,
 });
 
 /** Musical one-shots by name (story stingers, the festival race's hoop chimes and cheer): (seed) => Float32Array. */

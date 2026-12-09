@@ -108,6 +108,11 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Bawa bala | "Brings misfortune" | Pak Mail on the white tiger (2.3), the village's old story speaking through him | Everyday folk phrase; the game shows it is the buried story talking, and the tiger is no omen |
 | Kerbau | Water buffalo | Pak Mail's herd in 2.4: grazing shields that stop his pounce, then a panicked stampede in the flood | Modelled with the dark slate hide, pale stockings and throat chevrons of Asian water buffalo; never harmed: a stampede only knocks people down |
 | Harimau jadian (depiction) | Were-tiger of folklore | Pak Mail under Kelam's whisper: crouched, ink in broken tiger bands, ink claws, a man's roar; still wearing his terendak | Kelam turns fear of the tiger into the tiger's shape ("jadilah harimau"); no ritual, charm or ilmu; freed by a kuncian and shown with dignity afterwards |
+| Sanggul, cucuk sanggul | Traditional Malay hair bun; the ornamental hairpin that holds it | Embun's hair: a low coiled bun at the nape held by a slim gold pin with a small five-petal flower | An original, simple pin (no regional or royal ornament reproduced); chosen over loose hair so the Bunian keeper never reads as a pontianak |
+| Selendang | A long light shawl | Embun's misty shawl round her shoulders | Everyday/ceremonial attire worn respectfully; not a head covering |
+| Orang Bunian (depiction) | Hidden forest people of folklore | Embun: tall, still, forest colours (leaf-scale over-robe, green batik-like kain), a soft leaf-green shimmer, floating a hand's breadth off the ground | Never a ghost or a deity: no white robe, no loose hair, no worship or offerings; she judges and later helps (GDD) |
+| Hutan Larangan (depiction) | Forbidden forest | Chapter 3 region: tualang trees with buttress roots, shelf fungus, a stream, the Bunian arches (an original design: two roots knotted overhead with glowing threads) | No shrine, keramat grave or sacred object; the arches are the Bunian's doors, not places of worship |
+| Suara Bunian | Bunian voices | Wordless sung tones in the forest's music and ambience | Never words, prayers or chant; vowel sounds only |
 
 ## 4. Language guide
 

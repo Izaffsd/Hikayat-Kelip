@@ -114,6 +114,10 @@ export class StoryDirector {
     this.holding = false;
     this._tide = null;
     this._off = [
+      // A Pelita relit (its flag set in a cutscene) lights up; cleared, it goes dark (world/Pelitas.js).
+      bus.on(EV.STORY_FLAG, ({ name, value }) => {
+        if (name.startsWith('pelita_')) engine.world?.pelitas?.setLit(name.slice(7), value === true, 1.6);
+      }),
       // Kelip is at Bayu's side whenever it has risen (a chapter's setup can say so; its rise places it itself).
       bus.on(EV.STORY_FLAG, ({ name, value }) => {
         if (name !== 'kelip_awake' || !this.kelip) return;
@@ -144,13 +148,16 @@ export class StoryDirector {
    * Starts (or resumes) a mission; Kelip is at Bayu's side if it has already risen.
    * @param {string} id
    * @param {string|null} [step]
+   * @param {{ spawn?: boolean }} [options] spawn: Bayu has no saved position; the step's spawn marker places him
    * @returns {Promise<void>}
    */
-  start(id, step = null) {
+  start(id, step = null, options = {}) {
     if (this.story.get('kelip_awake') && this.kelip && !this.kelip.visible) {
       this.kelip.setVisible(true, this.engine._currentFeet());
     }
-    return this.missions.start(id, step).catch((error) => log.add('error', `Story: ${error.message}`, error));
+    return this.missions
+      .start(id, step, options)
+      .catch((error) => log.add('error', `Story: ${error.message}`, error));
   }
 
   /**

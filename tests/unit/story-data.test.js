@@ -264,6 +264,10 @@ describe('story data', () => {
           expect(flown, `${where}: a course guide needs a course`).toBe(true);
           if (step.finish) expectPoint(region, step.finish, `${where} finish`);
         } else if (step.guide) expectPoint(region, step.guide, `${where} guide`);
+        if (step.spawn) {
+          expect(step.spawn.startsWith('marker:'), `${where} spawn is a marker`).toBe(true);
+          expectPoint(region, step.spawn, `${where} spawn`);
+        }
         expect(step.until, `${where} has a condition`).toBeDefined();
         for (const c of conditions(step.until)) {
           if (c.trigger)

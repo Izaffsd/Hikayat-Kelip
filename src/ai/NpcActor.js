@@ -3,6 +3,7 @@ import { uniform } from 'three/tsl';
 import { Avatar } from '../player/Avatar.js';
 import { Wau } from '../player/Wau.js';
 import { inkMaterial } from '../render/inkMaterial.js';
+import { spiritMaterial } from '../render/spiritMaterial.js';
 import { PathMover, wrapAngle } from './PathMover.js';
 
 const DEG = Math.PI / 180;
@@ -12,8 +13,10 @@ const DEG = Math.PI / 180;
  * that stands and turns to Bayu when he comes near, runs a layout path at a set pace (Adi's race), flees ahead of
  * the player keeping a lead (Adi over the night roofs), flies a path's flown segments on a wau (Adi in the kite
  * race, leaning into the glide as Bayu does), and can be held in an animation state (talking, cursed).
- * Kelam's ink creeps over it and drains away (CULTURE.md: ink-like, colour-draining, freed never killed). No
- * collider: actors never block Bayu. Tuning: data/tuning/npc.json.
+ * Kelam's ink creeps over it and drains away (CULTURE.md: ink-like, colour-draining, freed never killed). A spirit
+ * (tuning `spirits`: Embun, keeper of the Bunian) has no ink: it shimmers (render/spiritMaterial.js) and floats a
+ * hand's breadth off the ground with a slow bob, its shadow left on the ground. No collider: actors never block
+ * Bayu. Tuning: data/tuning/npc.json.
  */
 export class NpcActor {
   /**
@@ -37,9 +40,16 @@ export class NpcActor {
     this.avatar.root.rotation.order = 'YXZ';
     this.inkAmount = uniform(0);
     this._tell = uniform(0);
+    /** @type {{ hover: number, bob: number, bobHz: number, shimmer: number, tint?: number[], rim?: number,
+     *   glints?: number }|null} */
+    this.spirit = tuning.spirits?.[id] ?? null;
+    this.shimmer = uniform(this.spirit?.shimmer ?? 0);
+    this._floatTime = 0;
     this._materials = [];
     for (const mesh of [...this.avatar.mainMeshes, ...this.avatar.lodMeshes]) {
-      mesh.material = inkMaterial(mesh.material, this.inkAmount, this._tell);
+      mesh.material = this.spirit
+        ? spiritMaterial(mesh.material, this.shimmer, this.spirit)
+        : inkMaterial(mesh.material, this.inkAmount, this._tell);
       this._materials.push(mesh.material);
     }
     this.avatar.addTo(parent);
@@ -188,6 +198,12 @@ export class NpcActor {
     const flying = moving && this.mode !== 'idle' && this._mover.air;
     const root = this.avatar.root;
     root.position.copy(this._feet);
+    if (this.spirit) {
+      // Floating, breathing slowly (the shadow below stays on the ground).
+      this._floatTime += dt;
+      const s = this.spirit;
+      root.position.y += s.hover + Math.sin(this._floatTime * s.bobHz * Math.PI * 2) * s.bob;
+    }
     root.rotation.y = this.yaw;
     const animator = this.avatar.animator;
     animator.setSpeed(this.speed);

@@ -528,6 +528,8 @@ export class EnemyDirector {
         const min = a.radius + playerRadius + 0.05;
         if (d < min) a._step(((dx || 1e-3) / (d || 1)) * (min - d), ((dz || 0) / (d || 1)) * (min - d));
       }
+      // Round the standing kerbau, not through them (a pounce is stopped by `obstacle` instead).
+      if (this.herd && !a.airborne && a.state !== 'dash') this.herd.pushOut(a);
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j];
         if (b.state === 'defeated') continue;

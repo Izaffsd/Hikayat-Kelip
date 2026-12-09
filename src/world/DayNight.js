@@ -233,6 +233,17 @@ export class DayNight {
     return entry;
   }
 
+  /**
+   * Takes a lamp added with addLamp out of the pool's candidates.
+   * @param {object} entry what addLamp returned
+   */
+  removeLamp(entry) {
+    const index = this.lamps.indexOf(entry);
+    if (index >= 0) this.lamps.splice(index, 1);
+    for (const light of this.pool) if (light.userData.lamp === entry) light.userData.lamp = null;
+    this._lampTimer = 0;
+  }
+
   /** A fresh set of values from a preset (allocates; construction only). */
   _snapshot(source) {
     const out = {};

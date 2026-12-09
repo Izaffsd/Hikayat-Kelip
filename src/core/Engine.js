@@ -8,6 +8,7 @@ import { prepareClips } from '../player/Animator.js';
 import { Avatar } from '../player/Avatar.js';
 import { PlayerController } from '../player/Controller.js';
 import { EnemyDirector } from '../ai/EnemyDirector.js';
+import { HerdColliders } from '../physics/HerdColliders.js';
 import { EnemyViews } from '../ai/EnemyViews.js';
 import { CombatSystem } from '../combat/CombatSystem.js';
 import { Encounters } from '../combat/Encounters.js';
@@ -269,6 +270,7 @@ export class Engine {
     } else {
       this.world = this._newWorld();
       await this.world.load(this.sceneId, (fraction) => onProgress(0.6 + fraction * 0.1));
+      this._applyPelitas();
       const marker = this.world.markers.spawn;
       spawn = { x: marker.p.x, y: marker.p.y, z: marker.p.z };
       facing = marker.yaw;
@@ -308,6 +310,8 @@ export class Engine {
       archetypes: data('combat/enemies'),
       tokens: combatData.attackTokens[settings.get('assists.difficulty')] ?? 2,
     });
+    /** The herd's solid bodies (a standing kerbau blocks Bayu). */
+    this.herdColliders = new HerdColliders(this.physics);
     this.combat = new CombatSystem({
       traversal: this.traversal,
       character: this.character,
@@ -462,7 +466,8 @@ export class Engine {
     if (this.story && this._storyStart) {
       const { id, step, checkpoint } = this._storyStart;
       if (checkpoint?.position) this.placePlayer(checkpoint.position, checkpoint.yaw);
-      if (id) this.story.start(id, step);
+      // No saved position (a link to a step): the step's own spawn marker places him.
+      if (id) this.story.start(id, step, { spawn: !checkpoint?.position });
     }
     this.telemetry.track('session_start', {
       backend: this.renderer.backend,
@@ -511,6 +516,7 @@ export class Engine {
     this._updateContextHint();
     this.physics.step(dt);
     this.director.fixedUpdate(dt, this._playerAdapter);
+    this.herdColliders.sync(this.director.herd);
     this.encounters.fixedUpdate(dt, this._currentFeet());
     // A time trial sets the story aside (missions resume from their checkpoint when it ends).
     if (this.trials.active) this.trials.fixedUpdate(dt);
@@ -607,6 +613,7 @@ export class Engine {
     this._regionLoading = true;
     this.combat.reset();
     this.director.stop();
+    this.herdColliders.sync(null);
     this.enemyViews.clear();
     this.encounters.dispose();
     this.world.dispose();
@@ -617,6 +624,7 @@ export class Engine {
     this._enemyAssetUrls = enemyEntries.map((entry) => entry.url);
     this.world = this._newWorld();
     const [enemyAssets] = await Promise.all([this.assets.loadAll(enemyEntries), this.world.load(id)]);
+    this._applyPelitas();
     for (const entry of kits) this.assets.release(entry.url);
     this.enemyViews.models = this._enemyModels(enemyKeys, (key) => enemyAssets.get(manifest[key].url));
     this.encounters = this._createEncounters();
@@ -631,6 +639,13 @@ export class Engine {
     this._loadAudio(id);
     this.audioDirector.setRegion(id);
     this.bus.emit(EV.REGION_READY, { id });
+  }
+
+  /** The region's great lights as the save has them: lit once their story flag is set (world/Pelitas.js). */
+  _applyPelitas() {
+    const pelitas = this.world?.pelitas;
+    if (!pelitas) return;
+    for (const id of pelitas.ids) pelitas.setLit(id, this.saveDoc.story.flags[`pelita_${id}`] === true);
   }
 
   _newWorld() {

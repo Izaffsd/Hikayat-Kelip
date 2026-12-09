@@ -56,7 +56,8 @@ export class CharacterController {
     this.kcc.setApplyImpulsesToDynamicBodies(true);
     this.kcc.setSlideEnabled(true);
 
-    this.filterGroups = interactionGroups(GROUP.PLAYER, GROUP.WORLD);
+    // The world and the big animals standing in it (a kerbau is solid; physics/HerdColliders.js).
+    this.filterGroups = interactionGroups(GROUP.PLAYER, GROUP.WORLD | GROUP.BODY);
     /** Whether the last move ended on the ground. */
     this.grounded = false;
     /** Movement actually applied by the last move. */

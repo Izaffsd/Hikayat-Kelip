@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three/webgpu';
+import { Group, Mesh, Vector3 } from 'three/webgpu';
 import { NpcActor } from '../ai/NpcActor.js';
 import { TokBelang } from '../ai/TokBelang.js';
 import { data } from '../core/Data.js';
@@ -134,6 +134,31 @@ export class StoryActors {
     pivot.add(object);
     this.engine.scene.add(pivot);
     this.props.set(key, pivot);
+    this._registerPelita(name, pivot, object);
+  }
+
+  /**
+   * A great light set as a story prop (the Pelita Air) joins the world's Pelitas with its own materials, lit or dark
+   * as the story stands.
+   */
+  _registerPelita(name, pivot, object) {
+    const source = this.engine.props?.scene.getObjectByName(name);
+    const id = source?.userData.hk_pelita;
+    const pelitas = this.engine.world?.pelitas;
+    if (!id || !pelitas) return;
+    const meshes = [];
+    object.traverse((node) => {
+      if (!node.isMesh) return;
+      node.material = node.material.clone();
+      meshes.push(node);
+    });
+    const [x, y, z] = String(source.userData.hk_light_offset ?? '0,0,1.5')
+      .split(',')
+      .map(Number);
+    pivot.updateMatrixWorld(true);
+    const position = new Vector3(x, z, -y).applyMatrix4(object.matrixWorld);
+    pelitas.add(id, meshes, position);
+    pelitas.setLit(id, this.engine.saveDoc.story.flags[`pelita_${id}`] === true);
   }
 
   /**

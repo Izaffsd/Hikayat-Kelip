@@ -11,7 +11,8 @@ import { insideTrigger } from '../world/triggers.js';
  * Starting: the mission's region is entered if play is elsewhere, its ability set and player model (`avatar`)
  * applied and its `setup` actions
  * run (lighting, tide: the state any of its steps needs); a fresh start then runs `start`, a resume at a step runs
- * that step's `on.resume` instead.
+ * that step's `on.resume` instead. A step's `spawn` (a marker) is where Bayu stands when play starts at that step
+ * with no saved position (a link with `?mission=<id>&step=<id>`); a checkpoint puts him where he was.
  *
  * Conditions: { trigger }, { encounter } (cleared), { event, match? }, { seconds }, { cutscene } (ended),
  * { interact: marker, radius? } (context button nearby), { flag, value? }, { dialogue: 'done' },
@@ -78,8 +79,9 @@ export class MissionSystem {
    * Starts a mission, optionally at a step (resuming from a checkpoint).
    * @param {string} id
    * @param {string|null} [stepId]
+   * @param {{ spawn?: boolean }} [options] spawn: place Bayu at the step's `spawn` marker (no saved position)
    */
-  async start(id, stepId = null) {
+  async start(id, stepId = null, { spawn = false } = {}) {
     const mission = this.missions[id];
     if (!mission) throw new Error(`MissionSystem: unknown mission "${id}"`);
     const index = stepId ? mission.steps.findIndex((s) => s.id === stepId) : 0;
@@ -99,6 +101,9 @@ export class MissionSystem {
     }
     if (mission.abilities) a.abilities?.(mission.abilities);
     if (mission.avatar) await a.avatar?.(mission.avatar);
+    if (spawn && index > 0 && mission.steps[index].spawn) {
+      await this.run([{ teleport: mission.steps[index].spawn }], gen);
+    }
     await this.run(mission.setup, gen);
     await this.run(index === 0 ? mission.start : mission.steps[index].on?.resume, gen);
     if (gen !== this._generation) return;

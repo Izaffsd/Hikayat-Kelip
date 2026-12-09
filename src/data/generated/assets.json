@@ -15,6 +15,21 @@
       "bytes": 367492,
       "type": "glb"
     },
+    "audio/amb_forest": {
+      "url": "/assets/audio/amb_forest.3b8f0fe2fa.ogg",
+      "bytes": 106279,
+      "type": "audio",
+      "bus": "ambience",
+      "loop": true,
+      "sounds": {
+        "amb_forest": [
+          [
+            0,
+            12
+          ]
+        ]
+      }
+    },
     "audio/amb_night": {
       "url": "/assets/audio/amb_night.d54ee50ca5.ogg",
       "bytes": 135719,
@@ -101,6 +116,105 @@
           [
             0,
             4
+          ]
+        ]
+      }
+    },
+    "audio/hutan_sfx": {
+      "url": "/assets/audio/hutan_sfx.31f55e487b.ogg",
+      "bytes": 84546,
+      "type": "audio",
+      "bus": "sfx",
+      "sounds": {
+        "leaf_drip": [
+          [
+            0,
+            0.35
+          ],
+          [
+            0.41,
+            0.35
+          ],
+          [
+            0.82,
+            0.35
+          ],
+          [
+            1.23,
+            0.35
+          ]
+        ],
+        "forest_bird": [
+          [
+            1.64,
+            1.54347
+          ],
+          [
+            3.24347,
+            1.5419
+          ],
+          [
+            4.84537,
+            1.54213
+          ]
+        ],
+        "bunian_voice": [
+          [
+            6.44751,
+            3.86569
+          ],
+          [
+            10.3732,
+            3.86569
+          ]
+        ]
+      }
+    },
+    "audio/music_hutan": {
+      "url": "/assets/audio/music_hutan.87b6b1c7a5.ogg",
+      "bytes": 1287253,
+      "type": "audio",
+      "bus": "music",
+      "music": {
+        "bpm": 80,
+        "beatsPerBar": 4
+      },
+      "loops": [
+        "explore",
+        "night",
+        "danger",
+        "combat",
+        "story"
+      ],
+      "sounds": {
+        "explore": [
+          [
+            0.1,
+            48
+          ]
+        ],
+        "night": [
+          [
+            48.36,
+            48
+          ]
+        ],
+        "danger": [
+          [
+            96.62,
+            24
+          ]
+        ],
+        "combat": [
+          [
+            120.88,
+            24
+          ]
+        ],
+        "story": [
+          [
+            145.14,
+            24
           ]
         ]
       }
@@ -1039,6 +1153,11 @@
       "bytes": 496672,
       "type": "glb"
     },
+    "characters/embun": {
+      "url": "/assets/characters/embun.01d68c1a87.glb",
+      "bytes": 515600,
+      "type": "glb"
+    },
     "characters/kelip": {
       "url": "/assets/characters/kelip.40cf95de26.glb",
       "bytes": 35276,
@@ -1102,6 +1221,11 @@
     "characters/wisp": {
       "url": "/assets/characters/wisp.dd7943f353.glb",
       "bytes": 22688,
+      "type": "glb"
+    },
+    "kits/hutan_kit": {
+      "url": "/assets/kits/hutan_kit.d0fed428b4.glb",
+      "bytes": 534648,
       "type": "glb"
     },
     "kits/kampung_kit": {

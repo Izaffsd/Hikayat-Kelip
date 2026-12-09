@@ -17,6 +17,11 @@
       "outputs": [{ "file": "tokbelang.glb", "group": "characters", "textureSize": 1024 }]
     },
     {
+      "id": "hutan_kit",
+      "script": "tools/blender/kits/hutan.py",
+      "outputs": [{ "file": "hutan_kit.glb", "group": "kits", "textureSize": 512 }]
+    },
+    {
       "id": "kerbau",
       "script": "tools/blender/characters/kerbau.py",
       "outputs": [{ "file": "kerbau.glb", "group": "characters", "textureSize": 512 }]
@@ -63,7 +68,8 @@
         { "file": "villager_woman_b.glb", "group": "characters", "textureSize": 512 },
         { "file": "villager_child.glb", "group": "characters", "textureSize": 512 },
         { "file": "pakmail.glb", "group": "characters", "textureSize": 1024 },
-        { "file": "villager_hunter.glb", "group": "characters", "textureSize": 512 }
+        { "file": "villager_hunter.glb", "group": "characters", "textureSize": 512 },
+        { "file": "embun.glb", "group": "characters", "textureSize": 1024 }
       ]
     }
   ]

@@ -74,6 +74,17 @@ test('2.4: the storm, Pak Mail turns, the jadian with his herd, the flood, freed
   expect(doc.story.pages).toContain(2);
   expect(doc.story.flags.pelita_bumi).toBe(true);
   expect(doc.progression.achievements.pelita_bumi).toBeTruthy();
+  // Chapter 2 is over: on to the edge of Hutan Larangan, saved there (a reload resumes in the forest).
+  await page.waitForFunction(
+    () => window.__hk.engine.sceneId === 'hutan' && !window.__hk.engine._regionLoading,
+    null,
+    {
+      timeout: 30_000,
+    },
+  );
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: testInfo.outputPath('95-hutan-edge.png') });
+  expect((await page.evaluate(() => window.__hk.savedDoc())).checkpoint.region).toBe('hutan');
   expect(problems).toEqual([]);
   expect(await page.evaluate(() => window.__hk.errors())).toEqual([]);
 });

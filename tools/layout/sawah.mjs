@@ -350,7 +350,6 @@ export function sawah() {
   put('pelita_bumi', HILL.x, HILL.z, 0);
   L.marker('pelita_bumi', [HILL.x + 3, groundAt(HILL.x + 3, HILL.z) + 0.2, HILL.z], -90);
   L.marker('scarecrows', [HILL.x + 40, groundAt(HILL.x + 40, HILL.z - 4) + 0.2, HILL.z - 4], -90);
-  L.lamp('pelita', [HILL.x, groundAt(HILL.x, HILL.z) + 1.6, HILL.z]);
 
   // --- Pak Mail's house at the foot of the hill and the flood paddy by the river (2.4).
   L.house({ x: 76, z: 24, y: groundAt(76, 24), yaw: 200, depth: 2, veranda: true, seed: 61 });

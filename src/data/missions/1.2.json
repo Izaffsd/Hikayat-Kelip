@@ -53,6 +53,7 @@
     },
     {
       "id": "fight",
+      "spawn": "marker:jetty_fight",
       "checkpoint": true,
       "objective": "objective.1.2.fight",
       "until": { "encounter": "kampung_jetty" },

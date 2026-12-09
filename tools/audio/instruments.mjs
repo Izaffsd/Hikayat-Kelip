@@ -2,7 +2,8 @@
  * Synthesised instruments for the score (original sounds, no samples, deterministic by seed): the gambus (a plucked
  * double course, Karplus–Strong, through a small skin-and-wood body), the rebana (frame drum: open `dum`, edge `tak`),
  * the gong (tetawak: beating inharmonic partials), the seruling (bamboo flute: one legato line with breath and
- * vibrato), the gambang (wooden bars, from synth.mjs) and a low bowed drone. Each adds into an output buffer.
+ * vibrato), the gambang (wooden bars, from synth.mjs), a low bowed drone and a wordless voice (the Bunian's, in the
+ * forbidden forest). Each adds into an output buffer.
  */
 import { Biquad, SAMPLE_RATE, mallet, pinkNoise } from './synth.mjs';
 
@@ -294,6 +295,77 @@ export function seruling(out, notes, random, { vibrato = 0.007, breath = 0.1 } =
         ? chiffBand.process(noise) * Math.exp(-sinceChiff / 0.015) * 0.5
         : 0;
     out[i] += (tone * 0.8 + air) * amp + chiff * amp;
+  }
+}
+
+/** Vowel resonances for `voice`: [frequency Hz, gain] for the first three formants. */
+const VOWELS = {
+  a: [
+    [730, 1],
+    [1090, 0.5],
+    [2440, 0.18],
+  ],
+  o: [
+    [570, 1],
+    [840, 0.45],
+    [2410, 0.12],
+  ],
+  u: [
+    [320, 1],
+    [870, 0.3],
+    [2240, 0.08],
+  ],
+  e: [
+    [530, 1],
+    [1840, 0.38],
+    [2480, 0.14],
+  ],
+};
+
+/**
+ * A wordless sung note (never words: the Bunian's voices, GDD Hutan Larangan): a breathy pulse through vowel
+ * resonances, a slow swell, a late gentle vibrato, gliding between vowels as it holds.
+ * @param {Float32Array} out
+ * @param {number} start sample
+ * @param {number} note MIDI
+ * @param {number} seconds held
+ * @param {number} gain
+ * @param {() => number} random
+ * @param {{ from?: string, to?: string, attack?: number, release?: number, breath?: number }} [options]
+ */
+export function voice(
+  out,
+  start,
+  note,
+  seconds,
+  gain,
+  random,
+  { from = 'u', to = 'a', attack = 0.9, release = 1.4, breath = 0.12 } = {},
+) {
+  const f0 = midiHz(note);
+  const a = VOWELS[from];
+  const b = VOWELS[to];
+  const filters = a.map(([f]) => new Biquad('bandpass', f, 7));
+  const noise = pinkNoise(random);
+  const n = Math.round((seconds + release) * SAMPLE_RATE);
+  const vibPhase = random() * TAU;
+  let phase = random();
+  for (let i = 0; i < n && start + i < out.length; i++) {
+    if (start + i < 0) continue;
+    const t = i / SAMPLE_RATE;
+    const u = Math.min(1, t / Math.max(0.1, seconds));
+    if (i % 256 === 0) {
+      for (let k = 0; k < 3; k++) filters[k].set('bandpass', a[k][0] + (b[k][0] - a[k][0]) * u, 7);
+    }
+    const vibrato = 1 + 0.007 * Math.sin(TAU * 5 * t + vibPhase) * Math.min(1, t / 1.2);
+    phase += (f0 * vibrato) / SAMPLE_RATE;
+    if (phase >= 1) phase -= 1;
+    const source = (phase * 2 - 1) * 0.8 + noise() * breath;
+    let v = 0;
+    for (let k = 0; k < 3; k++) v += filters[k].process(source) * (a[k][1] + (b[k][1] - a[k][1]) * u);
+    const swell = Math.sin(Math.min(1, t / attack) * Math.PI * 0.5);
+    const fade = t < seconds ? 1 : Math.cos(Math.min(1, (t - seconds) / release) * Math.PI * 0.5);
+    out[start + i] += v * swell * fade * gain;
   }
 }
 

@@ -41,12 +41,17 @@ ELDER = {"upperarm": 0.8, "lowerarm": 0.86, "clavicle": 0.84, "spine_03": 0.88, 
 # A farmer's build: broad from field work, a soft middle.
 HEAVY = {"upperarm": 0.96, "lowerarm": 0.96, "clavicle": 0.92, "spine_03": 1.0, "spine_02": 1.08, "spine_01": 1.12,
          "neck_01": 0.98, "thigh": 1.0, "calf": 0.98, "pelvis": 1.06}
+# Embun: tall and slender, long neck and arms (elegant, a little too still).
+SLENDER = {"upperarm": 0.82, "lowerarm": 0.86, "clavicle": 0.86, "spine_03": 0.9, "spine_02": 0.9, "spine_01": 0.92,
+           "neck_01": 0.84, "thigh": 0.9, "calf": 0.88, "pelvis": 0.96}
 
 SAWO_MATANG = (0.86, 0.7, 0.56)
 SAWO_GELAP = (0.74, 0.58, 0.46)
 KUNING_LANGSAT = (0.95, 0.82, 0.68)
 BLACK_HAIR = (0.16, 0.13, 0.11)
 GREY_HAIR = (0.62, 0.6, 0.58)
+# Embun's complexion: a cool, pale langsat (the shimmer at runtime does the rest; never a ghost-white face).
+PUCAT_LANGSAT = (0.9, 0.83, 0.76)
 
 
 def plain(seed, colour):
@@ -227,6 +232,36 @@ CHARACTERS = {
             "baju": plain(271, "#d9a441"),
             "kain": textures.batik(seed=272, ground="#3a2a4a", dye="#e8c9a0", accent="#1f5f63"),
             "tudung": plain(273, "#f0ead8"),
+        },
+    },
+    "embun": {
+        # Keeper of the Orang Bunian (Chapter 3): an old-court silhouette, tall and still. A long baju to the knee
+        # over a flowing ankle-length kain, an over-robe of layered leaves, a selendang of mist across the shoulders,
+        # hair drawn up into a low sanggul held by a gold cucuk sanggul. Forest colours, never a white robe or loose
+        # hair (she is a forest keeper and judge, not a ghost; docs/CULTURE.md). Her pale shimmer and the slight
+        # float are runtime (NpcActor's spirit look).
+        "sex": "female", "height": 1.78, "radial": SLENDER, "head_scale": 0.97, "teen": False, "skin": PUCAT_LANGSAT,
+        "hair": ["Hair_Long"], "hair_colour": (0.12, 0.11, 0.1), "eye_tint": (0.86, 0.95, 0.82), "budget": 12000,
+        "lod": 4500,
+        "garments": [
+            ("wrap", {"name": "kain", "top": -0.05, "bottom": ("ankle", -0.03), "clearance": 0.03, "flare": 0.07,
+                      "taper": 0.02, "calf_follow": 0.55, "cloth": "kain"}),
+            ("top", {"name": "baju", "sleeve": ("lowerarm", 0.96), "collar": False, "ease": 0.03, "smooth": 6,
+                     "cloth": "baju"}),
+            ("hem", {"name": "robe", "top": 0.06, "bottom": ("knee", 0.06), "clearance": (0.04, 0.07), "flare": 0.05,
+                     "taper": 0.0, "cloth": "leaves"}),
+            ("selendang", {"name": "selendang", "cloth": "mist"}),
+            ("sanggul", {"name": "sanggul", "cloth": "sanggul"}),
+            ("cucuk", {"name": "cucuk_sanggul", "cloth": "gold"}),
+        ],
+        "cloth": {
+            "baju": plain(301, "#5f7a6a"),
+            "kain": textures.batik(seed=302, ground="#1d332a", dye="#7f8a5e", accent="#3f5a4c", sprigs=6),
+            "leaves": textures.leaf_scales(seed=303),
+            "mist": textures.mist(seed=304, base="#b4c6bc", shadow="#7a948a", glint="#e6efe0"),
+            "sanggul": textures.plaid(seed=305, base="#221e1b", threads=220, stripes=[(0.0, 0.08, "#3a332d"),
+                                                                                    (0.5, 0.05, "#2a2420")]),
+            "gold": plain(306, "#c9a24a"),
         },
     },
     "villager_child": {
@@ -507,8 +542,107 @@ def g_terendak(body, rig, coll, lm, p):
     return [hat], hidden
 
 
+def g_selendang(body, rig, coll, lm, p):
+    """Selendang: a fine shawl laid round the shoulders, lying on the collarbones, upper back and chest, the head
+    left bare. Kept within the shoulders (the T-pose arms are at shoulder height and must move freely under it)."""
+    drape = human.tube(body, rig, p["name"], lm["neck"].z + 0.02, lm["neck"].z - 0.12, rings=4, segments=32,
+                       clearance=0.026, flare=0.06, coll=coll, centre_bone="neck_01", max_radius=0.16,
+                       fixed_weights={"neck_01": 0.35, "spine_03": 0.65})
+    return [drape], lambda _i, _w, _co: False
+
+
+def _head_back(body, lm):
+    """The back of the head (largest Y among the head's skin; the face looks toward −Y)."""
+    weights = human.weights_of(body)
+    return max((body.matrix_world @ v.co).y for v, w in zip(body.data.vertices, weights) if dominant(w) == "Head")
+
+
+def g_sanggul(body, rig, coll, lm, p):
+    """Sanggul: the hair drawn up off the neck (the long hairstyle trimmed above the nape) and coiled into a low bun
+    at the back of the head: a rounded knot with a twisted ring around it. Rigid on the head bone."""
+    centre, chin = lm["head_centre"], lm["chin"]
+    cut = chin + 0.035
+    for hair in [o for o in coll.objects if o.type == "MESH" and o.name.startswith("Hair_")]:
+        bm = bmesh.new()
+        bm.from_mesh(hair.data)
+        world = hair.matrix_world
+        doomed = [v for v in bm.verts if (world @ v.co).z < cut]
+        bmesh.ops.delete(bm, geom=doomed, context="VERTS")
+        bm.to_mesh(hair.data)
+        bm.free()
+    back = _head_back(body, lm)
+    knot = Vector((centre.x, back + 0.018, chin + 0.075))
+    bm = bmesh.new()
+    deform = bm.verts.layers.deform.verify()
+    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1.0)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 0.066, v.co.y * 0.05, v.co.z * 0.053)) + knot
+    # The coil: a twisted ring lying round the knot, its section swelling and thinning as it winds.
+    ring_segments, tube_segments = 24, 6
+    rings = []
+    for k in range(ring_segments):
+        a = k / ring_segments * math.tau
+        swell = 0.014 + 0.004 * math.sin(a * 3)
+        axis_centre = knot + Vector((math.cos(a) * 0.061, 0.008, math.sin(a) * 0.047))
+        out = Vector((math.cos(a), 0.0, math.sin(a)))
+        rings.append([bm.verts.new(axis_centre + out * math.cos(b) * swell + Vector((0, 1, 0)) * math.sin(b) * swell)
+                      for b in (j / tube_segments * math.tau for j in range(tube_segments))])
+    for k in range(ring_segments):
+        r0, r1 = rings[k], rings[(k + 1) % ring_segments]
+        for j in range(tube_segments):
+            bm.faces.new((r0[j], r1[j], r1[(j + 1) % tube_segments], r0[(j + 1) % tube_segments]))
+    for v in bm.verts:
+        v[deform][0] = 1.0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(p["name"])
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(p["name"], mesh)
+    coll.objects.link(obj)
+    obj.vertex_groups.new(name="Head")
+    human.box_uv(obj, "pattern", 0.12)
+    return [obj], lambda _i, _w, _co: False
+
+
+def g_cucuk(body, rig, coll, lm, p):
+    """Cucuk sanggul: a slim gold pin through the bun, slanting up and out, with a small five-petal flower at its
+    head (an original, simple form)."""
+    centre, chin = lm["head_centre"], lm["chin"]
+    knot = Vector((centre.x, _head_back(body, lm) + 0.018, chin + 0.075))
+    direction = Vector((0.85, 0.25, 0.45)).normalized()
+    start, end = knot - direction * 0.07, knot + direction * 0.09
+    bm = bmesh.new()
+    deform = bm.verts.layers.deform.verify()
+    side = direction.cross(Vector((0, 0, 1))).normalized()
+    up = side.cross(direction).normalized()
+    segments, radius = 6, 0.0035
+    rings = [[bm.verts.new(point + (side * math.cos(a) + up * math.sin(a)) * radius)
+              for a in (j / segments * math.tau for j in range(segments))] for point in (start, end)]
+    for j in range(segments):
+        bm.faces.new((rings[0][j], rings[1][j], rings[1][(j + 1) % segments], rings[0][(j + 1) % segments]))
+    # The flower: five flat petals around the pin's head, facing back along it.
+    hub = bm.verts.new(end)
+    for k in range(5):
+        a0 = k / 5 * math.tau
+        tip = end + (side * math.cos(a0) + up * math.sin(a0)) * 0.022
+        left = end + (side * math.cos(a0 - 0.45) + up * math.sin(a0 - 0.45)) * 0.012
+        right = end + (side * math.cos(a0 + 0.45) + up * math.sin(a0 + 0.45)) * 0.012
+        verts = [hub, bm.verts.new(left), bm.verts.new(tip), bm.verts.new(right)]
+        bm.faces.new(verts)
+    for v in bm.verts:
+        v[deform][0] = 1.0
+    mesh = bpy.data.meshes.new(p["name"])
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(p["name"], mesh)
+    coll.objects.link(obj)
+    obj.vertex_groups.new(name="Head")
+    return [obj], lambda _i, _w, _co: False
+
+
 BUILDERS = {"top": g_top, "legs": g_legs, "wrap": g_wrap, "hem": g_hem, "tudung": g_tudung, "cap": g_cap,
-            "destar": g_destar, "terendak": g_terendak}
+            "destar": g_destar, "terendak": g_terendak, "selendang": g_selendang, "sanggul": g_sanggul,
+            "cucuk": g_cucuk}
 
 # ------------------------------------------------------------------------------------------------- build
 
@@ -558,7 +692,9 @@ def build(name, spec, args, reference):
     body.data.materials.clear()
     body.data.materials.append(human.skin_bake_material(f"{name}_skin_bake", skin_image, spec["skin"], neck_z))
     parts["eyes"].data.materials.clear()
-    parts["eyes"].data.materials.append(human.texture_bake_material(f"{name}_eyes_bake", eye_image))
+    eye_tint = spec.get("eye_tint")
+    parts["eyes"].data.materials.append(human.texture_bake_material(
+        f"{name}_eyes_bake", eye_image, tint=eye_tint, desaturate=0.5 if eye_tint else 0.0))
     tint = tuple(min(1.0, c * 2.2) for c in spec["hair_colour"])
     for obj, image in hair_images:
         obj.data.materials.clear()
@@ -606,7 +742,7 @@ def main():
         for name, (rig, mesh, lod) in built.items():
             mesh.hide_set(False)
             mesh.hide_render = False
-            for angle, label in ((0, "front"), (60, "three_quarter")):
+            for angle, label in ((0, "front"), (60, "three_quarter"), (180, "back")):
                 hk.render_preview(os.path.join(os.path.abspath(preview), f"human_{name}_{label}.png"), [mesh],
                                   size=(360, 600), azimuth_deg=angle, elevation_deg=4)
             human.play(rig, "walk")

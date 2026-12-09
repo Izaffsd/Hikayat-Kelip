@@ -452,3 +452,58 @@ def leaf_cluster(
         alpha[inside] = 1.0
     rgb = _painterly(rgb, seed, 0.05)
     return _rgba(rgb, alpha)
+
+
+def leaf_scales(size: int = 512, seed: int = 151, rows: int = 6, per_row: int = 5,
+                greens=("#2f5a3c", "#3e6b45", "#4f7a4a", "#2a4a3a"), edge: str = "#c9b26a") -> np.ndarray:
+    """Overlapping almond leaves in rows, each row half a leaf over and lying on the one below, like a garment of
+    layered leaves (Embun's over-robe): every leaf darker toward its base, a midrib, and a thin pale-gold rim. An
+    original motif (no textile tradition reproduced). Tiles in U and V."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    palette = np.array([_hex(c) for c in greens])
+    rgb = np.zeros((size, size, 3), dtype=np.float32) + palette[-1] * 0.6
+    rim_colour = _hex(edge)
+    row_h = 1.0 / rows
+    width = 1.0 / per_row
+    # Bottom rows first: each higher row overlaps the tips of the row beneath (V = 0 is the hem side).
+    for row in range(rows + 1):
+        for col in range(per_row + 1):
+            cx = (col + (0.5 if row % 2 else 0.0)) * width
+            cy = row * row_h
+            tip = cy - row_h * 1.05
+            colour = palette[rng.integers(0, len(palette))] * (0.88 + rng.random() * 0.22)
+            dx = ((xx - cx + 0.5) % 1.0) - 0.5
+            dy = ((yy - cy + 0.5) % 1.0) - 0.5
+            # Almond outline from the base (dy = 0) down to the tip (dy = tip - cy).
+            span = cy - tip
+            t = np.clip(-dy / span, 0.0, 1.0)
+            half = 0.5 * width * 1.08 * np.sin(np.pi * np.clip(t * 0.92 + 0.08, 0, 1)) ** 0.8
+            inside = (dy <= 0) & (dy >= -span) & (np.abs(dx) <= half)
+            if not inside.any():
+                continue
+            shade = 0.62 + 0.5 * t  # dark at the base (in the shadow of the row above), light toward the tip
+            leaf = colour[None, None, :] * shade[..., None]
+            midrib = np.abs(dx) < 0.004 + 0.002 * (1 - t)
+            leaf = np.where(midrib[..., None], leaf * 1.25, leaf)
+            rim = inside & (np.abs(dx) > half - 0.006)
+            rgb[inside] = leaf[inside]
+            rgb[rim] = rgb[rim] * 0.4 + rim_colour * 0.6
+    vein = fbm(size, seed + 3, gx=24, octaves=2)
+    rgb = rgb * (0.92 + 0.12 * vein)[..., None]
+    return _rgba(_painterly(rgb, seed, 0.05))
+
+
+def mist(size: int = 512, seed: int = 161, base: str = "#c9d6cf", shadow: str = "#8fa59d", glint: str = "#eef3e6") -> np.ndarray:
+    """A fine, soft cloth like morning mist (Embun's selendang): slow drifting bands of pale sage, faint fibre and a
+    sparse dew glint. Tiles in U and V."""
+    drift = fbm(size, seed, gx=3, gy=8, octaves=4)
+    band = 0.5 + 0.5 * np.sin((fbm(size, seed + 1, gx=4, octaves=3) * 2.0 + np.arange(size)[:, None] / size * 6.0) * np.pi)
+    mix = np.clip(0.55 * drift + 0.45 * band, 0, 1)[..., None]
+    rgb = _hex(shadow) * (1 - mix) + _hex(base) * mix
+    fibre = fbm(size, seed + 2, gx=64, gy=8, octaves=2)
+    rgb = rgb * (0.94 + 0.1 * fibre)[..., None]
+    rng = np.random.default_rng(seed + 4)
+    dew = rng.random((size, size)) > 0.9985
+    rgb[dew] = _hex(glint)
+    return _rgba(_painterly(rgb, seed, 0.03))

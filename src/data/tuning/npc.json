@@ -1,5 +1,5 @@
 {
-  "comment": "Story villagers (Adi, Mak Som) as scripted actors: which character model each uses, their paces along layout paths (m/s), the lead Adi keeps when he flees over the roofs in 1.3 (like Tok Belang's chase), leaps where a path steps up or down, and how fast Kelam's ink creeps over or drains away.",
+  "comment": "Story villagers (Adi, Mak Som) and spirits (Embun) as scripted actors: which character model each uses, their paces along layout paths (m/s), the lead Adi keeps when he flees over the roofs in 1.3 (like Tok Belang's chase), leaps where a path steps up or down, and how fast Kelam's ink creeps over or drains away.",
   "models": {
     "adi": "adi",
     "maksom": "maksom",
@@ -8,7 +8,20 @@
     "crowd_woman": "villager_woman",
     "crowd_woman_b": "villager_woman_b",
     "crowd_elder": "villager_elder",
-    "crowd_child": "villager_child"
+    "crowd_child": "villager_child",
+    "embun": "embun"
+  },
+  "spirits": {
+    "comment": "Spirits are not inked: they shimmer (render/spiritMaterial.js: shimmer 0..1, tint linear rgb, rim light, dew glints) and float hover m above their feet, bobbing bob m at bobHz.",
+    "embun": {
+      "hover": 0.14,
+      "bob": 0.035,
+      "bobHz": 0.22,
+      "shimmer": 1,
+      "tint": [0.55, 0.82, 0.5],
+      "rim": 0.32,
+      "glints": 0.45
+    }
   },
   "paces": { "walk": 1.4, "jog": 3.6, "race": 6.3, "festival": 5.0, "flee": 6.0, "glide": 8.5 },
   "flee": { "lead": 9, "leadMax": 18, "runSpeed": 6.4, "catchUpSpeed": 8.6 },

@@ -40,6 +40,7 @@
     },
     {
       "id": "chase",
+      "spawn": "marker:crown_east",
       "checkpoint": true,
       "objective": "objective.2.3.chase",
       "guide": "trigger:s_swarm_view",
@@ -66,6 +67,7 @@
     },
     {
       "id": "reveal",
+      "spawn": "marker:swarm_view",
       "checkpoint": true,
       "until": { "all": [{ "cutscene": "k_belang_wisps" }, { "seconds": 2 }, { "dialogue": "done" }] },
       "on": {
@@ -87,6 +89,7 @@
     },
     {
       "id": "page",
+      "spawn": "marker:swarm_view",
       "objective": "objective.2.3.page",
       "guide": "marker:sc_tua",
       "until": {
@@ -103,6 +106,7 @@
     },
     {
       "id": "swarm",
+      "spawn": "marker:swarm_view",
       "objective": "objective.2.3.swarm",
       "guide": "marker:sc_tua",
       "until": { "encounter": "sawah_swarm" },

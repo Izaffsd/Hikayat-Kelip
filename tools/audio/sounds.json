@@ -510,6 +510,34 @@
         "combat": { "synth": "silatCombat", "seed": 11, "gain": 0 },
         "story": { "synth": "themeSeruling", "seed": 13, "gain": -2 }
       }
+    },
+    {
+      "id": "hutan_sfx",
+      "bus": "sfx",
+      "quality": 3,
+      "sounds": {
+        "leaf_drip": { "synth": "leafDrip", "seeds": [1, 2, 3, 4], "gain": -8 },
+        "forest_bird": { "synth": "forestBird", "seeds": [1, 2, 3], "gain": -10 },
+        "bunian_voice": { "synth": "bunianVoice", "seeds": [1, 2], "gain": -8 }
+      }
+    },
+    {
+      "id": "amb_forest",
+      "bus": "ambience",
+      "quality": 3,
+      "loop": { "synth": "forestDay", "seed": 5, "gain": -4 }
+    },
+    {
+      "id": "music_hutan",
+      "bus": "music",
+      "quality": 4,
+      "stems": {
+        "explore": { "synth": "hutanRimba", "seed": 21, "gain": -1 },
+        "night": { "synth": "hutanMalam", "seed": 23, "gain": -1 },
+        "danger": { "synth": "kampungDanger", "seed": 9, "gain": -1 },
+        "combat": { "synth": "silatCombat", "seed": 11, "gain": 0 },
+        "story": { "synth": "themeSeruling", "seed": 13, "gain": -2 }
+      }
     }
   ]
 }

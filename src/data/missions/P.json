@@ -26,6 +26,7 @@
     },
     {
       "id": "wisps",
+      "spawn": "marker:arena_center",
       "checkpoint": true,
       "objective": "objective.P.wisps",
       "until": { "encounter": "prologue_wisps" },
@@ -40,6 +41,7 @@
     },
     {
       "id": "chase",
+      "spawn": "marker:arena_center",
       "checkpoint": true,
       "objective": "objective.P.chase",
       "guide": "trigger:p_standoff",

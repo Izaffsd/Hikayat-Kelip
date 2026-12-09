@@ -58,7 +58,10 @@ export class StoryUi {
     this._titleTimer = 0;
     this._off = [
       bus.on(EV.DIALOGUE_LINE, ({ speaker, text }) => this._showLine(speaker, text)),
-      bus.on(EV.DIALOGUE_CLEAR, () => this._subtitle.classList.remove('is-visible')),
+      bus.on(EV.DIALOGUE_CLEAR, () => {
+        this._subtitle.classList.remove('is-visible');
+        this.element.style.setProperty('--subtitle-clear', '0px');
+      }),
       bus.on(EV.MISSION_STEP, ({ objective }) => {
         this._objectiveKey = objective;
         if (!objective) this._hideObjective();
@@ -109,6 +112,10 @@ export class StoryUi {
     this._speaker.hidden = !speaker;
     this._line.textContent = text;
     this._subtitle.classList.add('is-visible');
+    // A context prompt stays above the line (two or three lines on a phone reach the prompt's usual height).
+    const top = this._subtitle.getBoundingClientRect().top;
+    const bottom = this.element.getBoundingClientRect().bottom;
+    this.element.style.setProperty('--subtitle-clear', `${Math.round(bottom - top + 10)}px`);
   }
 
   _showObjective() {

@@ -284,7 +284,11 @@
 
 .hk-prompt {
   position: absolute;
-  bottom: calc(var(--safe-bottom) + 28vh);
+  /* Above the subtitle when a line is up (--subtitle-clear: set by StoryUi from the line's height). */
+  bottom: max(calc(var(--safe-bottom) + 28vh), var(--subtitle-clear, 0px));
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    bottom var(--dur-base) var(--ease-out);
   left: 50%;
   transform: translateX(-50%);
   margin: 0;

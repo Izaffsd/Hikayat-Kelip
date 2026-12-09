@@ -280,6 +280,19 @@ describe('MissionSystem', () => {
     expect(calls.some(([name]) => name === 'teleport')).toBe(false);
     expect(calls).toContainEqual(['encounter', 'e1']);
   });
+
+  it("a link to a step (no saved position) puts Bayu at the step's spawn; a checkpoint resume does not", async () => {
+    const steps = MISSIONS.one.steps.map((s) => (s.id === 'fight' ? { ...s, spawn: 'marker:table' } : s));
+    const missions = { ...MISSIONS, one: { ...MISSIONS.one, steps } };
+    const linked = rig(missions);
+    await linked.system.start('one', 'fight', { spawn: true });
+    expect(linked.calls.filter(([name]) => name === 'teleport')).toEqual([
+      ['teleport', { x: 0, y: 0, z: 5 }],
+    ]);
+    const resumed = rig(missions);
+    await resumed.system.start('one', 'fight');
+    expect(resumed.calls.some(([name]) => name === 'teleport')).toBe(false);
+  });
 });
 
 describe('MissionSystem: starting and resuming', () => {

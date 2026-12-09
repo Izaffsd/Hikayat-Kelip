@@ -10,6 +10,8 @@ export const GROUP = Object.freeze({
   CAMERA: 0x0020,
   PROJECTILE: 0x0040,
   WATER: 0x0080,
+  /** Big animals (the kerbau herd): solid to the player only (physics/HerdColliders.js). */
+  BODY: 0x0100,
   ALL: 0xffff,
 });
 

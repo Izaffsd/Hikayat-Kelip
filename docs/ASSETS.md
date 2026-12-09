@@ -77,7 +77,7 @@ builder, D-055); his jadian form comes with the Chapter 2 boss (M5). Festival-go
 Props (M3, `props_slice`): `lembing`, a blunted bamboo spear with a padded cloth tip, and `jala`, a cast net open in flight with a weighted rim (the hunter's throws; the net also drapes over Bayu while it holds him).
 
 **Built 2026-11-29 (Phase 4 M3):** `villager_hunter` (5 k / 2 k: lean, singlet, rolled trousers, short kain, dark
-terendak; Chapter 2's Cursed hunters under the runtime ink). Not built yet: `tokwan` (P1), `pakleman`, `embun` (P1).
+terendak; Chapter 2's Cursed hunters under the runtime ink). Embun (Phase 4 M6, D-076): `humans.py` with the sanggul and cucuk sanggul builders and the leaf-scale and mist cloths; her shimmer and float are runtime (`render/spiritMaterial.js`, `data/tuning/npc.json`). Not built yet: `tokwan` (P1), `pakleman`.
 
 ## 3. Non-human characters
 
@@ -131,7 +131,7 @@ light offset), `peti` (lid hinged on `hk_hinge=x`) and `lore_scroll`. 1,418 tria
 | Prologue: flooded Kampung Berembang, 40 years ago | Kampung kit in storm/damaged states: broken planks, tilting houses, collapsing roofs (scripted breakables), floating debris; rain, rising water | The jetty standoff in the rain | P0 |
 | Kampung Berembang (Ch1, epilogue) | Stilt houses (rumah ibu, serambi, dapur; posts, floors, woven walls, shuttered windows, stairs), nipah/attap roofs with simple gable boards, boardwalks and the long jetty, berembang mangroves (Sonneratia) with pneumatophores, nipah palms, mudflat heightfield, river | The tallest berembang (Pelita Air), the old jetty (boss arena) | P0 |
 | Sawah Emas (Ch2) | Terraced paddies (bendang, batas, channels), instanced rice, huts, giant scarecrows, festival field, ropes and nets between poles | Kites overhead, terrace Pelita | P1: region built (M1). Terraces are ring meshes from `region.terrain.terraces` (src/world/Terraces.js), rice is instanced blades (src/world/Rice.js), houses reuse the Kampung kit; layout `tools/layout/sawah.mjs` |
-| Hutan Larangan (Ch3) | Giant trees with buttress roots, vines, ferns, mossy rocks, mist cards, bioluminescent fungi, Bunian arches (original woven-root design with glowing threads), Tok Belang's den, the memory grove | Bunian arches, Pelita Rimba | P1 |
+| Hutan Larangan (Ch3) | Giant trees with buttress roots, vines, ferns, mossy rocks, mist cards, bioluminescent fungi, Bunian arches (original woven-root design with glowing threads), Tok Belang's den, the memory grove | Bunian arches, Pelita Rimba | P1: region built (Phase 4 M6, D-074): `tools/blender/kits/hutan.py` (tualang with runnable buttress roots, shelf fungus steps, bridging branch, fallen giant, understory, ferns, boulders, glowing fungi, vines, stepping stones, Bunian arch, den, Pelita Rimba) and `tools/layout/hutan.mjs`; mist cards and the memory grove come with their missions |
 | Kota Kayu (Ch4) | Carved timber town with rumah limas roofs (tunjuk langit finials, tebar layar gable boards, sisir angin panels), market streets, rooftop routes, poles, carving hall (heritage building, no royals), boatyard, harbour cranes | Lighthouse (Pelita Pelabuhan) | P1 |
 | Puncak Seri (Ch5) | Mountain path, collapsing ledges, cloud sea, thermal columns (VFX), summit | The last Pelita | P1 |
 | Trials (Ujian Bunian ×15), Gelanggang arena | Region kits + Bunian gates, rings, timing arches | | P0 (one trial), P2/P3 rest |

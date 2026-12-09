@@ -1,5 +1,5 @@
 {
-  "comment": "2.4 (GDD: relight the terrace Pelita; Chapter 2's story beat: the official legend on page 2). On the crown of the terraces Bayu lights the Pelita Bumi; its golden light returns, the fireflies come back over the fields and the second torn page returns to the hikayat. Under 30 s.",
+  "comment": "2.4 (GDD: relight the terrace Pelita; Chapter 2's story beat: the official legend on page 2). On the crown of the terraces Bayu lights the Pelita Bumi; its golden light returns, the fireflies come back over the fields and the second torn page returns to the hikayat. Setting the flag lights it (world/Pelitas.js). Under 30 s.",
   "id": "k_pelita_bumi",
   "duration": 13,
   "shots": [
@@ -23,11 +23,10 @@
   "events": [
     { "t": 0, "teleport": "marker:pelita_bumi", "offset": [0.6, 0.05, 0] },
     { "t": 0, "music": "silence" },
-    { "t": 1.2, "lamp": "pelita", "at": "marker:pelita_bumi", "offset": [-3, 1.8, 0] },
     { "t": 1.2, "shake": 0.25 },
+    { "t": 1.2, "flag": "pelita_bumi" },
     { "t": 1.2, "sound": "pelita_relight" },
     { "t": 2.0, "relight": 8 },
-    { "t": 2.0, "flag": "pelita_bumi" },
     { "t": 2.0, "music": "story" },
     { "t": 8.5, "page": 2 },
     { "t": 10, "achievement": "pelita_bumi" }

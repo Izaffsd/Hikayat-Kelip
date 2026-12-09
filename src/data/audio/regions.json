@@ -189,6 +189,87 @@
           "story": 0.12
         }
       }
+    },
+    "hutan": {
+      "banks": ["tiger"],
+      "ambience": {
+        "forest": {
+          "amb_forest": -3
+        },
+        "forest_night": {
+          "amb_night": -5,
+          "amb_forest": -14
+        },
+        "default": {
+          "amb_forest": -4
+        }
+      },
+      "sprinkles": {
+        "forest": [
+          {
+            "sound": "leaf_drip",
+            "bank": "hutan_sfx",
+            "every": [2, 6],
+            "gain": -12,
+            "distance": [4, 20]
+          },
+          {
+            "sound": "forest_bird",
+            "bank": "hutan_sfx",
+            "every": [6, 15],
+            "gain": -12,
+            "distance": [25, 60]
+          },
+          {
+            "sound": "bunian_voice",
+            "bank": "hutan_sfx",
+            "every": [28, 60],
+            "gain": -14,
+            "distance": [35, 70]
+          }
+        ],
+        "forest_night": [
+          {
+            "sound": "leaf_drip",
+            "bank": "hutan_sfx",
+            "every": [3, 8],
+            "gain": -13,
+            "distance": [4, 20]
+          },
+          {
+            "sound": "bunian_voice",
+            "bank": "hutan_sfx",
+            "every": [18, 40],
+            "gain": -12,
+            "distance": [25, 60]
+          }
+        ]
+      },
+      "music": {
+        "bank": "music_hutan",
+        "default": "explore",
+        "states": {
+          "explore": {
+            "explore": 0.8
+          },
+          "night": {
+            "night": 0.85
+          },
+          "danger": {
+            "danger": 0.9,
+            "night": 0.25
+          },
+          "combat": {
+            "combat": 1,
+            "danger": 0.3
+          },
+          "story": {
+            "story": 0.9,
+            "night": 0.2
+          },
+          "silence": {}
+        }
+      }
     }
   }
 }
