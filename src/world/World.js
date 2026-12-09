@@ -8,6 +8,8 @@ import { LevelBuilder } from './LevelBuilder.js';
 import { Pelitas } from './Pelitas.js';
 import { Rain } from './Rain.js';
 import { Ropes } from './Ropes.js';
+import { BunianArches } from './BunianArches.js';
+import { BunianDoorways } from '../render/BunianDoorways.js';
 import { Sky } from './Sky.js';
 import { Terrain } from './Terrain.js';
 import { insideTrigger } from './triggers.js';
@@ -60,6 +62,8 @@ export class World {
     this.courses = {};
     /** @type {Ropes|null} */
     this.ropes = null;
+    /** Bunian shortcuts: linked arch pairs (D-083). */
+    this.arches = new BunianArches({ links: [], tuning: data('tuning/player').shortcut });
     /** @type {InkPools|null} Kelam's ink, raised and drained by the story */
     this.inkPools = null;
     this.deadlyWater = true;
@@ -168,6 +172,11 @@ export class World {
       radius: trigger.r ?? 0,
     }));
     this.courses = region.courses ?? {};
+    this.arches = new BunianArches({ links: region.shortcuts ?? [], tuning: data('tuning/player').shortcut });
+    if (this.arches.any) {
+      this.doorways = new BunianDoorways(this.arches.arches);
+      this.root.add(this.doorways.group);
+    }
   }
 
   /** Current water surface height (tide and flood move it). */
@@ -235,6 +244,8 @@ export class World {
     this.ropes?.update(dt);
     this.inkPools?.update(dt);
     this.pelitas?.update(dt);
+    this._clock = (this._clock ?? 0) + dt;
+    this.doorways?.update(this._clock, this.shortcutsOpen === true, dt);
   }
 
   /** Frees GPU resources and colliders; releases the kit GLBs. */
@@ -249,6 +260,7 @@ export class World {
     this.fireflies?.dispose();
     this.rain?.dispose();
     this.pelitas?.dispose();
+    this.doorways?.dispose();
     this.dayNight?.dispose();
     this.builder?.dispose();
     for (const url of this._kitUrls ?? []) this.assets.release(url);

@@ -51,6 +51,11 @@
       { "sound": "rope_grab", "if": { "held": true }, "gain": -3, "rate": [0.94, 1.06], "priority": 2 },
       { "sound": "whoosh_light", "if": { "held": false }, "gain": -8, "rate": 0.85 }
     ],
+    "player:shortcut": [
+      { "sound": "whoosh_light", "gain": -6, "rate": 0.72, "priority": 2 },
+      { "sound": "kelip_twinkle", "gain": -5, "delay": 0.05 }
+    ],
+    "player:rootrun": [{ "sound": "whoosh_light", "if": { "started": true }, "gain": -13, "rate": 1.15 }],
     "player:attack": [
       {
         "sound": "whoosh_light",

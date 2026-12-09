@@ -144,5 +144,21 @@
     "sameRope": 0.9,
     "bump": 0.3,
     "free": { "gravity": 14, "damping": 0.45, "radius": 0.042, "colour": "#7a5c3a", "topReach": 0.8 }
+  },
+  "shortcut": {
+    "comment": "Bunian shortcuts (D-083): the doorway counts within halfWidth m of the arch's middle and up to height m above its foot; Bayu comes out exit m past the twin; cooldown s before another arch takes him.",
+    "halfWidth": 1.0,
+    "height": 2.6,
+    "exit": 0.9,
+    "cooldown": 0.8
+  },
+  "rootRun": {
+    "comment": "Root run (GDD Ch3; D-083): sprinting on wood (roots, branches, fallen giants) runs at speedScale × sprint; on a narrow ridge, when the ground falls more than balanceDrop m within balanceReach m to one side and not the other, the run steers back toward the middle at balance m/s across it; a jump off it keeps jumpBoost × its speed. The ground is checked every checkTicks ticks.",
+    "speedScale": 1.2,
+    "balanceReach": 0.3,
+    "balanceDrop": 0.8,
+    "balance": 1.6,
+    "jumpBoost": 1.08,
+    "checkTicks": 3
   }
 }

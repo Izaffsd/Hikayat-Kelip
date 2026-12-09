@@ -520,6 +520,7 @@ export class Engine {
     this.traversal.fixedUpdate(dt, intent);
     this._updateContextHint();
     this.physics.step(dt);
+    this._throughArches(dt);
     this.director.fixedUpdate(dt, this._playerAdapter);
     this.herdColliders.sync(this.director.herd);
     this.encounters.fixedUpdate(dt, this._currentFeet());
@@ -691,6 +692,36 @@ export class Engine {
   }
 
   /** Current (tick) feet position, shared object. */
+  /**
+   * Bunian shortcuts (D-083): a doorway crossed this tick carries Bayu out of its twin, speed kept, camera with him.
+   * @param {number} dt
+   */
+  _throughArches(dt) {
+    const feet = this._currentFeet();
+    const prev = (this._archFeet ??= { x: feet.x, y: feet.y, z: feet.z });
+    const arches = this.world?.arches;
+    const open = this.abilities.has('shortcut');
+    if (this.world) this.world.shortcutsOpen = open;
+    const usable = arches?.any && open && this.traversal.state !== 'respawn';
+    const through = usable ? arches.check(prev, feet, dt) : null;
+    if (through) {
+      const from = { x: feet.x, y: feet.y, z: feet.z };
+      this.traversal.carryThrough(through, through.turn);
+      this.cameraSystem.carry(through.turn);
+      this.motes.burst(from.x, from.y + 1.2, from.z);
+      this.motes.burst(through.x, through.y + 1.2, through.z);
+      this.bus.emit(EV.PLAYER_SHORTCUT, {
+        id: through.id,
+        from,
+        to: { x: through.x, y: through.y, z: through.z },
+      });
+    }
+    const now = this._currentFeet();
+    prev.x = now.x;
+    prev.y = now.y;
+    prev.z = now.z;
+  }
+
   _currentFeet() {
     const cc = this.character;
     this._tickFeet.x = cc.position.x;

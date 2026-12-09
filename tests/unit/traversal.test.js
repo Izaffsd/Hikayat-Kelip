@@ -41,19 +41,22 @@ afterEach(() => {
  */
 async function makeLab(boxes, spawn) {
   const physics = await PhysicsWorld.create();
+  const tags = new Map();
   for (const box of boxes) {
     const rotation = box.q ? { x: box.q[0], y: box.q[1], z: box.q[2], w: box.q[3] } : undefined;
-    physics.addStaticBox(
+    const collider = physics.addStaticBox(
       { x: box.c[0], y: box.c[1], z: box.c[2] },
       { x: box.h[0], y: box.h[1], z: box.h[2] },
       { rotation },
     );
+    if (box.tags) tags.set(collider.handle, box.tags);
   }
   const time = new Time(60);
   const bus = new EventBus();
   const input = new Input({ bus, bindings });
   const cc = new CharacterController(physics, tuning, { x: spawn[0], y: spawn[1], z: spawn[2] });
-  const traversal = new Traversal({ character: cc, tuning, input, time, bus, physics });
+  const tagsOf = (collider) => tags.get(collider.handle) ?? [];
+  const traversal = new Traversal({ character: cc, tuning, input, time, bus, physics, tagsOf });
   const events = [];
   for (const type of RECORDED) bus.on(type, (payload) => events.push({ type, tick: time.tick, ...payload }));
   const intent = { x: 0, z: 0, magnitude: 0, sprintHeld: false };
@@ -323,6 +326,37 @@ describe('wall-run', () => {
     lab.hold('jump', false);
     lab.tick(60);
     expect(lab.count(EV.PLAYER_WALLRUN, { started: true })).toBe(0);
+  });
+});
+
+describe('root run (D-083)', () => {
+  it('a sprint on wood runs faster than on anything else', async () => {
+    const speeds = {};
+    for (const tags of [['wood'], []]) {
+      const plank = { c: [0, 0.5, 20], h: [1.5, 0.5, 25], tags };
+      const lab = await makeLab([FLOOR, plank], [0, 1.05, 0]);
+      lab.stick(0, 1, true);
+      lab.tick(120);
+      speeds[tags.join() || 'plain'] = lab.traversal.speed;
+    }
+    expect(speeds.plain).toBeCloseTo(tuning.move.sprintSpeed, 1);
+    expect(speeds.wood).toBeCloseTo(tuning.move.sprintSpeed * tuning.rootRun.speedScale, 1);
+  });
+
+  it('keeps its balance along a narrow root when the stick drifts to one side', async () => {
+    const ends = {};
+    for (const tags of [['wood'], []]) {
+      // A ridge 0.9 m wide and 2 m up, 40 m long; the stick points 7° off its line.
+      const ridge = { c: [0, 1.5, 20], h: [0.45, 0.5, 25], tags };
+      const lab = await makeLab([FLOOR, ridge], [0, 2.05, 0]);
+      const a = (7 * Math.PI) / 180;
+      lab.stick(Math.sin(a), Math.cos(a), true);
+      lab.tick(240);
+      ends[tags.join() || 'plain'] = lab.feet;
+    }
+    expect(ends.wood.y).toBeGreaterThan(1.9); // still on the root
+    expect(ends.wood.z).toBeGreaterThan(30);
+    expect(ends.plain.y).toBeLessThan(0.5); // ran off it
   });
 });
 

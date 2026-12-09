@@ -49,6 +49,8 @@ export class Layout {
     this.ropes = { swings: [], spans: [] };
     /** Race courses by id: gates (hoops) in order. */
     this.courses = {};
+    /** Bunian shortcuts: linked pairs of arches (D-083). */
+    this.shortcuts = [];
     /** Kelam's ink pools: ellipses the story floods (top) from their lowest ground (floor). */
     this.inkPools = [];
   }
@@ -401,6 +403,21 @@ export class Layout {
     this.inkPools.push(Object.fromEntries(Object.entries(pool).map(([k, v]) => [k, round(v)])));
   }
 
+  /**
+   * A Bunian shortcut (D-083): two arches (`gerbang_bunian`, walked through along their yaw) linked to each other.
+   * @param {string} id
+   * @param {{ p: number[], yaw: number }} a foot of the first arch (world) and its facing (degrees)
+   * @param {{ p: number[], yaw: number }} b the twin
+   */
+  shortcut(id, a, b) {
+    for (const end of [a, b]) this.put('gerbang_bunian', end.p[0], end.p[1], end.p[2], end.yaw);
+    this.shortcuts.push({
+      id,
+      a: { p: a.p.map(round), yaw: round(a.yaw) },
+      b: { p: b.p.map(round), yaw: round(b.yaw) },
+    });
+  }
+
   lamp(kind, p) {
     this.lamps.push({ kind, p: p.map(round) });
   }
@@ -421,6 +438,7 @@ export class Layout {
       ...(this.ropes.swings.length ? { ropes: this.ropes } : {}),
       ...(Object.keys(this.courses).length ? { courses: this.courses } : {}),
       ...(this.inkPools.length ? { inkPools: this.inkPools } : {}),
+      ...(this.shortcuts.length ? { shortcuts: this.shortcuts } : {}),
     };
   }
 }

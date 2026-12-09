@@ -188,6 +188,16 @@ export class CameraSystem {
   }
 
   /**
+   * The player was carried somewhere at once (a Bunian shortcut): the camera turns with them and its pivot snaps
+   * there instead of sweeping across the world.
+   * @param {number} turn radians about Y
+   */
+  carry(turn) {
+    this.yaw = wrapAngle(this.yaw + turn);
+    this._pivotReady = false;
+  }
+
+  /**
    * Turns the follow camera to look past the player toward a point (a cutscene's `exitLook`: where the action went).
    * @param {{ x: number, z: number }} target
    * @param {{ x: number, z: number }} [from] where the player stands (default: the camera's pivot)

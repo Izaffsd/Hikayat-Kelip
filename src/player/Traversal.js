@@ -21,6 +21,9 @@ const FOOTPRINT = [
   [0, -1],
 ];
 
+/** Straight down (ground rays). */
+const DOWN = Object.freeze({ x: 0, y: -1, z: 0 });
+
 /** Hang spots tried in order, as [extra distance out from the face, extra drop] (m): an eave overhangs its wall. */
 const HANG_SPOTS = [
   [0, 0],
@@ -91,6 +94,11 @@ export class Traversal {
     /** Current horizontal speed (m/s). */
     this.speed = 0;
     this.sprinting = false;
+    /** Sprinting on a root, a branch or a fallen giant (Chapter 3's root run; D-083). */
+    this.rootRunning = false;
+    this._onWood = false;
+    this._woodCheckTick = -1;
+    this._rootRunOff = 0;
     /** Wall side during a wall-run: −1 wall on the left, +1 on the right, 0 none (avatar lean). */
     this.wallSide = 0;
     this._fullTiltTime = 0;
@@ -266,6 +274,10 @@ export class Traversal {
     }
     if (this.speedScale < 1) targetSpeed = Math.min(targetSpeed, move.runSpeed) * this.speedScale;
     this.sprinting = targetSpeed >= move.sprintSpeed;
+    // Root run: a sprint on wood (roots, branches, fallen giants) runs faster and keeps its balance.
+    const rootRun = wasGrounded && this.sprinting && this._standingOnWood(tick);
+    if (rootRun) targetSpeed = move.sprintSpeed * this.tuning.rootRun.speedScale;
+    this._setRootRun(rootRun, dt);
     const currentSpeed = Math.hypot(v.x, v.z);
     let accel;
     if (wasGrounded) accel = targetSpeed > currentSpeed ? move.groundAccel : move.groundDecel;
@@ -273,7 +285,13 @@ export class Traversal {
     // In the air, never brake below the carried speed just because the stick asks for less (momentum carry).
     const target =
       !wasGrounded && targetSpeed < currentSpeed && intent.magnitude > 0.05 ? currentSpeed : targetSpeed;
-    moveTowards2D(v, intent.x * target, intent.z * target, accel * dt);
+    let tx = intent.x * target;
+    let tz = intent.z * target;
+    if (rootRun && this._balance(tx, tz)) {
+      tx = this._balanced.x;
+      tz = this._balanced.z;
+    }
+    moveTowards2D(v, tx, tz, accel * dt);
 
     // --- Facing turns toward the movement direction.
     if (intent.magnitude > 0.05) {
@@ -421,7 +439,72 @@ export class Traversal {
     this._jumpCutApplied = false;
     this._jumpTime = 0;
     this.input.consume('jump');
+    // Off a root run the leap carries a little further.
+    if (this.rootRunning) {
+      v.x *= this.tuning.rootRun.jumpBoost;
+      v.z *= this.tuning.rootRun.jumpBoost;
+    }
     this.bus.emit(EV.PLAYER_JUMPED, { coyote, buffered });
+  }
+
+  /**
+   * Whether the ground underfoot is wood (kit tag) and the root run is learned; one short ray every few ticks.
+   * @param {number} tick
+   */
+  _standingOnWood(tick) {
+    if (!this.probe || !this.tagsOf || !this.abilities.has('rootRun')) return false;
+    if (tick - this._woodCheckTick < this.tuning.rootRun.checkTicks) return this._onWood;
+    this._woodCheckTick = tick;
+    const feet = this._currentFeet();
+    const origin = (this._woodRay ??= { x: 0, y: 0, z: 0 });
+    origin.x = feet.x;
+    origin.y = feet.y + 0.3;
+    origin.z = feet.z;
+    const hit = this.probe.physics.castRay(origin, DOWN, 0.7, undefined, this.cc.collider);
+    this._onWood = hit.hit && this.tagsOf(hit.collider).includes('wood');
+    return this._onWood;
+  }
+
+  /** Tells the world when a root run starts or ends (a short gap, such as a hop, does not count as an end). */
+  _setRootRun(on, dt) {
+    if (on) this._rootRunOff = 0;
+    else this._rootRunOff += dt;
+    const running = on || (this.rootRunning && this._rootRunOff < 0.35);
+    if (running === this.rootRunning) return;
+    this.rootRunning = running;
+    this.bus.emit(EV.PLAYER_ROOTRUN, { started: running });
+  }
+
+  /**
+   * Balance on a narrow ridge: when the ground falls away just beside the feet on one side and not the other, the run
+   * steers back toward the middle (the stick alone would drift it off). Writes the corrected target velocity to
+   * `_balanced` and returns true when it changed it.
+   * @param {number} tx target velocity x
+   * @param {number} tz target velocity z
+   * @returns {boolean}
+   */
+  _balance(tx, tz) {
+    const t = this.tuning.rootRun;
+    const speed = Math.hypot(tx, tz);
+    if (!this.probe || speed < 1) return false;
+    const sx = -tz / speed;
+    const sz = tx / speed;
+    const feet = this._currentFeet();
+    const probe = (this._balanceAt ??= { x: 0, y: 0, z: 0 });
+    const drop = (side) => {
+      probe.x = feet.x + sx * side * t.balanceReach;
+      probe.y = feet.y + 0.3;
+      probe.z = feet.z + sz * side * t.balanceReach;
+      return this.probe.groundBelow(probe, t.balanceDrop + 0.3) - 0.3 > t.balanceDrop;
+    };
+    const left = drop(-1);
+    const right = drop(1);
+    if (left === right) return false;
+    const away = left ? 1 : -1;
+    const b = (this._balanced ??= { x: 0, z: 0 });
+    b.x = tx + sx * away * t.balance;
+    b.z = tz + sz * away * t.balance;
+    return true;
   }
 
   _currentFeet() {
@@ -1250,6 +1333,28 @@ export class Traversal {
     this.lastSafe.y = feet.y;
     this.lastSafe.z = feet.z;
     this.respawn('placed');
+  }
+
+  /**
+   * Carries the character through a Bunian shortcut (D-083): placed at `feet` with its speed kept and its velocity,
+   * facing and glide heading turned by `turn` (radians about Y). Holds on walls, ropes and ledges let go.
+   * @param {{ x: number, y: number, z: number }} feet
+   * @param {number} turn
+   */
+  carryThrough(feet, turn) {
+    if (this.state === 'wallRun') this.bus.emit(EV.PLAYER_WALLRUN, { started: false, side: this.wall.side });
+    if (this.state === 'swing') this._letGo();
+    if (['wallRun', 'swing', 'hang', 'step', 'mantle', 'climb'].includes(this.state)) this.state = 'air';
+    this.cc.teleport(feet);
+    const v = this.velocity;
+    const c = Math.cos(turn);
+    const s = Math.sin(turn);
+    const vx = v.x * c + v.z * s;
+    v.z = -v.x * s + v.z * c;
+    v.x = vx;
+    this.facing = wrapAngle(this.facing + turn);
+    this.prevFacing = this.facing;
+    if (this.state === 'glide') this._glide.heading = wrapAngle(this._glide.heading + turn);
   }
 
   /**

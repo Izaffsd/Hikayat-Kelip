@@ -57,6 +57,10 @@ export const EV = Object.freeze({
   PLAYER_GLIDE: 'player:glide',
   /** { held: boolean, index: number, speed: number, gliding?: boolean } — caught a swing rope or let go of it */
   PLAYER_ROPE: 'player:rope',
+  /** { id: string, from: {x,y,z}, to: {x,y,z} } — went through a Bunian arch and out of its twin (D-083) */
+  PLAYER_SHORTCUT: 'player:shortcut',
+  /** { started: boolean } — a sprint on roots, branches or a fallen giant began or ended (root run, D-083) */
+  PLAYER_ROOTRUN: 'player:rootrun',
 
   /** { damage: number, health: number } — an enemy strike connected */
   PLAYER_HIT: 'player:hit',

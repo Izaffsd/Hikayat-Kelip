@@ -175,7 +175,12 @@ export function hutan() {
   const glade = CLEARINGS[0];
   L.marker('glade', [glade.x, groundAt(glade.x, glade.z) + 0.2, glade.z], 0);
   L.marker('embun', [glade.x + 4, groundAt(glade.x + 4, glade.z - 5) + 0.05, glade.z - 5], 200);
-  put('gerbang_bunian', glade.x - 6, glade.z - 9, 20);
+  // A Bunian shortcut (D-083): the glade's arch opens near the stream crossing, 45 m north (walk through it northward).
+  L.shortcut(
+    'glade_crossing',
+    { p: [glade.x - 6, groundAt(glade.x - 6, glade.z - 9), glade.z - 9], yaw: 200 },
+    { p: [-4, groundAt(-4, 20), 20], yaw: 200 },
+  );
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + 0.4;
     put('batu_lumut', glade.x + Math.cos(a) * 11, glade.z + Math.sin(a) * 11, random() * 360, {

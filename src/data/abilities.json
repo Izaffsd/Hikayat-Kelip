@@ -1,5 +1,5 @@
 {
-  "comment": "Movement and combat abilities by set (GDD: one new verb per chapter; the prologue lends young Wan the full moveset and every combo). Regions pick their set until story progress drives it (Phase 3 M5). Bayu reaches Sawah Emas without a wau (chapter2_arrival): Pak Mail gives him Tok Wan's in 2.1. Chapter 3 starts with Chapter 2's moves (its root runs and Bunian shortcuts come with Phase 4 M7).",
+  "comment": "Movement and combat abilities by set (GDD: one new verb per chapter; the prologue lends young Wan the full moveset and every combo). Regions pick their set until story progress drives it (Phase 3 M5). Bayu reaches Sawah Emas without a wau (chapter2_arrival): Pak Mail gives him Tok Wan's in 2.1. Chapter 3 starts with Chapter 2's moves (its root runs and Bunian shortcuts come with Phase 4 M7). Chapter 3 adds the root run (sprinting on roots and branches) from the start and the Bunian shortcut, which Embun opens in 3.1 (chapter3_arrival is the set before it; D-083).",
   "sets": {
     "borrowed": [
       "mantle",
@@ -56,7 +56,24 @@
       "tangkis",
       "counter",
       "kuncian",
-      "finisher"
+      "finisher",
+      "rootRun",
+      "shortcut"
+    ],
+    "chapter3_arrival": [
+      "mantle",
+      "ledge",
+      "wallRun",
+      "slide",
+      "glide",
+      "rope",
+      "strike",
+      "heavy",
+      "langkah",
+      "tangkis",
+      "counter",
+      "kuncian",
+      "rootRun"
     ],
     "chapter3": [
       "mantle",
@@ -70,7 +87,9 @@
       "langkah",
       "tangkis",
       "counter",
-      "kuncian"
+      "kuncian",
+      "rootRun",
+      "shortcut"
     ]
   },
   "regions": {
