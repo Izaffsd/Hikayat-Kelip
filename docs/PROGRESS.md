@@ -448,7 +448,7 @@ the Pelita and its page → browser tests on both backends → commit and push (
 
 - **Critical-path audit (2026-12-09, after Izaf's "explore everything you want to enhance")** (D-081, D-082). The
   stretches the story tests skipped by teleport are now played by a route bot with real movement
-  (): the prologue chase, 1.3's eave and ridges, the old jetty's gaps, the timber climb.
+  (`tests/visual/routes.spec.js`): the prologue chase, 1.3's eave and ridges, the old jetty's gaps, the timber climb.
   Two breaks found and fixed: the prologue chase's stepping stone before the wreck was a decorative plank with no
   collider (now a half-sunk floor; the wreck is a doorway at both ends), and an eave that overhangs its wall could
   not be grabbed from under it (the ledge probe's face ray started inside the roof slab; hangs now step out until
