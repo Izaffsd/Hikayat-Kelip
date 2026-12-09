@@ -11,7 +11,9 @@ test('forest moves: through the glade arch to its twin by the crossing; a root r
   watch(page, problems);
   await boot(page, ['scene=hutan', testQuery]);
   const link = await page.evaluate(() =>
-    window.__hk.engine.world.arches.arches.map((a) => [a.x, a.y, a.z, a.yaw]),
+    window.__hk.engine.world.arches.arches
+      .filter((a) => a.id === 'glade_crossing')
+      .map((a) => [a.x, a.y, a.z, a.yaw]),
   );
   expect(link).toHaveLength(2);
   const [ax, ay, az, yaw] = link[0];

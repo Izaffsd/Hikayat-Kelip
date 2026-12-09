@@ -9,6 +9,8 @@ const OBJECTIVE_SECONDS = 4.5;
 const HINT_UNTIL_CALLS = 3;
 /** Seconds a prompt stays up at most (it also goes once the action is used; an `until` prompt waits for its event). */
 const PROMPT_SECONDS = 7;
+/** Seconds the race result card stays up (RaceHud): a new objective waits for it. */
+const RACE_RESULT_SECONDS = 4.2;
 /** Seconds a chapter title card stays up. */
 const TITLE_SECONDS = 3.6;
 
@@ -77,6 +79,10 @@ export class StoryUi {
     this._objectivePending = false;
     /** Whether the objective compass is showing. */
     this._compassOn = false;
+    /** A race's clock is up: the objective is only the small line, under it. */
+    this._racing = false;
+    /** Seconds the race result card has left on screen. */
+    this._raceHold = 0;
     this._promptAction = null;
     this._promptKeyText = null;
     /** What ends the prompt instead of a use or the timer ('glide': the wau opening), or null. */
@@ -101,6 +107,18 @@ export class StoryUi {
       bus.on(EV.KELIP_CALLED, ({ source }) => {
         if (source === 'button') this._kelipCalls++;
         if (source !== 'auto') this._showObjective(false);
+      }),
+      bus.on(EV.RACE_STARTED, () => {
+        this._racing = true;
+        this._objective.classList.add('is-race');
+        if (this._objectiveTimer > 0) this._settleObjective();
+      }),
+      bus.on(EV.RACE_FINISHED, ({ cancelled }) => {
+        this._racing = false;
+        this._raceHold = cancelled ? 0 : RACE_RESULT_SECONDS;
+        if (cancelled) this._objective.classList.remove('is-race');
+        // The result card has the top of the screen for a moment.
+        else this._objective.classList.remove('is-visible', 'is-large');
       }),
       bus.on(EV.TRIAL_STARTED, () => this._blockObjective('trial', true)),
       bus.on(EV.TRIAL_EXITED, () => this._blockObjective('trial', false)),
@@ -139,6 +157,14 @@ export class StoryUi {
    * @param {number} dt real seconds
    */
   update(dt) {
+    if (this._raceHold > 0) {
+      this._raceHold -= dt;
+      if (this._raceHold <= 0) {
+        this._objective.classList.remove('is-race');
+        if (this._objectivePending) this._showObjective(true);
+        else this._settleObjective();
+      }
+    }
     // The large moment waits while the objective is hidden (a cutscene, a trial).
     if (this._objectiveTimer > 0 && !this._objectiveBlocked.scene && !this._objectiveBlocked.trial) {
       this._objectiveTimer -= dt;
@@ -187,8 +213,15 @@ export class StoryUi {
   _showObjective(isNew) {
     this._objectivePending = false;
     if (!this._objectiveKey) return;
-    if (isNew && this._titleTimer > 0) {
+    if (isNew && (this._titleTimer > 0 || this._raceHold > 0)) {
       this._objectivePending = true;
+      return;
+    }
+    // Racing: the clock and hoops own the top of the screen; the goal is only the small line under them.
+    if (this._racing) {
+      this._objectiveNew = false;
+      this._refreshObjective();
+      this._settleObjective();
       return;
     }
     this._objectiveNew = isNew;

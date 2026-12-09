@@ -293,6 +293,11 @@
   opacity: 0;
 }
 
+/* Under the race clock and hoop count while a race runs, and while its result card is up. */
+.hk-objective.is-race {
+  top: calc(var(--safe-top) + 116px);
+}
+
 .hk-objective p {
   margin: 0;
 }

@@ -1,0 +1,71 @@
+{
+  "comment": "Chapter 3, Rimba Bunian (GDD missions 3.1–3.4). Embun keeps the forest's memory for the Orang Bunian: elegant, unhurried, a little unsettling, never a ghost or a demon (CULTURE). Bayu asks leave with \"tumpang lalu\", the old courtesy for passing a place someone may dwell in (a folk custom, not a prayer). BM is the source; EN is a natural translation.",
+  "speakers": {
+    "bayu": { "bm": "Bayu", "en": "Bayu" },
+    "embun": { "bm": "Embun", "en": "Embun" }
+  },
+  "lines": {
+    "k3.bayu.arrive": {
+      "speaker": "bayu",
+      "bm": "Hutan Larangan... Atuk selalu pesan, jangan masuk tanpa izin.",
+      "en": "Hutan Larangan... Atuk always said never to go in without leave."
+    },
+    "k3.bayu.tumpang": {
+      "speaker": "bayu",
+      "bm": "Tumpang lalu, ya. Saya cuma nak lalu.",
+      "en": "Excuse me. I'm only passing through."
+    },
+    "k3.embun.1": {
+      "speaker": "embun",
+      "bm": "Jarang anak manusia meminta izin. Lebih jarang lagi yang membawa cahaya seperti itu.",
+      "en": "A human child who asks leave is rare. Rarer still, one who carries a light like that."
+    },
+    "k3.bayu.who": { "speaker": "bayu", "bm": "Siapa... siapa awak?", "en": "Who... who are you?" },
+    "k3.embun.2": {
+      "speaker": "embun",
+      "bm": "Aku Embun. Aku menjaga ingatan hutan ini, bagi pihak orang Bunian.",
+      "en": "I am Embun. I keep this forest's memory, for the Bunian."
+    },
+    "k3.bayu.kelip": {
+      "speaker": "bayu",
+      "bm": "Kelip keluar dari hikayat Atuk. Dia nak bawa saya ke Pelita Rimba.",
+      "en": "Kelip came out of Atuk's hikayat. It wants to take me to the Pelita Rimba."
+    },
+    "k3.embun.3": {
+      "speaker": "embun",
+      "bm": "Hutan ini tidak membuka jalannya kepada sesiapa. Kejar aku ke laman. Biar kakimu yang menjawab.",
+      "en": "This forest opens its ways to no one. Follow me to the glade. Let your feet give the answer."
+    },
+    "k3.embun.open": {
+      "speaker": "embun",
+      "bm": "Gerbang-gerbang Bunian terbuka untukmu sekarang. Masuk di satu, keluar di pasangannya.",
+      "en": "The Bunian arches are open to you now. Step into one, and out of its twin."
+    },
+    "k3.bayu.trial": {
+      "speaker": "bayu",
+      "bm": "Laluan akar... baiklah. Kelip, jom!",
+      "en": "The root path... all right. Kelip, let's go!"
+    },
+    "k3.embun.won": {
+      "speaker": "embun",
+      "bm": "Kakimu tahu mendengar. Hutan ini nampak kau.",
+      "en": "Your feet know how to listen. The forest sees you."
+    },
+    "k3.embun.lost": {
+      "speaker": "embun",
+      "bm": "Lambat, tetapi kau sampai. Hutan ini sabar... buat masa ini.",
+      "en": "Slow, but you arrived. The forest is patient... for now."
+    },
+    "k3.embun.trials": {
+      "speaker": "embun",
+      "bm": "Setiap gerbang Bunian menyimpan ujiannya sendiri. Datanglah lagi bila kau mahu menguji dirimu.",
+      "en": "Every Bunian arch keeps a trial of its own. Come back whenever you wish to test yourself."
+    },
+    "k3.embun.belang": {
+      "speaker": "embun",
+      "bm": "Satu lagi. Harimau putih itu ada di hutan ini. Jangan cari dia... sebelum kau bersedia.",
+      "en": "One more thing. The white tiger is in this forest. Do not look for him... before you are ready."
+    },
+    "k3.bayu.end": { "speaker": "bayu", "bm": "Tok Belang... di sini juga.", "en": "Tok Belang... here too." }
+  }
+}

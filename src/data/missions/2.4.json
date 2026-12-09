@@ -103,6 +103,7 @@
     { "music": null },
     { "wait": 2 },
     { "region": "hutan", "marker": "spawn" },
-    { "autosave": true }
+    { "autosave": true },
+    { "next": "3.1" }
   ]
 }

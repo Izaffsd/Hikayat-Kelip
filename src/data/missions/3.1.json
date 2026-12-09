@@ -1,0 +1,82 @@
+{
+  "comment": "3.1, Pintu Bunian (GDD: enter the forbidden forest; pass Embun's first trial; teach trials; D-084). From the forest's edge (2.4 ends there) Bayu walks to the first Bunian arch and asks leave; Embun steps out of it, opens the Bunian arches to him (the shortcut ability) and sets the first trial, Laluan Akar: along two fallen giants, up a tualang's buttress root, round the trunk and through a Bunian arch into the glade, under a clock with three hoops. Beating Embun's mark (14 s) wins her approval; either way she tells him the arches keep trials and warns him of the white tiger (3.4). The trial then waits in the pause menu.",
+  "id": "3.1",
+  "chapter": "3",
+  "region": "hutan",
+  "abilities": "chapter3_arrival",
+  "avatar": "bayu",
+  "setup": [
+    { "light": "forest" },
+    { "music": null },
+    { "flag": "kelip_awake" },
+    { "npc": "embun", "do": "load" }
+  ],
+  "start": [{ "title": "chapter.3" }],
+  "steps": [
+    {
+      "id": "edge",
+      "objective": "objective.3.1.edge",
+      "guide": "marker:pintu_bunian",
+      "until": { "trigger": "h_arch" },
+      "on": { "start": [{ "say": "k3.bayu.arrive" }] }
+    },
+    {
+      "id": "embun",
+      "until": { "all": [{ "cutscene": "k_embun_arch" }, { "dialogue": "done" }] },
+      "on": {
+        "start": [
+          { "say": "k3.bayu.tumpang" },
+          { "waitFor": "dialogue" },
+          { "cutscene": "k_embun_arch" },
+          { "ability": "shortcut" },
+          { "say": ["k3.bayu.kelip", "k3.embun.3", "k3.embun.open", "k3.bayu.trial"] }
+        ]
+      }
+    },
+    {
+      "id": "trial",
+      "checkpoint": true,
+      "spawn": "marker:akar_start",
+      "objective": "objective.3.1.trial",
+      "guide": "course",
+      "finish": "trigger:h_glade",
+      "until": { "all": [{ "trigger": "h_glade" }, { "course": "done" }] },
+      "on": {
+        "resume": [{ "ability": "shortcut" }],
+        "start": [
+          { "hold": true },
+          { "teleport": "marker:akar_start" },
+          { "npc": "embun", "do": "place", "at": "marker:embun" },
+          { "wait": 0.8 },
+          { "hold": false },
+          { "race": "start" },
+          { "course": "laluan_akar" },
+          { "music": "danger" }
+        ],
+        "done": [
+          { "music": null },
+          {
+            "race": "finish",
+            "target": 14,
+            "win": "k3.embun.won",
+            "lose": "k3.embun.lost",
+            "verdict": { "won": "race.akar.won", "lost": "race.akar.lost" }
+          }
+        ]
+      }
+    },
+    {
+      "id": "glade",
+      "objective": "objective.3.1.glade",
+      "until": { "all": [{ "seconds": 4 }, { "dialogue": "done" }] },
+      "on": {
+        "start": [
+          { "npc": "embun", "do": "face" },
+          { "waitFor": "dialogue" },
+          { "say": ["k3.embun.trials", "k3.embun.belang", "k3.bayu.end"] }
+        ]
+      }
+    }
+  ],
+  "end": [{ "autosave": true }, { "music": null }]
+}

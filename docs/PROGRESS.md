@@ -10,8 +10,8 @@ Setup done except the items that need Izaf (2026-10-16). The project lives at `D
   `main` deploys; GitHub shows the Vercel status per commit).
 - **Phase 4 in progress (GO received 2026-10-18, no findings reported).** Plan below (Phase 4 log). M1–M6 done: Chapter 2 is complete (2.1–2.4, page 2) and Chapter 3's region (Hutan Larangan) and Embun are built;
   2.4 hands over to the forest's edge. A bug pass ran first (2026-12-09, see the log).
-  **Resume with M7 (Chapter 3):** the root run and Bunian shortcuts on the forest's trees, and 3.1 Pintu Bunian
-  (Embun's first trial at the first arch; the chapter title card; `next` from 2.4's end). Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
+  **M7 done (2026-12-09):** the root run, Bunian shortcuts and 3.1 Pintu Bunian (D-083, D-084). **Resume with M8
+  (Chapter 3):** stealth and the rearranging forest; 3.2 Hutan Berubah; 3.3 Ingatan Rimba (the grove before it was cut). Waiting on Izaf: touch Heavy (D-066: hold Strike = Heavy?). Still open from Phase 3: Izaf's BM read, a real mid-range Android phone, dedicated
   langkah/tangkis clips (library clips stand in), the repo's visibility, fewer shader variants if the iPhone's Boot
   line asks for it. Any `BUG:`/`FEEL:` from Izaf comes first.
 - **Visual tests:** run `npm run chrome:test` once, then `npx playwright test`: every test is a tab in that one window
@@ -457,6 +457,17 @@ the Pelita and its page → browser tests on both backends → commit and push (
   by default), and Safari 26.0–26.3 now starts on WebGL2 (WebKit fixed a WebGPU canvas flicker and an instancing
   crash only in 26.4). Verified: 232 unit tests; the full browser suite (79 passed, 19 skipped) plus the new
   guidance checks.
+
+- **M7 done (2026-12-09)** (D-083, D-084): Chapter 3's moves and its first mission. The root run (a sprint on wood:
+  roots, branches, fallen giants; 1.2× and balanced on narrow ridges) and Bunian shortcuts (linked arch pairs with a
+  shimmering veil; through one, out of its twin with speed and camera turned). 3.1 Pintu Bunian: 2.4 hands over to
+  it; the chapter card; Bayu asks leave at the first arch, Embun steps out of it (a 13.6 s scene), opens the arches
+  and sets Laluan Akar (two fallen giants, a tualang's buttress root, a Bunian shortcut into the glade; three hoops,
+  a clock and Embun's 14 s mark); her verdict, the trials, her warning about the white tiger; the trial unlocks in
+  the pause menu. Story races can run against a mark with their own verdict; the objective keeps clear of the race
+  clock and its result card. Verified: unit tests (arch geometry, root run speed and balance, story data); browser
+  tests for both moves in the forest (both backends), the Laluan Akar route by the bot (no respawn) and 3.1 played
+  through (trial ~10 s, won, unlocked).
 
 ## Setup checklist status
 

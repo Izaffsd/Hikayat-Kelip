@@ -92,14 +92,14 @@ export class RaceHud {
     this.element.remove();
   }
 
-  _finish({ seconds, won, best, record, cancelled, penalty = 0 }) {
+  _finish({ seconds, won, best, record, cancelled, penalty = 0, verdict = null }) {
     if (cancelled) {
       this._clock.classList.remove('is-visible');
       return;
     }
     const t = (key, params) => this.i18n.t(key, params);
     this._clock.textContent = formatRaceTime(seconds);
-    this._verdict.textContent = t(won ? 'race.won' : 'race.lost');
+    this._verdict.textContent = t(won ? (verdict?.won ?? 'race.won') : (verdict?.lost ?? 'race.lost'));
     const times = record
       ? t('race.newBest', { time: formatRaceTime(seconds) })
       : t('race.time', { time: formatRaceTime(seconds), best: formatRaceTime(best) });

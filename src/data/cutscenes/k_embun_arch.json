@@ -1,0 +1,31 @@
+{
+  "comment": "3.1 (D-084): at the first Bunian arch Bayu has asked leave; Embun stands in the doorway, facing him. From behind Bayu, then close on her as she answers. Under 15 s; the rest of the exchange plays as barks after it.",
+  "id": "k_embun_arch",
+  "duration": 13.6,
+  "shots": [
+    {
+      "t": 0,
+      "duration": 6.5,
+      "from": { "at": "player", "offset": [-2.7, 2.0, 1.3] },
+      "to": { "at": "player", "offset": [-2.1, 1.8, 1.0] },
+      "look": { "at": "marker:embun_arch", "offset": [0, 1.4, 0] }
+    },
+    {
+      "t": 6.5,
+      "duration": 7.1,
+      "from": { "at": "marker:embun_arch", "offset": [-1.4, 1.6, 2.4] },
+      "to": { "at": "marker:embun_arch", "offset": [-1.15, 1.55, 2.0] },
+      "look": { "at": "marker:embun_arch", "offset": [0, 1.45, 0] }
+    }
+  ],
+  "lines": [
+    { "t": 0.6, "id": "k3.embun.1" },
+    { "t": 6.7, "id": "k3.bayu.who" },
+    { "t": 8.6, "id": "k3.embun.2" }
+  ],
+  "events": [
+    { "t": 0, "npc": "embun", "do": "place", "at": "marker:embun_arch" },
+    { "t": 0, "sound": "bunian_voice", "gain": -8 },
+    { "t": 0.2, "npc": "embun", "do": "hold", "state": "talk" }
+  ]
+}

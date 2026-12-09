@@ -43,9 +43,11 @@ export class RaceTimer {
    * Stops the clock and records the result: the time is the clock plus any penalty (missed hoops).
    * @param {boolean} won whether Bayu finished ahead of the rival
    * @param {number} [penalty=0] seconds added
-   * @returns {{ id: string, seconds: number, won: boolean, best: number, record: boolean, penalty: number }|null}
+   * @param {{ won: string, lost: string }|null} [verdict] i18n keys for the result's verdict (default: against Adi)
+   * @returns {{ id: string, seconds: number, won: boolean, best: number, record: boolean, penalty: number,
+   *   verdict: object|null }|null}
    */
-  finish(won, penalty = 0) {
+  finish(won, penalty = 0, verdict = null) {
     if (!this.running) return null;
     this.running = false;
     const id = this.id;
@@ -53,7 +55,7 @@ export class RaceTimer {
     const previous = this.doc.missions.best[id];
     const record = !Number.isFinite(previous) || seconds < previous;
     if (record) this.doc.missions.best[id] = seconds;
-    const result = { id, seconds, won, best: this.doc.missions.best[id], record, penalty };
+    const result = { id, seconds, won, best: this.doc.missions.best[id], record, penalty, verdict };
     this.bus.emit(EV.RACE_FINISHED, result);
     return result;
   }

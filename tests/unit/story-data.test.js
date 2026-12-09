@@ -89,6 +89,8 @@ const ARGUMENTS = new Set([
   'scale',
   'stops',
   'until',
+  'target',
+  'verdict',
 ]);
 
 const content = await StoryDirector.loadData();
@@ -206,6 +208,12 @@ function checkAction(action, mission, region, where) {
   if (key === 'lamp') expectPoint(region, action.at, where);
   if (key === 'course' && value !== null)
     expect(region.courses?.[value], `${where}: course ${value}`).toBeDefined();
+  if (key === 'race' && action.verdict) {
+    for (const k of [action.verdict.won, action.verdict.lost]) {
+      expect(en[k], `${where}: verdict ${k} (en)`).toBeTruthy();
+      expect(bm[k], `${where}: verdict ${k} (bm)`).toBeTruthy();
+    }
+  }
   if (key === 'race' && action.award) {
     expect(data('achievements').achievements[action.award], `${where}: award ${action.award}`).toBeDefined();
   }

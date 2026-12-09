@@ -8,6 +8,7 @@
     { "id": "adi", "met": "1.1" },
     { "id": "kelip", "met": "1.2" },
     { "id": "kelam", "met": "1.2" },
-    { "id": "pakmail", "met": "2.1" }
+    { "id": "pakmail", "met": "2.1" },
+    { "id": "embun", "met": "3.1" }
   ]
 }

@@ -269,8 +269,13 @@ export class StoryDirector {
       penalty = this.course.penalty;
       this.course.stop();
     }
-    const won = !rival || (!rival.arrived && penalty < rival.eta);
-    const result = this.race.finish(won, penalty);
+    // Against a rival: ahead of them. Against a mark (`target` seconds, Embun's in 3.1): under it. Otherwise a win.
+    const won = rival
+      ? !rival.arrived && penalty < rival.eta
+      : action.target
+        ? this.race.seconds + penalty <= action.target
+        : true;
+    const result = this.race.finish(won, penalty, action.verdict ?? null);
     if (!result) return;
     this.story.set(`race_${result.id}_won`, won);
     if (won && action.award) this.engine.achievements.unlock(action.award);

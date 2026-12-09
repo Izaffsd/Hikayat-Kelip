@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.js';
-import { boot, reach, runRoute, watch } from './helpers.js';
+import { akarRoute, boot, reach, runRoute, watch } from './helpers.js';
 
 /**
  * The critical path, played (D-081): every stretch the story tests skip with a teleport is run here by the route bot
@@ -130,5 +130,30 @@ test('1.4: the titian to the island and the timber climb around the tallest bere
   );
   expect(['until', 'end']).toContain(run.reason);
   expect(run.respawns, JSON.stringify(run.falls)).toBe(0);
+  expect(problems).toEqual([]);
+});
+
+test('3.1 Laluan Akar: the fallen giants, up the tualang root, round the trunk, through the arch into the glade', async ({
+  page,
+  testQuery,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'webgpu', 'movement does not depend on the render backend');
+  test.setTimeout(180_000);
+  const problems = [];
+  watch(page, problems);
+  await boot(page, ['scene=hutan', testQuery]);
+  await page.evaluate(() => {
+    window.__shortcuts = [];
+    window.__hk.engine.bus.on('player:shortcut', (e) => window.__shortcuts.push(e.id));
+    const m = window.__hk.engine.world.markers.akar_start.p;
+    window.__hk.teleport([m.x, m.y + 0.2, m.z]);
+  });
+  await page.waitForTimeout(600);
+  const run = await play(page, testInfo, '3.1-laluan-akar', await akarRoute(page), { timeoutMs: 90_000 });
+  const shortcuts = await page.evaluate(() => window.__shortcuts);
+  console.info(`[${testInfo.project.name}] shortcuts: ${JSON.stringify(shortcuts)}`);
+  expect(run.reason).toBe('end');
+  expect(run.respawns, JSON.stringify(run.falls)).toBe(0);
+  expect(shortcuts).toContain('akar_glade');
   expect(problems).toEqual([]);
 });

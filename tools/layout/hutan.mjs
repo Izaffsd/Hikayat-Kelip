@@ -92,6 +92,35 @@ function trailDistance(x, z) {
 
 const inClearing = (x, z, margin = 0) => CLEARINGS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + margin);
 
+/**
+ * 3.1's Laluan Akar runs beside the trail, 10 m to its south, from abreast of the first arch to the glade, so the
+ * trail itself stays clear (D-084): its line, along-direction `d` and `side` (the trail's south).
+ */
+const AKAR = (() => {
+  const [a, b] = [
+    [-112, 76],
+    [-32, 40],
+  ];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  const side = [-d[1], d[0]];
+  const off = 10;
+  return {
+    start: [a[0] + side[0] * off, a[1] + side[1] * off],
+    end: [b[0] + side[0] * off, b[1] + side[1] * off],
+    len,
+    d,
+    side,
+  };
+})();
+
+/** Distance from a point to the Laluan Akar line (with room at its ends for the arches and the tualang's roots). */
+function akarDistance(x, z) {
+  const { start, d, len } = AKAR;
+  const t = Math.max(-4, Math.min(len + 10, (x - start[0]) * d[0] + (z - start[1]) * d[1]));
+  return Math.hypot(start[0] + d[0] * t - x, start[1] + d[1] * t - z);
+}
+
 export function hutan() {
   const L = new Layout('hutan', {
     kits: ['kits/hutan_kit'],
@@ -112,7 +141,8 @@ export function hutan() {
   for (let tries = 0; giants.length < 30 && tries < 4000; tries++) {
     const x = x0 + random() * (x1 - x0);
     const z = z0 + random() * (z1 - z0);
-    if (!dry(x, z, 0.8) || trailDistance(x, z) < 12 || inClearing(x, z, 8)) continue;
+    if (!dry(x, z, 0.8) || trailDistance(x, z) < 12 || inClearing(x, z, 8) || akarDistance(x, z) < 16)
+      continue;
     if (giants.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 30)) continue;
     giants.push([x, z]);
     put('pokok_tualang', x, z, random() * 360, { scale: 0.9 + random() * 0.25 });
@@ -131,7 +161,8 @@ export function hutan() {
   for (let tries = 0; smalls.length < 150 && tries < 6000; tries++) {
     const x = x0 + random() * (x1 - x0);
     const z = z0 + random() * (z1 - z0);
-    if (!dry(x, z, 0.5) || trailDistance(x, z) < 5 || inClearing(x, z, 3)) continue;
+    if (!dry(x, z, 0.5) || trailDistance(x, z) < 5 || inClearing(x, z, 3) || akarDistance(x, z) < 11)
+      continue;
     if (giants.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 11)) continue;
     if (smalls.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 8)) continue;
     smalls.push([x, z]);
@@ -146,7 +177,7 @@ export function hutan() {
   for (let k = 0; k < 46; k++) {
     const x = x0 + random() * (x1 - x0);
     const z = z0 + random() * (z1 - z0);
-    if (!dry(x, z, 0.2) || trailDistance(x, z) < 4 || inClearing(x, z)) continue;
+    if (!dry(x, z, 0.2) || trailDistance(x, z) < 4 || inClearing(x, z) || akarDistance(x, z) < 8) continue;
     put('batu_lumut', x, z, random() * 360, { lift: -0.25, scale: 0.6 + random() * 0.9 });
   }
   // Glowing fungi at the feet of the giants and round the glade.
@@ -170,6 +201,86 @@ export function hutan() {
   L.marker('spawn', [-146, groundAt(-146, 93) + 0.2, 93], 117);
   put('gerbang_bunian', -112, 76, 130);
   L.marker('pintu_bunian', [-112, groundAt(-112, 76) + 0.2, 76], 130);
+  // Embun steps out of the first arch toward the way in (3.1).
+  {
+    const a = (130 * Math.PI) / 180;
+    const [x, z] = [-112 - Math.sin(a) * 0.6, 76 - Math.cos(a) * 0.6];
+    L.marker('embun_arch', [x, groundAt(x, z) + 0.05, z], 310);
+  }
+
+  // --- 3.1 Laluan Akar, Embun's first trial (D-084): from the first arch along the trail to the glade. A root run
+  // along a fallen giant, a leap to a second one, up a tualang's buttress root to the trunk, down, and a Bunian
+  // shortcut that opens by the glade. Hoops mark the line (course `laluan_akar`); `akar_line` is the line a trial's
+  // ghost is compared along.
+  {
+    const { start, end, len, d, side } = AKAR;
+    const at = (s, l = 0) => [start[0] + d[0] * s + side[0] * l, start[1] + d[1] * s + side[1] * l];
+    const deg = (r) => (r * 180) / Math.PI;
+    // Yaws: a piece's local +x along d (fallen giants), an arch or hoop facing d, a tualang whose first root climbs d.
+    const alongX = deg(Math.atan2(-d[1], d[0]));
+    const facing = deg(Math.atan2(d[0], d[1]));
+    const climbs = deg(Math.atan2(d[1], -d[0]));
+    const log = (s0, l, lift = -0.3) => {
+      const [x, z] = at(s0 + 7, l);
+      put('kayu_tumbang', x, z, alongX, { lift });
+      return groundAt(x, z) + lift + 1.45;
+    };
+    const top1 = log(4, 0);
+    const top2 = log(21.5, 1.2, 0.1);
+    // The tualang: its first root's foot (kit hk_roots, Blender 8.77, 0.36 → three 8.77, -0.36) lies on the line at
+    // s = 37.5, so the root climbs along d to the trunk ~8.8 m further on.
+    const rad = (climbs * Math.PI) / 180;
+    const [c, sn] = [Math.cos(rad), Math.sin(rad)];
+    const rot = (x, z) => [x * c + z * sn, -x * sn + z * c];
+    const footAt = at(37.5, 0.4);
+    const footOff = rot(8.77, -0.36);
+    const trunk = [footAt[0] - footOff[0], footAt[1] - footOff[1]];
+    const trunkY = groundAt(trunk[0], trunk[1]);
+    L.put('pokok_tualang', trunk[0], trunkY, trunk[1], climbs);
+    const rootAt = (u) => {
+      // u from the foot (0) to the head (1) along the first root.
+      const fx = 8.77 + (1.19 - 8.77) * u;
+      const fz = -0.36 + (-0.05 + 0.36) * u;
+      const [ox, oz] = rot(fx, fz);
+      const h = 4.99 * u ** 1.12 + 0.05;
+      return [trunk[0] + ox, trunkY + h, trunk[1] + oz];
+    };
+    // The shortcut: an arch past the tualang's forward roots; its twin stands inside the glade (the finish), facing
+    // back toward its middle, so taking it is the quickest way in.
+    const archA = at(58, 0);
+    const archB = at(len + 6, 0);
+    L.shortcut(
+      'akar_glade',
+      { p: [archA[0], groundAt(...archA), archA[1]], yaw: facing },
+      { p: [archB[0], groundAt(...archB), archB[1]], yaw: facing + 180 },
+    );
+    const g1 = at(12, 0);
+    const g2 = at(28, 1.2);
+    const g3 = rootAt(0.62);
+    L.course('laluan_akar', [
+      { p: [g1[0], top1 + 1.0, g1[1]], yaw: facing, r: 1.8 },
+      { p: [g2[0], top2 + 1.0, g2[1]], yaw: facing, r: 1.8 },
+      { p: [g3[0], g3[1] + 1.0, g3[2]], yaw: facing, r: 1.8 },
+    ]);
+    const head = rootAt(1);
+    L.marker('akar_start', [at(1.5)[0], groundAt(...at(1.5)) + 0.2, at(1.5)[1]], facing);
+    const ground = (p) => [p[0], groundAt(...p), p[1]];
+    L.path('akar_line', [
+      ground(at(2)),
+      [at(4.5)[0], top1, at(4.5)[1]],
+      [at(18)[0], top1, at(18)[1]],
+      [at(22)[0], top2, at(22)[1]],
+      [at(35)[0], top2, at(35)[1]],
+      rootAt(0.05),
+      rootAt(0.62),
+      [head[0], head[1], head[2]],
+      ground(at(53, -1)),
+      ground(archA),
+      ground(archB),
+      ground(end),
+    ]);
+    L.trigger('h_arch', [-112, groundAt(-112, 76) + 1, 76], { r: 4 });
+  }
 
   // --- The glade: Embun keeps the trials here.
   const glade = CLEARINGS[0];

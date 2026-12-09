@@ -637,3 +637,34 @@ export function runRoute(page, route, { radius = 1.1, timeoutMs = 90_000, until 
     [route, radius, timeoutMs, until, auto],
   );
 }
+
+/**
+ * The Laluan Akar route (3.1, D-084) for `runRoute`, in course coordinates from the `akar_start` marker (its yaw is the
+ * course's direction): s metres along, l to the side (the trail's south is +), h above the start. Up the logs and the
+ * tualang's root, off it to the trunk's right, round the forward root, through the arch, to the glade.
+ */
+export function akarRoute(page) {
+  return page.evaluate(() => {
+    const m = window.__hk.engine.world.markers.akar_start;
+    const [dx, dz] = [Math.sin(m.yaw), Math.cos(m.yaw)];
+    const [sx, sz] = [-dz, dx];
+    const at = (s, l, h, r) => ({
+      p: [m.p.x + dx * s + sx * l, m.p.y + h, m.p.z + dz * s + sz * l],
+      ...(r ? { r } : {}),
+    });
+    return [
+      at(3, 0, 1.2),
+      at(16.5, 0, 1.2),
+      at(20.5, 1.2, 1.5),
+      at(33.5, 1.2, 1.5),
+      at(36.4, 0.4, 0.3),
+      at(40.7, 0.2, 3),
+      at(43.2, 0.1, 4.9, 1.2),
+      at(44.8, 5, 0.3, 1.6),
+      at(51.8, 7.1, 0.1, 1.6),
+      at(53.6, 0, 0),
+      at(56.5, 0, 0, 1.0),
+      at(86.2, -10, -0.1, 3),
+    ];
+  });
+}

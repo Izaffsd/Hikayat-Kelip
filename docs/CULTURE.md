@@ -86,6 +86,7 @@ Communications and Multimedia Act 1998 (GDD, [FMT](https://www.freemalaysiatoday
 | Orang Bunian | Hidden forest people of Malay folklore | Embun and the Bunian trials | Shown as forest keepers and judges of memory; never demonic, never summoned by ritual |
 | Harimau jadian | Were-tiger of folklore | Cursed villagers' tiger-like change | Caused by Kelam only |
 | Harimau keramat | "Sacred tiger" | The GDD's descriptor for Tok Belang | **Proposal:** in game text say *harimau penjaga* (guardian tiger) instead, because *keramat* also names saints' shrines and their veneration; see §5 |
+| Tumpang lalu | "Excuse me, passing through" | Bayu says it at the forest's edge before the first Bunian arch (3.1, D-084) | The old courtesy for passing a place someone may dwell in (a forest, a big tree); a folk custom of respect, not a prayer or a ritual |
 | Belang, Pak/Tok Belang | Stripes; folk nickname for a tiger | Tok Belang | Villagers call the tiger Tok Belang from the prologue's first line (D-080): the respectful folk name, as old kampung talk avoided naming the tiger outright |
 | Gambus | Malay lute | Kampung music voice, side story | Instrument timbre and original melodies only |
 | Rebana | Frame drum | Kampung percussion | Rhythms only; no religious song forms |

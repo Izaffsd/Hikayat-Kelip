@@ -1,5 +1,5 @@
 {
-  "comment": "Time trials (GDD pillar 5: instant restart, ghosts, medals; TECHNICAL §12 builds leaderboards on this in Phase 6). A trial unlocks when its mission is completed and runs in its region: the player is placed at `start`, a countdown holds him still, the clock runs until he is inside the `finish` trigger. `line` is the layout path used to compare progress with the best run's ghost. Medal times in seconds (a clean sprint of the race line takes 12.7 s; Adi runs it in 15.7 s). `course`: a race course of hoops in the region (a missed hoop adds its penalty; the finish counts after every hoop). Gelung Sawah is 2.1's kite race (a clean flight of the line takes 31.5 s; Adi takes ~38 s).",
+  "comment": "Time trials (GDD pillar 5: instant restart, ghosts, medals; TECHNICAL §12 builds leaderboards on this in Phase 6). A trial unlocks when its mission is completed and runs in its region: the player is placed at `start`, a countdown holds him still, the clock runs until he is inside the `finish` trigger. `line` is the layout path used to compare progress with the best run's ghost. Medal times in seconds (a clean sprint of the race line takes 12.7 s; Adi runs it in 15.7 s). `course`: a race course of hoops in the region (a missed hoop adds its penalty; the finish counts after every hoop). Gelung Sawah is 2.1's kite race (a clean flight of the line takes 31.5 s; Adi takes ~38 s). Laluan Akar is 3.1's Root Path (the route bot runs it in 10.7 s, taking the shortcut; silver is Embun's mark).",
   "ghostHz": 20,
   "countdown": 3,
   "trials": {
@@ -21,6 +21,16 @@
       "line": "race_adi_sawah",
       "course": "race_2_1",
       "medals": { "gold": 32.5, "silver": 36, "bronze": 42 }
+    },
+    "akar_3.1": {
+      "name": "trial.akar_3_1",
+      "region": "hutan",
+      "unlock": "3.1",
+      "start": "marker:akar_start",
+      "finish": "h_glade",
+      "line": "akar_line",
+      "course": "laluan_akar",
+      "medals": { "gold": 11.5, "silver": 14, "bronze": 20 }
     }
   }
 }
