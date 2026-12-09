@@ -1,8 +1,12 @@
 import { EV } from '../core/events.js';
 import { inputLabel } from './inputLabel.js';
 
-/** Seconds the objective stays up after a Kelip call. */
+/** Seconds a new objective stays large (with its hint) before it settles into the corner line. */
+const NEW_OBJECTIVE_SECONDS = 6;
+/** Seconds the objective stays large after a Kelip call. */
 const OBJECTIVE_SECONDS = 4.5;
+/** Kelip calls by button after which the "show the way" hint stops appearing (it has been learned). */
+const HINT_UNTIL_CALLS = 3;
 /** Seconds a prompt stays up at most (it also goes once the action is used; an `until` prompt waits for its event). */
 const PROMPT_SECONDS = 7;
 /** Seconds a chapter title card stays up. */
@@ -10,7 +14,9 @@ const TITLE_SECONDS = 3.6;
 
 /**
  * The story's on-screen layer (TECHNICAL §9, §11): subtitles (speaker and line, announced politely to screen
- * readers, honouring the subtitle settings), the objective — shown only after a Kelip call —, first-time prompts with
+ * readers, honouring the subtitle settings), the objective (large for a moment when it is new or Kelip is called, with
+ * the keys that show the way and open the journal, then a small line at the top unless the player chose "when new";
+ * D-080), first-time prompts with
  * the key or button of the device in use (they fade once the action is used), chapter title cards, the hold-to-skip
  * ring and letterbox bars during cutscenes. Nothing here has to be read to keep playing (GDD: first ten minutes).
  */
@@ -29,7 +35,11 @@ export class StoryUi {
     this.element.className = 'hk-story';
     this.element.innerHTML = `
       <div class="hk-letterbox" aria-hidden="true"><span></span><span></span></div>
-      <p class="hk-objective" aria-hidden="true"></p>
+      <div class="hk-objective" role="status">
+        <p class="hk-objective__kicker"></p>
+        <p class="hk-objective__text"></p>
+        <p class="hk-objective__hint" aria-hidden="true"><kbd></kbd><span></span><kbd></kbd><span></span></p>
+      </div>
       <p class="hk-prompt" aria-hidden="true"><kbd></kbd><span></span></p>
       <div class="hk-subtitle" role="status" aria-live="polite"><span class="hk-subtitle__speaker"></span><span class="hk-subtitle__text"></span></div>
       <div class="hk-title-card" role="status"><p class="hk-title-card__kicker"></p><h2 class="hk-title-card__title"></h2></div>
@@ -38,6 +48,9 @@ export class StoryUi {
     const $ = (selector) => this.element.querySelector(selector);
     this._letterbox = $('.hk-letterbox');
     this._objective = $('.hk-objective');
+    this._objectiveKicker = $('.hk-objective__kicker');
+    this._objectiveText = $('.hk-objective__text');
+    this._objectiveHint = $('.hk-objective__hint');
     this._prompt = $('.hk-prompt');
     this._promptKey = $('.hk-prompt kbd');
     this._promptText = $('.hk-prompt span');
@@ -51,7 +64,16 @@ export class StoryUi {
     this._titleKicker = $('.hk-title-card__kicker');
     this._titleText = $('.hk-title-card__title');
     this._objectiveKey = null;
+    /** Whether the running step has a guide point (Kelip can show the way). */
+    this._guided = false;
     this._objectiveTimer = 0;
+    /** Why the objective is hidden for now: a cutscene, a time trial. */
+    this._objectiveBlocked = { scene: false, trial: false };
+    this._kelipCalls = 0;
+    /** Whether the large objective is a new goal (kicker, hint) rather than a reminder. */
+    this._objectiveNew = false;
+    /** A new objective waiting for the title card on screen to go (one thing at a time in the middle). */
+    this._objectivePending = false;
     this._promptAction = null;
     this._promptKeyText = null;
     /** What ends the prompt instead of a use or the timer ('glide': the wau opening), or null. */
@@ -64,22 +86,49 @@ export class StoryUi {
         this._subtitle.classList.remove('is-visible');
         this.element.style.setProperty('--subtitle-clear', '0px');
       }),
-      bus.on(EV.MISSION_STEP, ({ objective }) => {
+      // A mission (re)starting shows its goal afresh, even the same one (Restart from checkpoint).
+      bus.on(EV.MISSION_STARTED, () => (this._objectiveKey = null)),
+      bus.on(EV.MISSION_STEP, ({ objective, guide }) => {
+        this._guided = !!guide;
+        if (objective === this._objectiveKey) return; // the same goal (a step split in two): no new flash
         this._objectiveKey = objective;
-        if (!objective) this._hideObjective();
+        if (objective) this._showObjective(true);
+        else this._hideObjective();
       }),
-      bus.on(EV.KELIP_CALLED, () => this._showObjective()),
+      bus.on(EV.KELIP_CALLED, ({ source }) => {
+        if (source === 'button') this._kelipCalls++;
+        if (source !== 'auto') this._showObjective(false);
+      }),
+      bus.on(EV.TRIAL_STARTED, () => this._blockObjective('trial', true)),
+      bus.on(EV.TRIAL_EXITED, () => this._blockObjective('trial', false)),
+      bus.on(
+        EV.SETTINGS_CHANGED,
+        ({ path }) =>
+          (path === 'hud.objective' || path === '*') && !this._objectiveTimer && this._settleObjective(),
+      ),
       bus.on(EV.PROMPT, ({ action, text, until }) => this._setPrompt(action, text, until)),
       bus.on(
         EV.PLAYER_GLIDE,
         ({ open }) => open && this._promptUntil === 'glide' && this._setPrompt(null, null),
       ),
       bus.on(EV.TITLE_CARD, ({ kicker, title }) => this._showTitle(kicker, title)),
-      bus.on(EV.CUTSCENE_STARTED, () => this._letterbox.classList.add('is-on')),
-      bus.on(EV.CUTSCENE_ENDED, () => this._letterbox.classList.remove('is-on')),
+      bus.on(EV.CUTSCENE_STARTED, () => {
+        this._letterbox.classList.add('is-on');
+        this._blockObjective('scene', true);
+      }),
+      bus.on(EV.CUTSCENE_ENDED, () => {
+        this._letterbox.classList.remove('is-on');
+        this._blockObjective('scene', false);
+      }),
       bus.on(EV.CUTSCENE_SKIP_PROGRESS, ({ progress }) => this._setSkip(progress)),
-      bus.on(EV.INPUT_DEVICE_CHANGED, () => this._refreshPrompt()),
-      bus.on(EV.LANGUAGE_CHANGED, () => this._refreshPrompt()),
+      bus.on(EV.INPUT_DEVICE_CHANGED, () => {
+        this._refreshPrompt();
+        this._refreshObjective();
+      }),
+      bus.on(EV.LANGUAGE_CHANGED, () => {
+        this._refreshPrompt();
+        this._refreshObjective();
+      }),
     ];
   }
 
@@ -87,9 +136,10 @@ export class StoryUi {
    * @param {number} dt real seconds
    */
   update(dt) {
-    if (this._objectiveTimer > 0) {
+    // The large moment waits while the objective is hidden (a cutscene, a trial).
+    if (this._objectiveTimer > 0 && !this._objectiveBlocked.scene && !this._objectiveBlocked.trial) {
       this._objectiveTimer -= dt;
-      if (this._objectiveTimer <= 0) this._hideObjective();
+      if (this._objectiveTimer <= 0) this._settleObjective();
     }
     if (this._promptAction && !this._promptUntil) {
       this._promptTimer -= dt;
@@ -99,7 +149,10 @@ export class StoryUi {
     }
     if (this._titleTimer > 0) {
       this._titleTimer -= dt;
-      if (this._titleTimer <= 0) this._titleCard.classList.remove('is-visible');
+      if (this._titleTimer <= 0) {
+        this._titleCard.classList.remove('is-visible');
+        if (this._objectivePending) this._showObjective(true);
+      }
     }
   }
 
@@ -124,16 +177,64 @@ export class StoryUi {
     this.element.style.setProperty('--subtitle-clear', `${Math.round(bottom - top + 10)}px`);
   }
 
-  _showObjective() {
+  /**
+   * Shows the objective large for a moment (a new goal, or Kelip called), then it settles.
+   * @param {boolean} isNew a new goal: "New objective" and the keys that help
+   */
+  _showObjective(isNew) {
+    this._objectivePending = false;
     if (!this._objectiveKey) return;
-    this._objective.textContent = this.i18n.t(this._objectiveKey);
-    this._objective.classList.add('is-visible');
-    this._objectiveTimer = OBJECTIVE_SECONDS;
+    if (isNew && this._titleTimer > 0) {
+      this._objectivePending = true;
+      return;
+    }
+    this._objectiveNew = isNew;
+    this._objective.classList.add('is-visible', 'is-large');
+    this._objectiveTimer = isNew ? NEW_OBJECTIVE_SECONDS : OBJECTIVE_SECONDS;
+    this._refreshObjective();
+  }
+
+  /** After the large moment: the small line at the top, or nothing if the player chose "when new". */
+  _settleObjective() {
+    this._objectiveTimer = 0;
+    this._objective.classList.remove('is-large');
+    const always = this.settings.get('hud.objective') !== 'new';
+    this._objective.classList.toggle('is-visible', !!this._objectiveKey && always);
   }
 
   _hideObjective() {
-    this._objective.classList.remove('is-visible');
+    this._objective.classList.remove('is-visible', 'is-large');
     this._objectiveTimer = 0;
+    this._objectivePending = false;
+  }
+
+  _blockObjective(reason, on) {
+    this._objectiveBlocked[reason] = on;
+    this._objective.classList.toggle(
+      'is-blocked',
+      this._objectiveBlocked.scene || this._objectiveBlocked.trial,
+    );
+  }
+
+  _refreshObjective() {
+    if (!this._objectiveKey) return;
+    const t = (key) => this.i18n.t(key);
+    this._objectiveKicker.textContent = t(
+      this._objectiveNew ? 'objective.kicker.new' : 'objective.kicker.now',
+    );
+    this._objectiveText.textContent = t(this._objectiveKey);
+    // The keys that help: Kelip shows the way (while it is still being learned), the journal keeps the goal.
+    const [kelipKey, kelipText, journalKey, journalText] = this._objectiveHint.children;
+    const showKelip = this._guided && this._kelipCalls < HINT_UNTIL_CALLS;
+    const showJournal = this.input.device !== 'touch';
+    kelipKey.textContent = this._label('kelip');
+    kelipText.textContent = t('objective.hint.kelip');
+    // (Touch has no journal button: the pause button opens it.)
+    journalKey.textContent = showJournal ? this._label('journal') : '';
+    journalText.textContent = t('objective.hint.journal');
+    kelipKey.hidden = kelipText.hidden = !showKelip;
+    journalKey.hidden = journalText.hidden = !showJournal;
+    this._objectiveHint.hidden = !(this._objectiveNew && (showKelip || showJournal));
   }
 
   _showTitle(kicker, title) {

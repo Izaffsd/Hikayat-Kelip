@@ -1,0 +1,13 @@
+{
+  "comment": "The journal's story pages (pause → Jurnal; D-080): `people` are shown once the story reaches the mission they are met in (`met`); `later` adds their second line once that mission is complete (what Bayu has learned). Texts: people.<id>.name / .about / .later; each completed mission's recap is recap.<mission>. Nothing here names who led the hunt (Twist 1 stays in Chapter 4).",
+  "people": [
+    { "id": "tokbelang", "met": "P", "later": "2.3" },
+    { "id": "bayu", "met": "1.1" },
+    { "id": "tokwan", "met": "1.1" },
+    { "id": "maksom", "met": "1.1" },
+    { "id": "adi", "met": "1.1" },
+    { "id": "kelip", "met": "1.2" },
+    { "id": "kelam", "met": "1.2" },
+    { "id": "pakmail", "met": "2.1" }
+  ]
+}

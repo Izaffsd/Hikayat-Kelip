@@ -83,6 +83,7 @@ export class StoryDirector {
         courseDone: () => this.course.done,
         courseTarget: () => this.course.target,
         tigerMode: () => this.actors.tiger?.mode ?? null,
+        tigerAt: () => this.actors.tiger?.position ?? null,
         actions: this._actions(),
       },
     });
@@ -216,6 +217,7 @@ export class StoryDirector {
   dispose() {
     for (const off of this._off) off();
     this.missions.dispose();
+    this.guide.dispose();
     this.ui.dispose();
     this.trail.dispose();
     this.kelip?.dispose();

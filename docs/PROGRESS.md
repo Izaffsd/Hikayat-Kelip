@@ -433,6 +433,18 @@ the Pelita and its page → browser tests on both backends → commit and push (
   same 31.5 s; the rope swing and Buah Angin pass. A save made before the move held the first checkpoint at the old
   spawn, now over the flood: a saved spot with no ground under it now starts from the step's spawn instead (boot and
   Restart from checkpoint), checked by a visual test that reloads such a save.
+- **FEEL fixed (2026-12-09, Izaf): "the task isn't clear, it's told late, there's nowhere to check it; then 'chase
+  Belang' but I don't know who or where; I don't know what the game is about or what's happening"** (D-080). Every new
+  objective now shows at once (large, "New objective", with "R Show the way · M Journal"), then stays as a small line
+  at the top (Settings → Objective on screen: Always / When new); Kelip shows the way by itself a moment after each new
+  goal; the journal (M or pause) opens with Now (chapter and objective), The quest (relight the five Pelita, n of 5),
+  The story so far (a recap of each finished mission) and People (Tok Belang, Bayu, Tok Wan, Mak Som, Adi, Kelip,
+  Kelam, Pak Mail). Tok Belang is named as the white tiger from the prologue's first line and objective; the prologue
+  and 1.1 open on "40 years ago" / "40 years later" cards; Bayu wakes saying the prologue was one of Atuk's old
+  stories; Mak Som says Atuk died a week ago; after the Pelita Air Bayu says the quest. In 2.3 a 4 s shot follows Tok
+  Belang leaping at the first scarecrow and play resumes facing him. Verified: unit tests (Kelip's new-goal call,
+  journal data, every guided step has an objective in both languages) and a visual test (the objective large then a
+  line, Kelip's call, the journal by keyboard, the 2.3 shot with the camera 1° off the tiger after it).
 
 ## Setup checklist status
 

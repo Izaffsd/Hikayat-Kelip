@@ -23,8 +23,9 @@ test('1.1: Mak Som at her stall, Adi’s dare, a held start, the race clock and 
   expect(await page.evaluate(() => window.__hk.engine.story.still)).toBe(true);
   await page.waitForTimeout(700);
   await page.screenshot({ path: testInfo.outputPath('10-ready.png') });
-  // (The dare line from the walk over is still playing here, since the test teleports; the banter follows it.)
-  await page.waitForFunction(() => window.__hk.race()?.running, null, { timeout: 20_000 });
+  // (The lines from the room and the walk over are still playing here, since the test teleports past both walks;
+  // the banter follows them.)
+  await page.waitForFunction(() => window.__hk.race()?.running, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__hk.engine.story.still)).toBe(false);
   expect((await npcs(page)).adi.mode).toBe('run');
   const run = await runRaceRoute(page);

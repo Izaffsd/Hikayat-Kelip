@@ -1,12 +1,12 @@
 {
-  "comment": "P, Malam Pemburuan (GDD The first 10 minutes, 0:05–3:15). Young Wan, every move borrowed. Rules: no failure state, no text that must be read, one new prompt at a time, cutscenes under 20 s. Tok Belang flees along paths.tiger from the chase step on and waits on the jetty for the standoff.",
+  "comment": "P, Malam Pemburuan (GDD The first 10 minutes, 0:05–3:15). Young Wan, every move borrowed. The opening card waits a second for the title screen to fade (D-080). Rules: no failure state, no text that must be read, one new prompt at a time, cutscenes under 20 s. Tok Belang flees along paths.tiger from the chase step on and waits on the jetty for the standoff.",
   "id": "P",
   "chapter": "prologue",
   "region": "prologue",
   "abilities": "borrowed",
   "avatar": "wan_young",
   "setup": [{ "light": "storm" }, { "tiger": "load" }, { "undefeatable": true }, { "music": null }],
-  "start": [],
+  "start": [{ "wait": 1 }, { "title": "card.prologue" }],
   "steps": [
     {
       "id": "roofs",

@@ -33,8 +33,7 @@
             "stops": ["sc_1", "sc_2", "sc_3", "sc_4"],
             "end": "marker:belang_end"
           },
-          { "music": "danger" },
-          { "say": "k2.bayu.scarecrow" }
+          { "cutscene": "k_belang_seen" }
         ]
       }
     },

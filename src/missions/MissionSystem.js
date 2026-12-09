@@ -19,6 +19,8 @@ import { insideTrigger } from '../world/triggers.js';
  * { course: 'done' } (every gate of the race course passed or missed), { tiger: mode } (Tok Belang is in that mode,
  * e.g. 'standoff': waiting at the end of his chase), { all: [...] }, { any: [...] }.
  * A step's `guide` is a marker, a trigger, or 'course' (the course's next gate, then the step's `finish` point).
+ * Kelip shows the way to a new guide point by itself a moment after the step begins, unless the step says
+ * `announce: false` (a lesson in calling Kelip). The step's objective is shown as it begins (StoryUi).
  *
  * Actions (run in order; a cutscene or a region change is awaited): say, conversation, cutscene, encounter, flag,
  * add, journal, page, cahaya, ability, light, water, teleport, region, kelipWave, prompt, autosave, next, wait,
@@ -36,7 +38,7 @@ export class MissionSystem {
    * @param {import('../core/Input.js').Input} options.input
    * @param {Record<string, object>} options.missions by id
    * @param {Record<string, object>} [options.scenes] cutscene definitions by id
-   * @param {object} options.host { world(): World|null, region(): string|null, feet(): {x,y,z},
+   * @param {object} options.host { world(): World|null, region(): string|null, feet(): {x,y,z}, tigerAt?(): {x,y,z}|null,
    *   actions: Record<string, Function> }
    * @param {number} [options.bufferTicks=9] how long an interact press waits for its tick (the input buffer)
    */
@@ -148,7 +150,12 @@ export class MissionSystem {
     this._listen(step.until);
     this._busy = true;
     this.story.setPosition(mission.chapter, mission.id, step.id);
-    this.bus.emit(EV.MISSION_STEP, { mission: mission.id, step: step.id, objective: step.objective ?? null });
+    this.bus.emit(EV.MISSION_STEP, {
+      mission: mission.id,
+      step: step.id,
+      objective: step.objective ?? null,
+      guide: step.guide ?? null,
+    });
     if (step.checkpoint || index === 0) this._checkpoint(step);
     await this.run(step.on?.start, gen);
     if (gen === this._generation && this.stepIndex === index) this._busy = false;
@@ -168,7 +175,7 @@ export class MissionSystem {
     this.stepIndex = mission.steps.length;
     this.story.completeMission(mission.id);
     this.bus.emit(EV.MISSION_COMPLETED, { id: mission.id });
-    this.bus.emit(EV.MISSION_STEP, { mission: mission.id, step: null, objective: null });
+    this.bus.emit(EV.MISSION_STEP, { mission: mission.id, step: null, objective: null, guide: null });
     await this.run(mission.end, gen);
     if (gen !== this._generation) return; // `next` started the following mission
     this.mission = null;
@@ -260,7 +267,8 @@ export class MissionSystem {
   }
 
   /**
-   * Resolves a point: { at: 'marker:x'|'trigger:x'|'player'|[x,y,z], offset? }.
+   * Resolves a point: { at: 'marker:x'|'trigger:x'|'player'|'tiger'|[x,y,z], offset? } ('tiger': where Tok Belang is
+   * now, for a cutscene that follows him).
    * @param {{ at: string|number[], offset?: number[] }} point
    * @returns {{ x: number, y: number, z: number }}
    */
@@ -271,6 +279,10 @@ export class MissionSystem {
     else if (at === 'player') {
       const feet = this.host.feet();
       p = { x: feet.x, y: feet.y, z: feet.z };
+    } else if (at === 'tiger') {
+      const tiger = this.host.tigerAt?.();
+      if (!tiger) throw new Error('MissionSystem: Tok Belang is not loaded');
+      p = { x: tiger.x, y: tiger.y, z: tiger.z };
     } else {
       const [kind, name] = at.includes(':') ? at.split(':') : ['marker', at];
       const world = this.host.world();

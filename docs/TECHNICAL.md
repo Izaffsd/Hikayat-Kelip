@@ -407,7 +407,8 @@ Perfect windows by difficulty and assist: Cerita 0.25 s, Normal 0.15 s, Pendekar
   character animation clips and transforms, dialogue/subtitle lines, audio cues, music state, fades, time-of-day, and
   events. The player is skippable at any time (hold to skip, 0.6 s), every cutscene < 30 s (< 20 s in the first ten
   minutes), and skipping applies all end-state events so nothing is missed.
-- **KelipGuide:** when the player calls Kelip (or idles lost for 20 s), fireflies near the player flash in a synchronized
+- **KelipGuide:** when the player calls Kelip, a moment after a step with a new goal begins (D-080), or when the player
+  idles lost for 20 s, fireflies near the player flash in a synchronized
   wave that travels along the guide path (authored splines in the layout, chosen by the active objective) toward the
   goal. High-contrast mode switches colours/brightness; optional subtle compass; "show path" assist draws a persistent
   firefly trail. Environmental guides (kingfisher, crabs, lantern, paper scraps) are small scripted actors.
@@ -439,7 +440,8 @@ Perfect windows by difficulty and assist: Cerita 0.25 s, Normal 0.15 s, Pendekar
 - **FocusNavigator:** spatial navigation for keyboard and gamepad over focusable elements, consistent "confirm/back"
   semantics, visible focus rings; every screen works with keyboard, gamepad and touch.
 - **HUD:** minimal and contextual — health/Semangat only in combat or when changing, prompts appear once and fade (GDD),
-  objective text only after a Kelip call, timer and ghost delta in trials.
+  the objective shows large as each new goal begins (with the keys that show the way and open the journal), then stays
+  as a small line at the top (setting: always / when new; D-080), timer and ghost delta in trials.
 - **Touch controls (exact GDD layout):** floating joystick on the left half (far push = sprint); camera drag on the
   empty right half; Jump (largest, bottom-right; hold in air = wau); Strike, Langkah, Tangkis fanned around Jump;
   Context above Jump (icon changes: kuncian, interact, rope, Bunian arch); Kelip call + Semangat ring top-left; Pause

@@ -33,6 +33,14 @@
           "path": "accessibility.highContrastKelip",
           "label": "settings.highContrastKelip",
           "options": "onOff"
+        },
+        {
+          "path": "hud.objective",
+          "label": "settings.objective",
+          "options": [
+            ["always", "settings.value.always"],
+            ["new", "settings.value.whenNew"]
+          ]
         }
       ]
     },

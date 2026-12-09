@@ -3,19 +3,20 @@ import { EV } from '../core/events.js';
 /**
  * Kelip's call (GDD "Kelip guidance", TECHNICAL §9): there is no minimap or waypoint arrow. Calling Kelip (the
  * firefly button) sends the world's fireflies flashing in a wave toward the current objective, plus a short stream
- * of guide motes from Bayu along the way so it reads anywhere. If Bayu wanders without getting closer for a while,
- * Kelip calls by itself. In a fight with a full Semangat meter the same button is the finisher (CombatSystem takes
- * the press first).
+ * of guide motes from Bayu along the way so it reads anywhere. Kelip also calls by itself: once, a moment after a
+ * step with a new goal begins (so a new objective always comes with its direction; D-080), and whenever Bayu wanders
+ * without getting closer for a while. In a fight with a full Semangat meter the same button is the finisher
+ * (CombatSystem takes the press first).
  */
 export class KelipGuide {
   /**
    * @param {object} options
    * @param {import('../core/EventBus.js').EventBus} options.bus
    * @param {import('../core/Input.js').Input} options.input
-   * @param {{ guideTarget: { x: number, y: number, z: number }|null }} options.missions
+   * @param {{ guideTarget: { x: number, y: number, z: number }|null, step: object|null }} options.missions
    * @param {() => { x: number, y: number, z: number }} options.feet
    * @param {(origin: object, target: object) => void} options.wave starts the visual wave
-   * @param {object} options.tuning { cooldown, lostSeconds, lostProgress }
+   * @param {object} options.tuning { cooldown, lostSeconds, lostProgress, newGoalDelay, newGoalMinDistance }
    */
   constructor({ bus, input, missions, feet, wave, tuning }) {
     Object.assign(this, { bus, input, missions, feet, wave, tuning });
@@ -23,6 +24,23 @@ export class KelipGuide {
     this._lost = 0;
     this._best = Infinity;
     this._lastTarget = null;
+    /** A step began: look at its goal on the next tick. */
+    this._stepBegan = false;
+    /** Whether that step's guide moves on its own (a course's hoops): no call for each hoop. */
+    this._course = false;
+    /** Seconds until Kelip shows the way to a new goal by itself (0: nothing pending). */
+    this._announce = 0;
+    /** The goal last shown by itself (the same goal over two steps is shown once). */
+    this._announced = null;
+    this._off = [
+      // A mission (re)starting shows its first goal again, even one shown before (Restart from checkpoint).
+      bus.on(EV.MISSION_STARTED, () => (this._announced = null)),
+      bus.on(EV.MISSION_STEP, ({ step, guide }) => {
+        this._stepBegan = !!step;
+        this._course = guide === 'course';
+        if (!step) this._announce = 0;
+      }),
+    ];
   }
 
   /**
@@ -32,15 +50,27 @@ export class KelipGuide {
     this._cooldown = Math.max(0, this._cooldown - dt);
     if (this.input.pressed('kelip')) {
       this.input.consume('kelip');
-      this.call();
+      this._announce = 0;
+      this.call(undefined, 'button');
       return;
     }
-    // Lost: no progress toward the goal for a while → Kelip calls on its own.
     const target = this.missions.guideTarget;
     if (!target) {
       this._lost = 0;
+      this._announce = 0;
+      this._stepBegan = false;
       return;
     }
+    if (this._stepBegan) {
+      this._stepBegan = false;
+      const known =
+        this._announced && Math.hypot(target.x - this._announced.x, target.z - this._announced.z) < 3;
+      // A step can opt out (`announce: false`: 1.2 teaches calling Kelip by pressing the button).
+      if (!this._course && !known && this.missions.step?.announce !== false) {
+        this._announce = this.tuning.newGoalDelay;
+      }
+    }
+    // Lost: no progress toward the goal for a while → Kelip calls on its own.
     if (!this._lastTarget || this._lastTarget.x !== target.x || this._lastTarget.z !== target.z) {
       this._lastTarget = { ...target };
       this._best = Infinity;
@@ -48,6 +78,13 @@ export class KelipGuide {
     }
     const feet = this.feet();
     const d = Math.hypot(target.x - feet.x, target.z - feet.z);
+    if (this._announce > 0) {
+      this._announce -= dt;
+      if (this._announce <= 0) {
+        this._announced = { x: target.x, z: target.z };
+        if (d > this.tuning.newGoalMinDistance) this.call(target, 'auto');
+      }
+    }
     if (d < this._best - this.tuning.lostProgress) {
       this._best = d;
       this._lost = 0;
@@ -56,16 +93,24 @@ export class KelipGuide {
     }
     if (this._lost >= this.tuning.lostSeconds && d > 6) {
       this._lost = 0;
-      this.call();
+      this.call(target, 'lost');
     }
   }
 
-  /** Calls Kelip now (button, idle-lost, or a mission's `kelipWave`). */
-  call(target = this.missions.guideTarget) {
+  /**
+   * Calls Kelip now (button, by itself, or a mission's `kelipWave`).
+   * @param {{ x: number, y: number, z: number }|null} [target]
+   * @param {'button'|'lost'|'auto'|'mission'} [source]
+   */
+  call(target = this.missions.guideTarget, source = 'mission') {
     if (this._cooldown > 0) return;
     this._cooldown = this.tuning.cooldown;
     const feet = this.feet();
     if (target) this.wave({ x: feet.x, y: feet.y, z: feet.z }, target);
-    this.bus.emit(EV.KELIP_CALLED, { target: target ?? null });
+    this.bus.emit(EV.KELIP_CALLED, { target: target ?? null, source });
+  }
+
+  dispose() {
+    for (const off of this._off) off();
   }
 }

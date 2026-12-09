@@ -32,6 +32,7 @@ import { Toast } from '../ui/Toast.js';
 import { TrialHud } from '../ui/TrialHud.js';
 import { TrialsPanel } from '../ui/panels/TrialsPanel.js';
 import { JournalPanel } from '../ui/panels/JournalPanel.js';
+import { inputLabel } from '../ui/inputLabel.js';
 import { MapPanel } from '../ui/panels/MapPanel.js';
 import { SettingsPanel } from '../ui/panels/SettingsPanel.js';
 import { ScreenFade } from '../ui/ScreenFade.js';
@@ -1309,9 +1310,13 @@ export class Engine {
       panels: [
         new JournalPanel({
           i18n: this.i18n,
+          config: data('ui/journal'),
+          pelitaFlags: data('ui/map').regions.map((region) => region.flag),
           source: () => ({
             doc: this.saveDoc,
             text: (id) => (this.story?.dialogue.lines[id] ? this.story.dialogue.text(id) : null),
+            missions: this.storyContent?.missions ?? {},
+            kelipLabel: () => inputLabel(this.input, this.i18n, 'kelip'),
           }),
         }),
         new MapPanel({

@@ -123,7 +123,7 @@ export const EV = Object.freeze({
 
   /** { id: string } */
   MISSION_STARTED: 'mission:started',
-  /** { mission: string, step: string, objective: string|null } — a mission step began */
+  /** { mission: string, step: string|null, objective: string|null, guide: string|null } — a mission step began (step null: the mission ended) */
   MISSION_STEP: 'mission:step',
   /** { id: string } */
   MISSION_COMPLETED: 'mission:completed',
@@ -151,7 +151,7 @@ export const EV = Object.freeze({
   PROMPT: 'ui:prompt',
   /** { kind: 'rope'|null } — what the context button would do now (its touch icon follows) */
   CONTEXT_HINT: 'ui:contextHint',
-  /** { target: { x: number, y: number, z: number }|null } — Kelip's call sent a wave toward the goal */
+  /** { target: {x,y,z}|null, source: 'button'|'lost'|'auto'|'mission' } — Kelip's call sent a wave toward the goal */
   KELIP_CALLED: 'guide:kelip',
   /** { id: string, marker: string } — the world is changing region (fade, load, place) */
   REGION_CHANGE: 'world:region',

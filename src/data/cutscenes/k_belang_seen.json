@@ -1,0 +1,38 @@
+{
+  "comment": "2.3 (D-080): from above the crown's north-east flank the camera follows Tok Belang (a live point) as he leaps at the first scarecrow and runs on east, so the chase starts with the tiger in view; play resumes with the camera turned toward him. Placed clear of the race hoop by the crown. Under 5 s; the tiger's chase is already running (its first stop is sc_1).",
+  "id": "k_belang_seen",
+  "duration": 4.2,
+  "shots": [
+    {
+      "t": 0,
+      "duration": 4.2,
+      "from": {
+        "at": "marker:sc_1",
+        "offset": [-1.8, 4.3, 9.3]
+      },
+      "to": {
+        "at": "marker:sc_1",
+        "offset": [-0.6, 3.8, 8.4]
+      },
+      "look": {
+        "at": "tiger",
+        "offset": [0, 0.7, 0]
+      }
+    }
+  ],
+  "lines": [
+    {
+      "t": 1.3,
+      "id": "k2.bayu.scarecrow"
+    }
+  ],
+  "events": [
+    {
+      "t": 0,
+      "music": "danger"
+    }
+  ],
+  "exitLook": {
+    "at": "tiger"
+  }
+}

@@ -59,6 +59,8 @@
   ],
   "end": [
     { "autosave": true },
+    { "say": "k.bayu.quest" },
+    { "waitFor": "dialogue" },
     { "music": null },
     { "wait": 2 },
     { "region": "sawah", "marker": "spawn" },

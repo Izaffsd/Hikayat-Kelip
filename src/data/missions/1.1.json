@@ -12,14 +12,14 @@
     { "npc": "adi", "do": "load" },
     { "music": null }
   ],
-  "start": [],
+  "start": [{ "title": "card.today" }],
   "steps": [
     {
       "id": "wake",
       "objective": "objective.1.1.wake",
       "guide": "trigger:k_leave_room",
       "until": { "trigger": "k_leave_room" },
-      "on": { "start": [{ "say": ["k.maksom.call", "k.bayu.wake"] }] }
+      "on": { "start": [{ "say": ["k.bayu.dream", "k.maksom.call", "k.bayu.wake"] }] }
     },
     {
       "id": "dare",

@@ -187,6 +187,20 @@ export class CameraSystem {
     this.currentDistance = this.distance;
   }
 
+  /**
+   * Turns the follow camera to look past the player toward a point (a cutscene's `exitLook`: where the action went).
+   * @param {{ x: number, z: number }} target
+   * @param {{ x: number, z: number }} [from] where the player stands (default: the camera's pivot)
+   */
+  lookToward(target, from = this.pivot) {
+    const dx = target.x - from.x;
+    const dz = target.z - from.z;
+    if (Math.hypot(dx, dz) < 0.5) return;
+    // The camera sits opposite the target, so the player is between them.
+    this.yaw = wrapAngle(Math.atan2(-dx, -dz));
+    this.pitch = this.tuning.follow.defaultPitch;
+  }
+
   /** Whether auto-recentering is on ('auto' = on for touch, where the GDD asks for auto-follow). */
   _recenterEnabled() {
     const setting = this.settings.get('camera.autoCamera');

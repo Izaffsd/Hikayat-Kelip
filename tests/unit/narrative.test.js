@@ -5,6 +5,7 @@ import { createDefaultSave } from '../../src/core/saveSchema.js';
 import { MissionSystem } from '../../src/missions/MissionSystem.js';
 import { Cutscenes, SKIP_HOLD_SECONDS } from '../../src/narrative/Cutscenes.js';
 import { Dialogue } from '../../src/narrative/Dialogue.js';
+import { KelipGuide } from '../../src/guidance/KelipGuide.js';
 import { StoryState } from '../../src/narrative/StoryState.js';
 
 const DATA = {
@@ -381,5 +382,66 @@ describe('MissionSystem: starting and resuming', () => {
   it('rejects an unknown step (a bad save or URL fails loudly)', async () => {
     const { system } = rig(MISSIONS);
     await expect(system.start('night', 'nope')).rejects.toThrow(/no step/);
+  });
+});
+
+describe('KelipGuide', () => {
+  const TUNING = { cooldown: 3, newGoalDelay: 1.2, newGoalMinDistance: 10, lostSeconds: 20, lostProgress: 2 };
+
+  function guide() {
+    const bus = new EventBus();
+    const input = fakeInput();
+    const missions = { guideTarget: null, step: null };
+    const waves = [];
+    const calls = record(bus, [EV.KELIP_CALLED]);
+    const kelip = new KelipGuide({
+      bus,
+      input,
+      missions,
+      feet: () => ({ x: 0, y: 0, z: 0 }),
+      wave: (origin, target) => waves.push(target),
+      tuning: TUNING,
+    });
+    const begin = (step, target) => {
+      missions.step = step;
+      missions.guideTarget = target;
+      bus.emit(EV.MISSION_STEP, { mission: 'm', step: step.id, objective: 'o', guide: step.guide ?? null });
+    };
+    const run = (seconds) => {
+      for (let t = 0; t < seconds; t += 1 / 60) kelip.fixedUpdate(1 / 60);
+    };
+    return { bus, input, kelip, begin, run, waves, calls };
+  }
+
+  it('shows the way to a new goal by itself, once, a moment after the step begins', () => {
+    const g = guide();
+    g.begin({ id: 'a', guide: 'marker:far' }, { x: 40, y: 0, z: 0 });
+    g.run(1.0);
+    expect(g.calls).toHaveLength(0);
+    g.run(0.4);
+    expect(g.calls.map((c) => c.source)).toEqual(['auto']);
+    expect(g.waves[0]).toEqual({ x: 40, y: 0, z: 0 });
+    // The same goal over the next step (a chase split in two) is not shown again.
+    g.begin({ id: 'b', guide: 'marker:far' }, { x: 40, y: 0, z: 0 });
+    g.run(5);
+    expect(g.calls).toHaveLength(1);
+    // A new goal is.
+    g.begin({ id: 'c', guide: 'marker:other' }, { x: 0, y: 0, z: 50 });
+    g.run(1.5);
+    expect(g.calls.map((c) => c.source)).toEqual(['auto', 'auto']);
+  });
+
+  it('stays quiet for a near goal, a course of hoops and a lesson in calling Kelip; the button still calls', () => {
+    const g = guide();
+    g.begin({ id: 'near', guide: 'marker:near' }, { x: 6, y: 0, z: 0 });
+    g.run(2);
+    g.begin({ id: 'race', guide: 'course' }, { x: 60, y: 0, z: 0 });
+    g.run(2);
+    g.begin({ id: 'call', guide: 'marker:view', announce: false }, { x: 0, y: 0, z: 80 });
+    g.run(2);
+    expect(g.calls).toHaveLength(0);
+    g.input.press('kelip');
+    g.run(1 / 60);
+    expect(g.calls.map((c) => c.source)).toEqual(['button']);
   });
 });

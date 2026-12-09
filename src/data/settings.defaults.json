@@ -1,6 +1,7 @@
 {
   "language": "auto",
   "subtitles": true,
+  "hud": { "objective": "always" },
   "audio": { "master": 1, "music": 0.8, "sfx": 1, "ambience": 0.8, "voice": 1, "ui": 0.8 },
   "graphics": {
     "preset": "auto",

@@ -37,6 +37,7 @@
       "id": "call",
       "objective": "objective.1.2.call",
       "guide": "marker:display_view",
+      "announce": false,
       "until": { "event": "guide:kelip" },
       "on": {
         "start": [

@@ -12,7 +12,8 @@ export const SKIP_HOLD_SECONDS = 0.6;
  * first ten minutes, < 30 s elsewhere).
  *
  * Definition: { id, duration, shots: [{ t, duration?, from: Point, to?: Point, look: Point, lookTo?: Point }],
- * lines: [{ t, id }], events: [{ t, ...action }] } where a Point is { at: 'marker:x'|'trigger:x'|'player'|[x,y,z],
+ * lines: [{ t, id }], events: [{ t, ...action }], exitLook?: Point } where exitLook turns the follow camera toward a
+ * point when the scene ends, and a Point is { at: 'marker:x'|'trigger:x'|'player'|'tiger'|[x,y,z],
  * offset?: [dx, dy, dz] }.
  */
 export class Cutscenes {
@@ -133,6 +134,9 @@ export class Cutscenes {
       this.dialogue.clear();
     }
     this.camera.override = null;
+    // Play resumes looking where the scene's action went (e.g. the way Tok Belang ran).
+    if (c.def.exitLook)
+      this.camera.lookToward?.(this.resolve(c.def.exitLook), this.resolve({ at: 'player' }));
     this.bus.emit(EV.CUTSCENE_SKIP_PROGRESS, { progress: 0 });
     this.bus.emit(EV.CUTSCENE_ENDED, { id: c.def.id, skipped });
     c.done({ skipped });

@@ -7,6 +7,11 @@
     "tokwan": { "bm": "Tok Wan", "en": "Tok Wan" }
   },
   "lines": {
+    "k.bayu.dream": {
+      "speaker": "bayu",
+      "bm": "Mimpi tu lagi... cerita lama Atuk. Malam ribut, dan Tok Belang.",
+      "en": "That dream again... one of Atuk's old stories. The storm, and Tok Belang."
+    },
     "k.maksom.call": {
       "speaker": "maksom",
       "bm": "Bayu! Dah nak senja ni. Turun ke jeti, tolong mak kemas gerai!",
@@ -37,8 +42,8 @@
     },
     "k.maksom.pondok": {
       "speaker": "maksom",
-      "bm": "Bayu... pergilah ke pondok atuk di hujung jeti. Barang-barang dia masih di situ. Mak belum sanggup.",
-      "en": "Bayu... go to Atuk's hut at the end of the jetty. His things are still there. I can't, not yet."
+      "bm": "Bayu... dah seminggu Atuk tinggalkan kita. Barang-barang dia masih di pondok hujung jeti. Pergilah tengok. Mak belum sanggup.",
+      "en": "Bayu... it's been a week since Atuk left us. His things are still in his hut at the end of the jetty. Go and look. I can't, not yet."
     },
     "k.bayu.pondok": {
       "speaker": "bayu",
@@ -109,6 +114,11 @@
       "en": "The Pelita Air... at the top of the tallest berembang."
     },
     "k.bayu.relit": { "speaker": "bayu", "bm": "Satu halaman... kembali.", "en": "A page... it came back." },
+    "k.bayu.quest": {
+      "speaker": "bayu",
+      "bm": "Satu Pelita, satu halaman... Kelip, kau nak aku nyalakan semua Pelita di pulau ni?",
+      "en": "One Pelita, one page... Kelip, you want me to light every Pelita on the island?"
+    },
     "k.bayu.tide": {
       "speaker": "bayu",
       "bm": "Air pasang naik... jangan jatuh, Bayu.",

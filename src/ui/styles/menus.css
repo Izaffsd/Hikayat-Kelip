@@ -225,6 +225,41 @@
   color: var(--color-text);
 }
 
+/* Each section takes focus so keyboard and gamepad scroll through the journal. */
+.hk-journal__section {
+  padding: var(--space-1) var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
+}
+
+.hk-journal__section:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.hk-journal__line--kicker {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.hk-journal__line--objective {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  color: var(--color-text);
+}
+
+.hk-journal__line--count {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.hk-journal__line strong {
+  color: var(--color-text);
+}
+
 .hk-journal__cahaya {
   margin: var(--space-5) 0 0;
   font-weight: 600;

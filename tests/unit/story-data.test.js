@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { data, dataKeys, lazyKeys, loadData } from '../../src/core/Data.js';
 import { EV } from '../../src/core/events.js';
 import { StoryDirector } from '../../src/narrative/StoryDirector.js';
+import { currentObjective, missionOrder } from '../../src/ui/panels/JournalPanel.js';
 
 /** Missions in the GDD's first ten minutes: their cutscenes stay under 20 s (TECHNICAL §9). */
 const FIRST_TEN_MINUTES = new Set(['P', '1.1', '1.2']);
@@ -131,7 +132,7 @@ function conditions(until) {
 
 /** Checks a 'marker:x' / 'trigger:x' reference against a region layout. */
 function expectPoint(region, at, where) {
-  if (Array.isArray(at) || at === 'player') return;
+  if (Array.isArray(at) || at === 'player' || at === 'tiger') return;
   const [kind, name] = at.includes(':') ? at.split(':') : ['marker', at];
   if (kind === 'trigger')
     expect(
@@ -230,6 +231,14 @@ function checkAction(action, mission, region, where) {
 }
 
 describe('story data', () => {
+  it('the journal reads the story in play order and finds the objective of a step without one', () => {
+    expect(missionOrder(content.missions).slice(0, 3)).toEqual(['P', '1.1', '1.2']);
+    // 2.3's reveal (a scene) keeps the chase's objective; the conversation at the end keeps the swarm's.
+    expect(currentObjective(content.missions['2.3'], 'reveal')).toBe('objective.2.3.chase');
+    expect(currentObjective(content.missions['2.3'], 'talk')).toBe('objective.2.3.swarm');
+    expect(currentObjective(content.missions['2.3'], 'nope')).toBeNull();
+  });
+
   it('loads the story: the prologue onward, every mission chained from P in order', () => {
     const chain = [];
     for (let id = 'P'; id;) {
@@ -310,6 +319,7 @@ describe('story data', () => {
           expectPoint(region, point.at, `${scene.id} shot @${shot.t}`);
         }
       }
+      if (scene.exitLook) expectPoint(region, scene.exitLook.at, `${scene.id} exitLook`);
       for (const line of scene.lines ?? []) {
         expect(content.dialogue.lines[line.id], `${scene.id}: ${line.id}`).toBeDefined();
         expect(line.t).toBeLessThan(scene.duration);
@@ -328,5 +338,40 @@ describe('story data', () => {
       expect(line.bm?.trim(), `${id} bm`).toBeTruthy();
       expect(line.en?.trim(), `${id} en`).toBeTruthy();
     }
+  });
+
+  it('every step that sends Bayu somewhere says where, in both languages (D-080)', () => {
+    for (const mission of Object.values(content.missions)) {
+      for (const step of mission.steps) {
+        if (step.guide)
+          expect(step.objective, `${mission.id}/${step.id}: a guided step has an objective`).toBeTruthy();
+        if (step.announce !== undefined)
+          expect(step.announce, `${mission.id}/${step.id} announce`).toBe(false);
+      }
+    }
+  });
+
+  it('the journal tells the story so far: a recap per mission, the people met, in both languages (D-080)', () => {
+    const order = missionOrder(content.missions);
+    for (const id of order) {
+      expect(en[`recap.${id}`], `recap.${id} (en)`).toBeTruthy();
+      expect(bm[`recap.${id}`], `recap.${id} (bm)`).toBeTruthy();
+      const chapter = content.missions[id].chapter;
+      for (const part of ['kicker', 'title']) {
+        expect(en[`chapter.${chapter}.${part}`], `chapter.${chapter}.${part}`).toBeTruthy();
+        expect(bm[`chapter.${chapter}.${part}`], `chapter.${chapter}.${part}`).toBeTruthy();
+      }
+    }
+    for (const person of data('ui/journal').people) {
+      expect(order, `${person.id} met in a mission`).toContain(person.met);
+      if (person.later) expect(order.indexOf(person.later)).toBeGreaterThan(order.indexOf(person.met));
+      for (const part of ['name', 'about', ...(person.later ? ['later'] : [])]) {
+        expect(en[`people.${person.id}.${part}`], `people.${person.id}.${part} (en)`).toBeTruthy();
+        expect(bm[`people.${person.id}.${part}`], `people.${person.id}.${part} (bm)`).toBeTruthy();
+      }
+    }
+    // Tok Belang has a name before the story asks Bayu to chase him (Izaf's playtest).
+    expect(content.dialogue.lines['p.villager.1'].bm).toContain('Tok Belang');
+    expect(bm['objective.P.roofs']).toContain('Tok Belang');
   });
 });
